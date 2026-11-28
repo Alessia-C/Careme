@@ -5,6 +5,7 @@ import {
   makeRes,
   stubSupabaseEnv,
   withErrorHandler,
+  expectNoSessionCookie,
 } from '../../_lib/test-helpers.js';
 import {
   buildClearedRefreshCookie,
@@ -265,10 +266,7 @@ describe('POST /api/auth/refresh - transient failures', () => {
       const res = await callHandler('POST');
 
       expect(res.status).toHaveBeenCalledWith(429);
-      expect(res.setHeader).not.toHaveBeenCalledWith(
-        'Set-Cookie',
-        expect.anything(),
-      );
+      expectNoSessionCookie(res);
     },
   );
 
@@ -285,10 +283,7 @@ describe('POST /api/auth/refresh - transient failures', () => {
       status: 'error',
       message: 'Internal server error',
     });
-    expect(res.setHeader).not.toHaveBeenCalledWith(
-      'Set-Cookie',
-      expect.anything(),
-    );
+    expectNoSessionCookie(res);
   });
 
   it('should return a generic 500 when the status check fails', async () => {

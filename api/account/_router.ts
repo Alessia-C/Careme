@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { withMethods } from '../_lib/http.js';
 import get from './_routes/get.js';
 import password from './_routes/password.js';
+import remove from './_routes/remove.js';
 import update from './_routes/update.js';
 
 // router.all and not router.get/post: Express would answer a wrong method with
@@ -12,7 +13,7 @@ import update from './_routes/update.js';
 // here.
 export const accountRouter = Router({ caseSensitive: true });
 
-// GET /api/account and PUT /api/account
-accountRouter.all('/', withMethods({ GET: get, PUT: update }));
+// GET, PUT and DELETE /api/account
+accountRouter.all('/', withMethods({ GET: get, PUT: update, DELETE: remove }));
 // POST /api/account/password
 accountRouter.all('/password', password);

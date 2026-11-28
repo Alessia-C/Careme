@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import type { Express, Request, Response } from 'express';
-import { vi, type Mock } from 'vitest';
+import { expect, vi, type Mock } from 'vitest';
 import { errorHandler } from './sentry.js';
 
 // Fakes with only the members the handlers use. The casts are justified: the
@@ -43,6 +43,14 @@ export function makeRes() {
     setHeader: vi.fn(),
   };
   return { res, asExpress: res as unknown as Response };
+}
+
+// No Set-Cookie header: the session of the caller is left as it was.
+export function expectNoSessionCookie(res: ReturnType<typeof makeRes>['res']) {
+  expect(res.setHeader).not.toHaveBeenCalledWith(
+    'Set-Cookie',
+    expect.anything(),
+  );
 }
 
 // Express 5 forwards what an async handler throws to the error handler. The

@@ -5,6 +5,7 @@ import {
   makeRes,
   stubSupabaseEnv,
   withErrorHandler,
+  expectNoSessionCookie,
 } from '../../_lib/test-helpers.js';
 import { getSessionCookieName } from '../../_lib/auth.js';
 import route from './me.js';
@@ -133,10 +134,7 @@ describe('GET /api/auth/me', () => {
     const res = await callHandler('GET', validHeaders);
 
     expect(JSON.stringify(res.json.mock.calls)).not.toContain(validToken);
-    expect(res.setHeader).not.toHaveBeenCalledWith(
-      'Set-Cookie',
-      expect.anything(),
-    );
+    expectNoSessionCookie(res);
   });
 
   it('should forbid caching the response', async () => {

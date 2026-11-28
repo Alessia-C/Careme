@@ -1,6 +1,6 @@
 # Account
 
-Lets a logged-in user read their own profile data and change their first and last name. Only the backend exists: the account page will be built in a separate issue. The password is changed through a separate feature, see [Change password](change-password.md).
+Lets a logged-in user read their own profile data and change their first and last name. Only the backend exists: the account page will be built in a separate issue. The password is changed through a separate feature, see [Change password](change-password.md). Deleting the account is a separate feature too, see [Delete account](delete-account.md).
 
 |               |                                                                                             |
 | ------------- | ------------------------------------------------------------------------------------------- |

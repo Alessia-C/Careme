@@ -27,6 +27,7 @@ The backend is a set of Vercel serverless functions in [`api/`](../../api/). A s
 | `GET`    | [`/api/account`](account-get.md)               | JWT              | Returns the caller's names and email                     |
 | `PUT`    | [`/api/account`](account-update.md)            | JWT              | Updates the caller's first and last name                 |
 | `POST`   | [`/api/account/password`](account-password.md) | JWT              | Changes the caller's password, checking the current one  |
+| `DELETE` | [`/api/account`](account-delete.md)            | JWT              | Permanently deletes the caller's account and data        |
 
 ## Conventions
 
