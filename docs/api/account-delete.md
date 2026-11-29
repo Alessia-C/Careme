@@ -2,7 +2,7 @@
 
 Permanently deletes the account of the authenticated user, together with their profile, their products and their Supabase Auth audit log entries. There is no soft delete and no undo. Meant for the account page of the frontend, which does not exist yet.
 
-> **Not usable yet.** The endpoint needs the migration [`20261128100000_add_delete_own_account.sql`](../../supabase/migrations/20261128100000_add_delete_own_account.sql), which is **not applied** to the Supabase project. Until it is, the endpoint answers `500` to a user with role `user`. The deletion has not been tried against the project.
+> **Applied.** The migration [`20261128100000_add_delete_own_account.sql`](../../supabase/migrations/20261128100000_add_delete_own_account.sql) is applied to the Supabase project since 2026-11-29. Before that the endpoint answered `500` to a user with role `user`.
 
 |            |                                                                              |
 | ---------- | ---------------------------------------------------------------------------- |
@@ -62,7 +62,7 @@ The checks run in this order, and the first that fails answers: JSON parsing of 
 | `405 Method Not Allowed`     | Any method other than `GET`, `PUT` and `DELETE`                                                                             | `{ "message": "Method not allowed" }`                        |
 | `415 Unsupported Media Type` | A JSON body is sent with an unsupported charset or encoding                                                                 | `{ "message": "Content-Type must be application/json" }`     |
 | `429 Too Many Requests`      | Supabase rate limit, in the token check or in the deletion call                                                             | `{ "message": "Too many requests, please try again later" }` |
-| `500 Internal Server Error`  | Unexpected server or database error, including the database function missing because the migration is not applied           | `{ "status": "error", "message": "Internal server error" }`  |
+| `500 Internal Server Error`  | Unexpected server or database error, including the database function missing if the migration is not applied                | `{ "status": "error", "message": "Internal server error" }`  |
 
 ## Example
 
@@ -77,7 +77,7 @@ curl -i -X DELETE http://localhost:3000/api/account \
 
 - **Database function:** the endpoint calls `public.delete_own_account()` with the caller's JWT (`createUserClient`). The function is `security definer`, because authenticated users have no rights on the `auth` schema, and takes no parameter: the id is `auth.uid()`. The service role key is not used, so the API cannot say which account to delete (the reason for preferring it to `auth.admin.deleteUser`). `execute` is revoked from `public` and `anon` and granted to `authenticated`.
 - **Checks inside the function:** `security definer` bypasses RLS, so the function checks that the caller's profile has role `user` and status `active`, and that the session of the token (`session_id` claim) still exists in `auth.sessions` for that user and is not past `not_after`. Otherwise it returns `false` without deleting anything. It locks the profile row (`for update`), so role and status cannot change before the deletion is committed.
-- **What is deleted:** the `auth.audit_log_entries` rows whose payload has the user id in `actor_id` or `traits.user_id`, then the `auth.users` row. The `profiles` row and the `products` rows follow through the `on delete cascade` foreign keys. The audit log filter relies on the expected shape of the payload and has **not been verified** on the project: `auth.audit_log_entries` had no rows on 2026-11-28. What is not deleted is listed in [Delete account](../features/delete-account.md#data).
+- **What is deleted:** the `auth.audit_log_entries` rows whose payload has the user id in `actor_id` or `traits.user_id`, then the `auth.users` row. The `profiles` row and the `products` rows follow through the `on delete cascade` foreign keys. The audit log filter relies on the expected shape of the payload and has **not been verified** against real rows: `auth.audit_log_entries` had no rows on 2026-11-28. What is not deleted is listed in [Delete account](../features/delete-account.md#data).
 - **Atomicity:** everything runs in one transaction, so a database error rolls back the whole deletion.
 - **Migration check:** the migration fails, changing nothing, if the role that applies it cannot read and delete from `auth.users` and `auth.audit_log_entries`, or cannot read `auth.sessions`.
 - **Not idempotent in its status code:** a second request with the same token answers `401`, because the user no longer exists. This is also what a client gets when it retries after a success whose response was lost. Two requests running at the same time may instead give the second one a `403` (from reading the code, not tested).
@@ -85,6 +85,6 @@ curl -i -X DELETE http://localhost:3000/api/account \
 - **CSRF:** the session cookies are `SameSite=Strict`. The endpoint has no body, so it does not check `Content-Type`.
 - **Rate limit:** the application has none. Only the limits of Supabase apply.
 - **Cache:** `Cache-Control: no-store` is set on every response produced after `withAuth` accepts the caller. The `401`, the `403 "Account blocked"` and the `405` do not set it.
-- **Response time:** the target is under 5 seconds. It has not been measured.
+- **Response time:** the target is under 5 seconds. Checked manually on 2026-11-29 against the production project.
 - **Requires** `SUPABASE_URL` and `SUPABASE_ANON_KEY` (see the [README](../../README.md#environment-variables)).
 - The path also serves `GET` ([`GET /api/account`](account-get.md)) and `PUT` ([`PUT /api/account`](account-update.md)) through `withMethods`.

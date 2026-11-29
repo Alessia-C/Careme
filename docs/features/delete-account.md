@@ -12,7 +12,7 @@ Lets a logged-in user permanently delete their own account and personal data, as
 
 ## Behavior
 
-The feature does not work on the Supabase project yet: its migration is not applied (see Open decisions). The steps below describe the code.
+The migration is applied to the production Supabase project (2026-11-29). The steps below describe the behavior.
 
 1. A user with role `user` sends `DELETE /api/account`, with no body and no password.
 2. The database deletes the user's audit log entries, Supabase Auth user, profile and products, all or nothing.
@@ -38,7 +38,7 @@ For the page (not built yet):
 
 ## Data
 
-The migration [`20261128100000_add_delete_own_account.sql`](../../supabase/migrations/20261128100000_add_delete_own_account.sql) (**not applied yet**) adds the function `public.delete_own_account()`, which deletes in one transaction:
+The migration [`20261128100000_add_delete_own_account.sql`](../../supabase/migrations/20261128100000_add_delete_own_account.sql) (applied on 2026-11-29) adds the function `public.delete_own_account()`, which deletes in one transaction:
 
 | Data                     | How                                                                                                                                                |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -47,7 +47,7 @@ The migration [`20261128100000_add_delete_own_account.sql`](../../supabase/migra
 | `profiles`               | `on delete cascade` from `auth.users` ([migration](../../supabase/migrations/20260926093507_create_profiles.sql))                                  |
 | `products`               | `on delete cascade` from `profiles` ([migration](../../supabase/migrations/20260926094137_create_products.sql))                                    |
 
-The audit log filter covers both the entries made by the user and those made about them by someone else. It relies on the expected shape of the payload and has **not been verified** on the real project: `auth.audit_log_entries` had no rows on 2026-11-28, possibly because writing audit logs to the database is disabled in the project (not confirmed). Check the filter again once the table receives rows.
+The audit log filter covers both the entries made by the user and those made about them by someone else. It relies on the expected shape of the payload and has **not been verified** against real rows: `auth.audit_log_entries` had no rows on 2026-11-28, possibly because writing audit logs to the database is disabled in the project (not confirmed). Check the filter again once the table receives rows.
 
 **Not deleted by this code:**
 
@@ -81,18 +81,15 @@ It is **not verified** whether other tables of the Supabase `auth` schema keep d
 - Wiring over HTTP: [`api/account/_app.test.ts`](../../api/account/_app.test.ts)
 - Database function: no automated test
 - E2E tests: None (no UI yet)
-- Manual checks against the Supabase project: none run yet (see Open decisions)
+- Manual checks against the production project: run on 2026-11-29 with two test accounts (see Open decisions)
 
 ## Open decisions
 
-- **Apply the migration** with `supabase db push`, which needs explicit approval (project owner). The Supabase project is shared by local dev, previews and production. Until then the endpoint answers `500` to a user with role `user`.
-- **Verify on the real project**, none done yet:
-  - the migration applies (a read-only query on 2026-11-28 showed the privileges on `auth.users`, `auth.audit_log_entries` and `auth.sessions`, and that RLS does not block the `postgres` role);
-  - a token of a revoked session is refused when the function is called directly;
-  - a deletion removes the Auth user, profile and products, and the user can no longer log in;
-  - the audit log filter matches the real payload;
-  - no other `auth` table keeps data of the deleted user;
-  - the response time stays under 5 seconds (issue requirement).
+- **Done on 2026-11-29:** the migration is applied to the production project with `supabase db push`, approved by the project owner, together with `20261125090000_add_profiles_name_checks.sql`.
+- **Manual checks on the production project, 2026-11-29, with two test accounts:** an admin and a blocked account are refused and nothing is deleted; a call with the token of a revoked session deletes nothing; the deletion removes the Auth user, profile and products of one account and leaves the other intact; the deleted user can no longer log in; the response is within 5 seconds.
+- **Still open:**
+  - the audit log filter matches the real payload (the table had no rows);
+  - no other `auth` table keeps data of the deleted user (not checked).
 - **Data outside the database** (logs, backups, email provider, Sentry): how long it is kept, and whether that satisfies the GDPR requirement "users can delete all personal data", is not recorded (project owner).
 - **Blocked accounts** have no way to be deleted until [#83](https://github.com/Alessia-C/Careme/issues/83) is built.
 - **Page:** button, confirmation modal, messages and redirect are defined in [#78](https://github.com/Alessia-C/Careme/issues/78), not built.
