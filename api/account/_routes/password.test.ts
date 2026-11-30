@@ -10,6 +10,7 @@ import {
   stubSignedInSupabase,
   stubSupabaseEnv,
   withErrorHandler,
+  expectNoSessionCookie,
 } from '../../_lib/test-helpers.js';
 import route from './password.js';
 
@@ -94,14 +95,6 @@ function failUpdate(code: string) {
     data: { user: null },
     error: authError(code),
   });
-}
-
-// No cookie may be written when the password was not changed.
-function expectNoSessionCookie(res: ReturnType<typeof makeRes>['res']) {
-  expect(res.setHeader).not.toHaveBeenCalledWith(
-    'Set-Cookie',
-    expect.anything(),
-  );
 }
 
 beforeEach(() => {

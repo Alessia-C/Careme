@@ -79,7 +79,7 @@ Errors return JSON shaped `{ "message": string }`, except the `500` responses, w
 | `401 Unauthorized`           | Missing, invalid, expired or revoked token          | `{ "message": "Missing or invalid authorization header" }`      |
 | `403 Forbidden`              | The account is blocked                              | `{ "message": "Account blocked" }`                              |
 | `404 Not Found`              | The profile of the caller was not updated           | `{ "message": "Account not found" }`                            |
-| `405 Method Not Allowed`     | Any method other than `GET` and `PUT`               | `{ "message": "Method not allowed" }`                           |
+| `405 Method Not Allowed`     | Any method other than `GET`, `PUT` and `DELETE`     | `{ "message": "Method not allowed" }`                           |
 | `415 Unsupported Media Type` | `Content-Type` is not `application/json`            | `{ "message": "Content-Type must be application/json" }`        |
 | `429 Too Many Requests`      | Supabase rate limit                                 | `{ "message": "Too many requests, please try again later" }`    |
 | `500 Internal Server Error`  | Unexpected server or database error                 | `{ "status": "error", "message": "Internal server error" }`     |

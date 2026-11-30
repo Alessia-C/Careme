@@ -147,7 +147,25 @@ describe('account app - routing', () => {
     });
   });
 
-  it.each(['POST', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'])(
+  it.each([
+    ['a bearer token', {}],
+    [
+      'the session cookie',
+      { authorization: '', cookie: '__Host-sb-access-token=valid-token' },
+    ],
+  ])(
+    'should delete the account on DELETE /api/account with %s',
+    async (_credentials, headers) => {
+      const res = await send('DELETE', '/api/account', undefined, headers);
+
+      expect(res.status).toBe(204);
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(res.headers.getSetCookie()).toHaveLength(2);
+      expect(rpc).toHaveBeenLastCalledWith('delete_own_account');
+    },
+  );
+
+  it.each(['POST', 'PATCH', 'OPTIONS', 'HEAD'])(
     'should answer 405 to %s on /api/account',
     async (method) => {
       const res = await send(method, '/api/account');
@@ -248,7 +266,7 @@ describe('account app - password request body', () => {
 });
 
 describe('account app - authentication', () => {
-  it.each(['GET', 'PUT'])(
+  it.each(['GET', 'PUT', 'DELETE'])(
     'should answer 401 to %s without a session',
     async (method) => {
       const body = method === 'PUT' ? validBody : undefined;
@@ -259,6 +277,7 @@ describe('account app - authentication', () => {
 
       expect(res.status).toBe(401);
       expect(from).not.toHaveBeenCalled();
+      expect(rpc).not.toHaveBeenCalled();
     },
   );
 

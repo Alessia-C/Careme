@@ -56,13 +56,13 @@ The response has `Cache-Control: no-store`.
 
 Errors return JSON shaped `{ "message": string }`, except the `500` responses, which also include `"status": "error"`.
 
-| Status                      | When                                       | Example body                                                 |
-| --------------------------- | ------------------------------------------ | ------------------------------------------------------------ |
-| `401 Unauthorized`          | Missing, invalid, expired or revoked token | `{ "message": "Missing or invalid authorization header" }`   |
-| `403 Forbidden`             | The account is blocked                     | `{ "message": "Account blocked" }`                           |
-| `405 Method Not Allowed`    | Any method other than `GET` and `PUT`      | `{ "message": "Method not allowed" }`                        |
-| `429 Too Many Requests`     | Supabase rate limit                        | `{ "message": "Too many requests, please try again later" }` |
-| `500 Internal Server Error` | Unexpected server or database error        | `{ "status": "error", "message": "Internal server error" }`  |
+| Status                      | When                                            | Example body                                                 |
+| --------------------------- | ----------------------------------------------- | ------------------------------------------------------------ |
+| `401 Unauthorized`          | Missing, invalid, expired or revoked token      | `{ "message": "Missing or invalid authorization header" }`   |
+| `403 Forbidden`             | The account is blocked                          | `{ "message": "Account blocked" }`                           |
+| `405 Method Not Allowed`    | Any method other than `GET`, `PUT` and `DELETE` | `{ "message": "Method not allowed" }`                        |
+| `429 Too Many Requests`     | Supabase rate limit                             | `{ "message": "Too many requests, please try again later" }` |
+| `500 Internal Server Error` | Unexpected server or database error             | `{ "status": "error", "message": "Internal server error" }`  |
 
 ## Example
 
