@@ -11,6 +11,7 @@ import {
   NOTICE_CONTENT,
   NOTICE_ID,
   SIGNED_OUT_MESSAGE_MS,
+  isPasswordResetState,
   type LoginNotice,
 } from './loginNotices';
 
@@ -33,6 +34,7 @@ function LoginPage() {
   const [notice, setNotice] = useState<LoginNotice | null>(
     () =>
       getSignOutNotice(location.state) ??
+      (isPasswordResetState(location.state) ? 'password-reset' : null) ??
       (restoreFailed ? 'restore-failed' : null),
   );
 

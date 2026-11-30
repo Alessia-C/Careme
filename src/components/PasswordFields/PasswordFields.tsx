@@ -1,21 +1,34 @@
 import { useState } from 'react';
-import PasswordInput from '../../../../components/PasswordInput/PasswordInput';
-import type { FieldBinding } from '../../../../hooks/useForm/useForm';
+import PasswordInput from '../PasswordInput/PasswordInput';
+import type { FieldBinding } from '../../hooks/useForm/useForm';
 
 interface PasswordFieldsProps {
   password: FieldBinding;
   confirmPassword: FieldBinding;
+  // Copy of the two fields: the signup and the reset password screens name
+  // them differently. The defaults are the signup ones.
+  passwordLabel?: string;
+  passwordPlaceholder?: string;
+  confirmPlaceholder?: string;
 }
 
-const PasswordFields = ({ password, confirmPassword }: PasswordFieldsProps) => {
+// The new-password pair shared by signup and reset password: the same policy
+// checklist and the same match check everywhere.
+const PasswordFields = ({
+  password,
+  confirmPassword,
+  passwordLabel = 'Password*',
+  passwordPlaceholder = 'Create a password',
+  confirmPlaceholder = 'Confirm your password',
+}: PasswordFieldsProps) => {
   const [isPasswordFocused, setIsPasswordFocused] = useState(false);
   const [isConfirmFocused, setIsConfirmFocused] = useState(false);
 
   return (
     <>
       <PasswordInput
-        label="Password*"
-        placeholder="Create a password"
+        label={passwordLabel}
+        placeholder={passwordPlaceholder}
         autoComplete="new-password"
         value={password.value}
         onChange={password.onChange}
@@ -32,7 +45,7 @@ const PasswordFields = ({ password, confirmPassword }: PasswordFieldsProps) => {
       />
       <PasswordInput
         label="Confirm Password*"
-        placeholder="Confirm your password"
+        placeholder={confirmPlaceholder}
         autoComplete="new-password"
         value={confirmPassword.value}
         onChange={confirmPassword.onChange}

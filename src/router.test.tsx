@@ -43,6 +43,16 @@ describe('routes', () => {
     expect(router.state.location.search).toBe('?next=%2F');
   });
 
+  it.each([
+    ['/forgot-password', 'Forgot password'],
+    ['/reset-password', 'Reset Password'],
+  ])('serves the public page at %s without a session', (path, heading) => {
+    const router = renderAt(path);
+
+    expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(path);
+  });
+
   it('renders the protected page when authenticated', async () => {
     vi.mocked(isAuthenticated).mockReturnValue(true);
     renderAt('/');

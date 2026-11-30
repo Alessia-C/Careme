@@ -1,7 +1,19 @@
 import type { FeedbackStatus } from '../../components/Feedback/Feedback';
 import type { SignOutNotice } from '../../lib/signedOut';
 
-export type LoginNotice = SignOutNotice | 'restore-failed';
+export type LoginNotice = SignOutNotice | 'restore-failed' | 'password-reset';
+
+// Navigation state sent by the reset password page after a successful reset.
+export const PASSWORD_RESET_STATE = { passwordReset: true };
+
+export function isPasswordResetState(state: unknown): boolean {
+  return (
+    typeof state === 'object' &&
+    state !== null &&
+    'passwordReset' in state &&
+    state.passwordReset === true
+  );
+}
 
 export interface NoticeContent {
   status: FeedbackStatus;
@@ -26,6 +38,11 @@ export const NOTICE_CONTENT: Record<LoginNotice, NoticeContent> = {
     status: 'error',
     title: "We couldn't restore your session",
     description: 'Check your connection and sign in again.',
+  },
+  'password-reset': {
+    status: 'success',
+    title: 'Your password has been reset',
+    description: 'Log in with your new password.',
   },
   unconfirmed: {
     status: 'error',

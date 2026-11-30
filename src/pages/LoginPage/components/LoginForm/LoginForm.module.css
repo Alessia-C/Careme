@@ -24,11 +24,16 @@
   gap: var(--space-8);
 }
 
-/* Plain text link look: no padding so it lines up with the field. */
+/* Plain text link look, aligned with the password field. */
 .forgotPassword {
   align-self: flex-start;
-  padding: 0;
   font: var(--text-body-small);
+  color: var(--color-primary-900);
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary-900);
+    outline-offset: 2px;
+  }
 }
 
 .signupRow {

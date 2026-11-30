@@ -2,7 +2,15 @@
   "regions": ["dub1"],
   "rewrites": [
     { "source": "/login", "destination": "/index.html" },
-    { "source": "/signup", "destination": "/index.html" }
+    { "source": "/signup", "destination": "/index.html" },
+    { "source": "/forgot-password", "destination": "/index.html" },
+    { "source": "/reset-password", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/reset-password",
+      "headers": [{ "key": "Referrer-Policy", "value": "no-referrer" }]
+    }
   ],
   "git": {
     "deploymentEnabled": {

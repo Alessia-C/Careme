@@ -65,14 +65,9 @@ const LoginForm = () => {
             onBlur={passwordField.onBlur}
             status={passwordField.hasError ? 'error' : 'default'}
           />
-          {/* Password recovery does not exist yet. */}
-          <Button
-            label="Forgot password?"
-            variant="secondary"
-            appearance="text"
-            disabled
-            className={styles.forgotPassword}
-          />
+          <Link to="/forgot-password" className={styles.forgotPassword}>
+            Forgot password?
+          </Link>
         </div>
         <div className={styles.actions}>
           <Button

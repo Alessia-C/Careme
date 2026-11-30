@@ -6,3 +6,12 @@
     height: 80vh;
   }
 }
+
+/* Mobile card height of the confirmation card. flex: none stops the card from
+   growing to fill the page (the page is at least 100dvh tall). */
+@media (max-width: 900px) {
+  .messagePanel {
+    flex: none;
+    height: 65vh;
+  }
+}

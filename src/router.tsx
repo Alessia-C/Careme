@@ -6,6 +6,8 @@ import AppLayout from './routes/AppLayout/AppLayout';
 import HomePage from './pages/HomePage/HomePage';
 import LoginPage from './pages/LoginPage/LoginPage';
 import SignupPage from './pages/SignupPage/SignupPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage/ResetPasswordPage';
 
 export const routes: RouteObject[] = [
   {
@@ -20,6 +22,8 @@ export const routes: RouteObject[] = [
         element: <SessionRestore />,
         children: [
           { path: '/login', element: <LoginPage /> },
+          { path: '/forgot-password', element: <ForgotPasswordPage /> },
+          { path: '/reset-password', element: <ResetPasswordPage /> },
           {
             element: <ProtectedRoute />,
             children: [
