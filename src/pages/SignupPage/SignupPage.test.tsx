@@ -92,7 +92,7 @@ describe('SignupPage', () => {
     expect(screen.getByText('1 uppercase letter')).toBeInTheDocument();
   });
 
-  it('shows only the error state, without the checklist, after blur on an invalid password', async () => {
+  it('replaces the checklist with an error message after blur on an invalid password', async () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(screen.getByLabelText('Password*'), 'weakpass');
@@ -102,9 +102,12 @@ describe('SignupPage', () => {
       'true',
     );
     expect(screen.queryByText('1 uppercase letter')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Password*')).toHaveAccessibleDescription(
+      /^Invalid password/,
+    );
   });
 
-  it('shows only the error state, without the helper, after blur on a mismatched confirmation', async () => {
+  it('replaces the match check with an error message after blur on a mismatched confirmation', async () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(screen.getByLabelText('Password*'), VALID_PASSWORD);
@@ -115,6 +118,9 @@ describe('SignupPage', () => {
       'true',
     );
     expect(screen.queryByText('Passwords match')).not.toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Confirm Password*'),
+    ).toHaveAccessibleDescription('Passwords do not match');
   });
 
   it('blocks the button when the password misses a requirement', async () => {

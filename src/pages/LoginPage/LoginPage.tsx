@@ -13,6 +13,7 @@ import {
   SIGNED_OUT_MESSAGE_MS,
   type LoginNotice,
 } from './loginNotices';
+import { isPasswordResetState } from '../../lib/passwordResetState';
 
 const PAGE_INFO = {
   title: 'Login – Careme',
@@ -33,6 +34,7 @@ function LoginPage() {
   const [notice, setNotice] = useState<LoginNotice | null>(
     () =>
       getSignOutNotice(location.state) ??
+      (isPasswordResetState(location.state) ? 'password-reset' : null) ??
       (restoreFailed ? 'restore-failed' : null),
   );
 

@@ -1,5 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchSession, login, logout, refreshSession, signup } from './authApi';
+import {
+  fetchSession,
+  login,
+  logout,
+  refreshSession,
+  requestPasswordReset,
+  resetPassword,
+  signup,
+} from './authApi';
+import {
+  PASSWORD_POLICY_MESSAGE,
+  SAME_PASSWORD_MESSAGE,
+} from '../../shared/validation';
 
 const input = {
   firstName: 'Jane',
@@ -303,5 +315,136 @@ describe('refreshSession', () => {
   it('returns failed on a network error', async () => {
     mockFetch(new TypeError('Failed to fetch'));
     expect(await refreshSession()).toEqual({ ok: false, reason: 'failed' });
+  });
+});
+
+describe('requestPasswordReset', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('posts only the email as JSON', async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 200 }));
+
+    await requestPasswordReset('jane@example.com');
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/recover', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'jane@example.com' }),
+    });
+  });
+
+  it('returns ok on 200, whether or not the email is registered', async () => {
+    mockFetch(Response.json({ message: 'If the email is registered' }));
+    expect(await requestPasswordReset('ghost@example.com')).toEqual({
+      ok: true,
+    });
+  });
+
+  it('returns rate-limited on 429', async () => {
+    mockFetch(new Response(null, { status: 429 }));
+    expect(await requestPasswordReset('jane@example.com')).toEqual({
+      ok: false,
+      reason: 'rate-limited',
+    });
+  });
+
+  it.each([400, 500])('returns failed on %i', async (status) => {
+    mockFetch(new Response(null, { status }));
+    expect(await requestPasswordReset('jane@example.com')).toEqual({
+      ok: false,
+      reason: 'failed',
+    });
+  });
+
+  it('returns failed when the network is down', async () => {
+    mockFetch(new TypeError('Failed to fetch'));
+    expect(await requestPasswordReset('jane@example.com')).toEqual({
+      ok: false,
+      reason: 'failed',
+    });
+  });
+});
+
+describe('resetPassword', () => {
+  const input = {
+    accessToken: 'access-token',
+    refreshToken: 'refresh-token',
+    password: 'NewValid123!',
+  };
+
+  const badRequest = (message: string) =>
+    Response.json({ message }, { status: 400 });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('posts the two tokens and the new password as JSON', async () => {
+    const fetchMock = mockFetch(Response.json({ message: 'Password updated' }));
+
+    await resetPassword(input);
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+  });
+
+  it('returns ok on 200', async () => {
+    mockFetch(Response.json({ message: 'Password updated' }));
+    expect(await resetPassword(input)).toEqual({ ok: true });
+  });
+
+  it('returns invalid-link for a 400 about the link', async () => {
+    mockFetch(badRequest('Invalid or expired link'));
+    expect(await resetPassword(input)).toEqual({
+      ok: false,
+      reason: 'invalid-link',
+    });
+  });
+
+  it('returns invalid-link when the 400 has no readable body', async () => {
+    mockFetch(new Response('not json', { status: 400 }));
+    expect(await resetPassword(input)).toEqual({
+      ok: false,
+      reason: 'invalid-link',
+    });
+  });
+
+  it('returns same-password when the API says so', async () => {
+    mockFetch(badRequest(SAME_PASSWORD_MESSAGE));
+    expect(await resetPassword(input)).toEqual({
+      ok: false,
+      reason: 'same-password',
+    });
+  });
+
+  it('returns weak-password when the API rejects the policy', async () => {
+    mockFetch(badRequest(PASSWORD_POLICY_MESSAGE));
+    expect(await resetPassword(input)).toEqual({
+      ok: false,
+      reason: 'weak-password',
+    });
+  });
+
+  it('returns rate-limited on 429', async () => {
+    mockFetch(new Response(null, { status: 429 }));
+    expect(await resetPassword(input)).toEqual({
+      ok: false,
+      reason: 'rate-limited',
+    });
+  });
+
+  it.each([403, 500])('returns failed on %i', async (status) => {
+    mockFetch(new Response(null, { status }));
+    expect(await resetPassword(input)).toEqual({ ok: false, reason: 'failed' });
+  });
+
+  it('returns failed when the network is down', async () => {
+    mockFetch(new TypeError('Failed to fetch'));
+    expect(await resetPassword(input)).toEqual({ ok: false, reason: 'failed' });
   });
 });

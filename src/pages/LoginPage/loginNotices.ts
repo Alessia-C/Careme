@@ -1,7 +1,7 @@
 import type { FeedbackStatus } from '../../components/Feedback/Feedback';
 import type { SignOutNotice } from '../../lib/signedOut';
 
-export type LoginNotice = SignOutNotice | 'restore-failed';
+export type LoginNotice = SignOutNotice | 'restore-failed' | 'password-reset';
 
 export interface NoticeContent {
   status: FeedbackStatus;
@@ -26,6 +26,11 @@ export const NOTICE_CONTENT: Record<LoginNotice, NoticeContent> = {
     status: 'error',
     title: "We couldn't restore your session",
     description: 'Check your connection and sign in again.',
+  },
+  'password-reset': {
+    status: 'success',
+    title: 'Your password has been reset',
+    description: 'Log in with your new password.',
   },
   unconfirmed: {
     status: 'error',

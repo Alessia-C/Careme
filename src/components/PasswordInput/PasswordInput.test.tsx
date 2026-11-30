@@ -81,6 +81,17 @@ describe('PasswordInput', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
+  it('shows the error text in place of a hidden requirements list', () => {
+    render(<PasswordInput requirements={[]} errorText="Not accepted" />);
+    expect(getPasswordField()).toHaveAccessibleDescription('Not accepted');
+  });
+
+  it('prefers the requirements list to the error text', () => {
+    render(<PasswordInput errorText="Not accepted" />);
+    expect(screen.queryByText('Not accepted')).not.toBeInTheDocument();
+    expect(screen.getByRole('list')).toBeInTheDocument();
+  });
+
   it('renders custom requirements', () => {
     render(
       <PasswordInput

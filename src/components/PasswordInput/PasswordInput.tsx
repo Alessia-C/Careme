@@ -56,12 +56,15 @@ interface PasswordInputProps extends Omit<
   // Pass an empty array to hide the requirements list.
   requirements?: PasswordRequirement[];
   status?: FieldStatus;
+  // Shown in place of the requirements list when that is hidden.
+  errorText?: string;
 }
 
 const PasswordInput = ({
   label = 'Password',
   requirements = DEFAULT_REQUIREMENTS,
   status = 'default',
+  errorText,
   disabled,
   value,
   defaultValue,
@@ -95,7 +98,9 @@ const PasswordInput = ({
           </li>
         ))}
       </ul>
-    ) : undefined;
+    ) : (
+      errorText
+    );
 
   return (
     <FormField

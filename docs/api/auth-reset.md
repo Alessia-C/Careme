@@ -1,6 +1,6 @@
 # `POST /api/auth/reset`
 
-Sets a new password using the recovery session that the emailed link creates, then revokes every session of the user. Called by the reset password page of the frontend (the page does not exist yet), after [`/api/auth/recover`](auth-recover.md).
+Sets a new password using the recovery session that the emailed link creates, then revokes every session of the user. Called by the `/reset-password` page of the frontend, after [`/api/auth/recover`](auth-recover.md). See [Password recovery](../features/password-recovery.md).
 
 |            |                                                                                                               |
 | ---------- | ------------------------------------------------------------------------------------------------------------- |
@@ -93,7 +93,7 @@ curl -X POST http://localhost:3000/api/auth/reset \
 
 ## Notes
 
-- **How the link works:** the recovery email is not changed (the Supabase project has no custom SMTP, so the default template cannot be edited). Its link goes to Supabase, which verifies it and redirects the browser to `<APP_URL>/reset-password#access_token=...&refresh_token=...`. The frontend (separate issue) reads the fragment, removes it from the URL and sends the two tokens to this endpoint with the new password.
+- **How the link works:** the recovery email is not changed (the Supabase project has no custom SMTP, so the default template cannot be edited). Its link goes to Supabase, which verifies it and redirects the browser to `<APP_URL>/reset-password#access_token=...&refresh_token=...`. The frontend reads the fragment, removes it from the URL and sends the two tokens to this endpoint with the new password.
 - **Only a recovery session is accepted:** the endpoint changes a password without asking for the current one, so a normal login session (`amr` method `password`), or a stolen one, must not be enough to take over the account. The endpoint reads the claims of the access token and requires a numeric `exp` that is not in the past and an `otp` or `recovery` `amr` entry whose timestamp is between 60 seconds in the future (tolerance for a clock slightly ahead) and 15 minutes in the past; otherwise it answers `400 "Invalid or expired link"`. The claims are read without verifying the signature, so this is only a pre-filter that runs before anything is sent to Supabase (it also stops an ordinary session from being refreshed, and so rotated, by `setSession`).
 - **Why `exp` is required:** `setSession` verifies the access token only when it has a valid `exp`; without one it ignores the token and builds the session from the refresh token alone, whose claims were never checked. A token with a forged `amr` and no `exp` would therefore get past the pre-filter.
 - **Same token back:** a forged claim is not stopped by the later Supabase call on its own. After `setSession` the endpoint requires that the access token of the session is exactly the one sent. If it differs, Supabase did not verify the token sent but built a new session from the refresh token, so the checked claims say nothing about it: that session is revoked (best effort, scope `local`) and the answer is `400 "Invalid or expired link"`.

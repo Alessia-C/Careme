@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import useAuthStore from '../../stores/authStore';
 import LoginPage from './LoginPage';
+import { PASSWORD_RESET_STATE } from '../../lib/passwordResetState';
 
 const loginResponse = () =>
   Response.json({
@@ -305,12 +306,12 @@ describe('LoginPage', () => {
     ).toHaveAttribute('href', '/signup');
   });
 
-  it('shows the forgot password button disabled', () => {
+  it('links to the forgot password page', () => {
     renderPage();
 
     expect(
-      screen.getByRole('button', { name: 'Forgot password?' }),
-    ).toBeDisabled();
+      screen.getByRole('link', { name: 'Forgot password?' }),
+    ).toHaveAttribute('href', '/forgot-password');
   });
 
   it('keeps the submit button disabled while the form is empty', () => {
@@ -521,5 +522,31 @@ describe('LoginPage - after a failed session restore', () => {
     renderPage();
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('LoginPage - after a password reset', () => {
+  beforeEach(() => {
+    useAuthStore.getState().clearSession();
+  });
+
+  it('confirms the new password with a success message', () => {
+    renderPage({ pathname: '/login', state: PASSWORD_RESET_STATE });
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your password has been reset',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Log in with your new password.',
+    );
+  });
+
+  it('keeps the message until the user closes it', async () => {
+    const user = userEvent.setup();
+    renderPage({ pathname: '/login', state: PASSWORD_RESET_STATE });
+
+    await user.click(screen.getByRole('button', { name: 'Close message' }));
+
+    expect(screen.queryByText('Your password has been reset')).toBeNull();
   });
 });

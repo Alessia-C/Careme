@@ -1,21 +1,37 @@
 import { useState } from 'react';
-import PasswordInput from '../../../../components/PasswordInput/PasswordInput';
-import type { FieldBinding } from '../../../../hooks/useForm/useForm';
+import PasswordInput from '../PasswordInput/PasswordInput';
+import type { FieldBinding } from '../../hooks/useForm/useForm';
+import { PASSWORD_POLICY_MESSAGE } from '../../../shared/validation';
+
+const MISMATCH_MESSAGE = 'Passwords do not match';
 
 interface PasswordFieldsProps {
   password: FieldBinding;
   confirmPassword: FieldBinding;
+  // Copy of the two fields: the signup and the reset password screens name
+  // them differently. The defaults are the signup ones.
+  passwordLabel?: string;
+  passwordPlaceholder?: string;
+  confirmPlaceholder?: string;
 }
 
-const PasswordFields = ({ password, confirmPassword }: PasswordFieldsProps) => {
+// The new-password pair shared by signup and reset password: the same policy
+// checklist and the same match check everywhere.
+const PasswordFields = ({
+  password,
+  confirmPassword,
+  passwordLabel = 'Password*',
+  passwordPlaceholder = 'Create a password',
+  confirmPlaceholder = 'Confirm your password',
+}: PasswordFieldsProps) => {
   const [isPasswordFocused, setIsPasswordFocused] = useState(false);
   const [isConfirmFocused, setIsConfirmFocused] = useState(false);
 
   return (
     <>
       <PasswordInput
-        label="Password*"
-        placeholder="Create a password"
+        label={passwordLabel}
+        placeholder={passwordPlaceholder}
         autoComplete="new-password"
         value={password.value}
         onChange={password.onChange}
@@ -26,13 +42,14 @@ const PasswordFields = ({ password, confirmPassword }: PasswordFieldsProps) => {
         }}
         required
         // The checklist is visible only while the field has focus; after
-        // blur only the error status remains.
+        // blur the error message takes its place.
         requirements={isPasswordFocused ? undefined : []}
         status={password.hasError ? 'error' : 'default'}
+        errorText={password.hasError ? PASSWORD_POLICY_MESSAGE : undefined}
       />
       <PasswordInput
         label="Confirm Password*"
-        placeholder="Confirm your password"
+        placeholder={confirmPlaceholder}
         autoComplete="new-password"
         value={confirmPassword.value}
         onChange={confirmPassword.onChange}
@@ -42,8 +59,8 @@ const PasswordFields = ({ password, confirmPassword }: PasswordFieldsProps) => {
           confirmPassword.onBlur();
         }}
         required
-        // Reuses the checklist as the only message for this field, shown
-        // only while focused.
+        // While focused the only help is the match check; after blur the
+        // error message takes its place.
         requirements={
           isConfirmFocused
             ? [
@@ -56,6 +73,7 @@ const PasswordFields = ({ password, confirmPassword }: PasswordFieldsProps) => {
             : []
         }
         status={confirmPassword.hasError ? 'error' : 'default'}
+        errorText={confirmPassword.hasError ? MISMATCH_MESSAGE : undefined}
       />
     </>
   );

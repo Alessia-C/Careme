@@ -1,6 +1,6 @@
 # `POST /api/auth/recover`
 
-Starts a password recovery: asks Supabase Auth to email the user a link to reset the password. The answer is the same whether or not the email is registered. Called by the "Forgot password?" flow of the frontend (the page does not exist yet).
+Starts a password recovery: asks Supabase Auth to email the user a link to reset the password. The answer is the same whether or not the email is registered. Called by the `/forgot-password` page of the frontend, see [Password recovery](../features/password-recovery.md).
 
 |            |                                                                    |
 | ---------- | ------------------------------------------------------------------ |
@@ -87,6 +87,6 @@ curl -X POST http://localhost:3000/api/auth/recover \
   - The **Reset Password** email template is **not** modified: the project has no custom SMTP, so the default template cannot be edited. The default link goes to Supabase, which verifies it and redirects the browser to `<APP_URL>/reset-password#access_token=...&refresh_token=...`.
   - `<APP_URL>/reset-password` must be listed in the project's **Redirect URLs** (Authentication → URL Configuration). Otherwise Supabase ignores `redirectTo` and falls back to the **Site URL**.
   - The **Site URL** must be set to the app URL.
-- **Next step:** the page at `/reset-password` reads `access_token` and `refresh_token` from the URL fragment, removes the fragment from the URL and sends the tokens with the new password to [`/api/auth/reset`](auth-reset.md). The page does not exist yet (frontend issue): it needs the page, its route in `router.tsx`, a `/reset-password` rewrite in `vercel.json` (otherwise the link answers `404` on Vercel), reading and removing the fragment, and a `Referrer-Policy: no-referrer` for the page.
+- **Frontend:** the page at `/reset-password` reads `access_token` and `refresh_token` from the URL fragment, removes the fragment from the URL and sends the tokens with the new password to [`/api/auth/reset`](auth-reset.md), see [Password recovery](../features/password-recovery.md). The `/reset-password` rewrite and the `Referrer-Policy: no-referrer` header are set in [`vercel.json`](../../vercel.json).
 - **Requires** `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `APP_URL` (see the [README](../../README.md#environment-variables)). The service role key is not used.
 - Locally, run it with `vercel dev`: `npm run dev` does not serve `/api/*`. Set `APP_URL=http://localhost:3000`.
