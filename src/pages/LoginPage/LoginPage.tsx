@@ -11,9 +11,9 @@ import {
   NOTICE_CONTENT,
   NOTICE_ID,
   SIGNED_OUT_MESSAGE_MS,
-  isPasswordResetState,
   type LoginNotice,
 } from './loginNotices';
+import { isPasswordResetState } from '../../lib/passwordResetState';
 
 const PAGE_INFO = {
   title: 'Login – Careme',

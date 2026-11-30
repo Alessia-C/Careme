@@ -8,7 +8,7 @@ import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
 import { resetPassword } from '../../../../lib/authApi';
 import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '../../../../lib/authErrors';
 import type { RecoveryTokens } from '../../../../lib/resetFragment';
-import { PASSWORD_RESET_STATE } from '../../../LoginPage/loginNotices';
+import { PASSWORD_RESET_STATE } from '../../../../lib/passwordResetState';
 import {
   PASSWORD_POLICY_MESSAGE,
   SAME_PASSWORD_MESSAGE,
@@ -52,7 +52,7 @@ const ResetPasswordForm = ({ tokens }: ResetPasswordFormProps) => {
 
   // The link is spent or was never valid: a new password cannot be set with it.
   if (errorReason === 'invalid-link') {
-    return <InvalidLinkMessage />;
+    return <InvalidLinkMessage shouldFocusLink />;
   }
 
   return (
@@ -76,7 +76,9 @@ const ResetPasswordForm = ({ tokens }: ResetPasswordFormProps) => {
           <Button
             type="submit"
             label={isSubmitting ? 'Resetting…' : 'Reset password'}
-            disabled={!isValid || isSubmitting}
+            disabled={!isValid}
+            // Not `disabled` while sending: the focus must stay on the button.
+            aria-disabled={isSubmitting}
             fullWidth
           />
           <Button
@@ -84,6 +86,8 @@ const ResetPasswordForm = ({ tokens }: ResetPasswordFormProps) => {
             variant="secondary"
             appearance="outline"
             fullWidth
+            // The request cannot be taken back once sent.
+            aria-disabled={isSubmitting}
             onClick={() => navigate('/login')}
           />
         </div>

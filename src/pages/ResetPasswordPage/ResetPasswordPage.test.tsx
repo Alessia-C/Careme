@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   createBrowserRouter,
@@ -12,7 +12,7 @@ import {
   SAME_PASSWORD_MESSAGE,
 } from '../../../shared/validation';
 import useAuthStore from '../../stores/authStore';
-import { PASSWORD_RESET_STATE } from '../LoginPage/loginNotices';
+import { PASSWORD_RESET_STATE } from '../../lib/passwordResetState';
 import ResetPasswordPage from './ResetPasswordPage';
 
 const VALID_PASSWORD = 'NewValid123!';
@@ -183,9 +183,9 @@ describe('ResetPasswordPage with a valid link', () => {
       await screen.findByText('This link is no longer valid'),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('New Password*')).toBeNull();
-    expect(
-      screen.getByRole('link', { name: 'Request a new link' }),
-    ).toHaveAttribute('href', '/forgot-password');
+    const newLink = screen.getByRole('link', { name: 'Request a new link' });
+    expect(newLink).toHaveAttribute('href', '/forgot-password');
+    expect(newLink).toHaveFocus();
   });
 
   it('shows the retry message when the network is down', async () => {
@@ -201,6 +201,60 @@ describe('ResetPasswordPage with a valid link', () => {
         'We couldn’t complete your request. Please try again.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('ignores Cancel and a second submit while sending', async () => {
+    const user = userEvent.setup();
+    // Never answers: the page stays in the sending state.
+    const fetchMock = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal('fetch', fetchMock);
+    const current = renderAt(`/reset-password${LINK_HASH}`);
+
+    await fillPasswords(user, VALID_PASSWORD, VALID_PASSWORD);
+    await user.click(resetButton());
+    const sending = await screen.findByRole('button', { name: 'Resetting…' });
+    expect(sending).toHaveFocus();
+    await user.click(sending);
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    await user.click(cancel);
+
+    expect(cancel).toHaveAttribute('aria-disabled', 'true');
+    expect(current.state.location.pathname).toBe('/reset-password');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes over a new link opened in the same tab', async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFetch(
+      Response.json({ message: 'Invalid or expired link' }, { status: 400 }),
+    );
+    const current = renderAt(`/reset-password${LINK_HASH}`);
+    await fillPasswords(user, VALID_PASSWORD, VALID_PASSWORD);
+    await user.click(resetButton());
+    await screen.findByText('This link is no longer valid');
+
+    await act(() =>
+      current.navigate(
+        '/reset-password#access_token=access-new&refresh_token=refresh-new',
+      ),
+    );
+
+    await waitFor(() => {
+      expect(window.location.hash).toBe('');
+    });
+    expect(screen.getByLabelText('New Password*')).toHaveValue('');
+    await fillPasswords(user, VALID_PASSWORD, VALID_PASSWORD);
+    await user.click(resetButton());
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/auth/reset',
+      expect.objectContaining({
+        body: JSON.stringify({
+          accessToken: 'access-new',
+          refreshToken: 'refresh-new',
+          password: VALID_PASSWORD,
+        }),
+      }),
+    );
   });
 
   it('cancels back to login without changing the password', async () => {
@@ -238,9 +292,9 @@ describe('ResetPasswordPage without a usable link', () => {
   it('shows the new-link message when there is no fragment', () => {
     renderAt('/reset-password');
 
-    expect(
-      screen.getByRole('link', { name: 'Request a new link' }),
-    ).toBeInTheDocument();
+    const newLink = screen.getByRole('link', { name: 'Request a new link' });
+    // On page load the focus is not moved.
+    expect(newLink).not.toHaveFocus();
   });
 });
 

@@ -100,6 +100,23 @@ describe('ForgotPasswordPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps the focus on the button and sends once while sending', async () => {
+    const user = userEvent.setup();
+    // Never answers: the page stays in the sending state.
+    const fetchMock = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+
+    await user.type(screen.getByLabelText('Email*'), 'jane@example.com');
+    await user.click(sendButton());
+    const sending = await screen.findByRole('button', { name: 'Sending…' });
+    await user.click(sending);
+
+    expect(sending).toHaveAttribute('aria-disabled', 'true');
+    expect(sending).toHaveFocus();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the rate limit message on 429 and keeps the form', async () => {
     const user = userEvent.setup();
     mockFetch(new Response(null, { status: 429 }));

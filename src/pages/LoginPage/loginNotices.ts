@@ -3,18 +3,6 @@ import type { SignOutNotice } from '../../lib/signedOut';
 
 export type LoginNotice = SignOutNotice | 'restore-failed' | 'password-reset';
 
-// Navigation state sent by the reset password page after a successful reset.
-export const PASSWORD_RESET_STATE = { passwordReset: true };
-
-export function isPasswordResetState(state: unknown): boolean {
-  return (
-    typeof state === 'object' &&
-    state !== null &&
-    'passwordReset' in state &&
-    state.passwordReset === true
-  );
-}
-
 export interface NoticeContent {
   status: FeedbackStatus;
   title: string;

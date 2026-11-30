@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import useAuthStore from '../../stores/authStore';
 import LoginPage from './LoginPage';
-import { PASSWORD_RESET_STATE } from './loginNotices';
+import { PASSWORD_RESET_STATE } from '../../lib/passwordResetState';
 
 const loginResponse = () =>
   Response.json({

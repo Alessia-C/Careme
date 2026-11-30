@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import PasswordInput from '../PasswordInput/PasswordInput';
 import type { FieldBinding } from '../../hooks/useForm/useForm';
+import { PASSWORD_POLICY_MESSAGE } from '../../../shared/validation';
+
+const MISMATCH_MESSAGE = 'Passwords do not match';
 
 interface PasswordFieldsProps {
   password: FieldBinding;
@@ -39,9 +42,10 @@ const PasswordFields = ({
         }}
         required
         // The checklist is visible only while the field has focus; after
-        // blur only the error status remains.
+        // blur the error message takes its place.
         requirements={isPasswordFocused ? undefined : []}
         status={password.hasError ? 'error' : 'default'}
+        errorText={password.hasError ? PASSWORD_POLICY_MESSAGE : undefined}
       />
       <PasswordInput
         label="Confirm Password*"
@@ -55,8 +59,8 @@ const PasswordFields = ({
           confirmPassword.onBlur();
         }}
         required
-        // Reuses the checklist as the only message for this field, shown
-        // only while focused.
+        // While focused the only help is the match check; after blur the
+        // error message takes its place.
         requirements={
           isConfirmFocused
             ? [
@@ -69,6 +73,7 @@ const PasswordFields = ({
             : []
         }
         status={confirmPassword.hasError ? 'error' : 'default'}
+        errorText={confirmPassword.hasError ? MISMATCH_MESSAGE : undefined}
       />
     </>
   );

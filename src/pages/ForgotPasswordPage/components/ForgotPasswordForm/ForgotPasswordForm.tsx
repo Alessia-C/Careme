@@ -45,7 +45,9 @@ const ForgotPasswordForm = ({ onSuccess }: ForgotPasswordFormProps) => {
           <Button
             type="submit"
             label={isSubmitting ? 'Sending…' : 'Send reset link'}
-            disabled={!isValid || isSubmitting}
+            disabled={!isValid}
+            // Not `disabled` while sending: the focus must stay on the button.
+            aria-disabled={isSubmitting}
           />
           <p className={authFormStyles.footerRow}>
             Remembered your password?{' '}
