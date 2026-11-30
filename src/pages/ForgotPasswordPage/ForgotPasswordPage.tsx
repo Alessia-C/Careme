@@ -28,13 +28,13 @@ function ForgotPasswordPage() {
         title="Check your email – Careme"
         heading="Check your email"
         description="If the email is registered, you will receive a link to reset your password."
-        panelClassName={styles.messagePanel}
+        panelClassName={styles.forgotPanel}
       />
     );
   }
 
   return (
-    <AuthLayout info={PAGE_INFO}>
+    <AuthLayout info={PAGE_INFO} panelClassName={styles.forgotPanel}>
       <ForgotPasswordForm onSuccess={() => setIsSent(true)} />
     </AuthLayout>
   );
