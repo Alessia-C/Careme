@@ -25,6 +25,8 @@ interface AuthState {
     expiresAt?: number | null,
   ) => void;
   setExpiresAt: (expiresAt: number) => void;
+  // After the profile is saved: the header and the badge read the names here.
+  updateUserNames: (firstName: string, lastName: string) => void;
   clearSession: () => void;
   setRestoreStatus: (status: RestoreStatus) => void;
 }
@@ -36,6 +38,10 @@ const useAuthStore = create<AuthState>((set) => ({
   restoreStatus: 'pending',
   setSession: (user, role, expiresAt = null) => set({ user, role, expiresAt }),
   setExpiresAt: (expiresAt) => set({ expiresAt }),
+  updateUserNames: (firstName, lastName) =>
+    set((state) =>
+      state.user ? { user: { ...state.user, firstName, lastName } } : state,
+    ),
   clearSession: () => set({ user: null, role: null, expiresAt: null }),
   setRestoreStatus: (restoreStatus: RestoreStatus) => set({ restoreStatus }),
 }));
