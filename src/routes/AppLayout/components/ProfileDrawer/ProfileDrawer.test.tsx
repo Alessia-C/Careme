@@ -203,8 +203,38 @@ describe('ProfileDrawer - personal information', () => {
 
     await userEvent.click(button('Update'));
 
-    expect(button('Change Password')).toBeDisabled();
+    expect(button('Change Password')).toHaveAttribute('aria-disabled', 'true');
     expect(button('Delete Account')).toBeDisabled();
+  });
+
+  it('says why Change Password does nothing while the profile is being edited', async () => {
+    mockApi(loaded);
+    await openLoadedDrawer();
+    await userEvent.click(button('Update'));
+
+    const change = button('Change Password');
+
+    // Reachable with the keyboard (not `disabled`), with its reason attached.
+    expect(change).toBeEnabled();
+    expect(change).toHaveAccessibleDescription(
+      'Save or cancel your profile changes to change your password.',
+    );
+    await userEvent.click(change);
+    expect(
+      screen.queryByLabelText('Current Password*'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('takes the reason away when the profile form is closed', async () => {
+    mockApi(loaded);
+    await openLoadedDrawer();
+    await userEvent.click(button('Update'));
+    await userEvent.click(button('Cancel'));
+
+    const change = button('Change Password');
+
+    expect(change).not.toHaveAttribute('aria-disabled');
+    expect(change).not.toHaveAccessibleDescription();
   });
 
   it('disables Save Changes and shows the error of an empty name', async () => {
@@ -376,8 +406,23 @@ describe('ProfileDrawer - security', () => {
     expect(screen.getByLabelText('Current Password*')).toHaveFocus();
     expect(screen.getByLabelText('New Password*')).toBeInTheDocument();
     expect(screen.getByLabelText('Confirm Password*')).toBeInTheDocument();
-    expect(button('Update')).toBeDisabled();
+    expect(button('Update')).toHaveAttribute('aria-disabled', 'true');
     expect(button('Delete Account')).toBeDisabled();
+  });
+
+  it('says why Update does nothing while the password is being changed', async () => {
+    mockApi(loaded);
+    await openLoadedDrawer();
+    await userEvent.click(button('Change Password'));
+
+    const update = button('Update');
+
+    expect(update).toBeEnabled();
+    expect(update).toHaveAccessibleDescription(
+      'Finish or cancel the password change to edit your profile.',
+    );
+    await userEvent.click(update);
+    expect(screen.queryByLabelText('First Name*')).not.toBeInTheDocument();
   });
 
   it('names each show/hide button after its field', async () => {

@@ -1,7 +1,9 @@
+import { useId } from 'react';
 import Button from '../../../../../../components/Button/Button';
 import Feedback from '../../../../../../components/Feedback/Feedback';
 import Input from '../../../../../../components/Input/Input';
 import ValidatedInput from '../../../../../../components/ValidatedInput/ValidatedInput';
+import VisuallyHidden from '../../../../../../components/VisuallyHidden/VisuallyHidden';
 import { useFocusAfterEdit } from '../../../../../../hooks/useFocusAfterEdit/useFocusAfterEdit';
 import type { ProfileEditor } from '../../../../../../hooks/useProfileEditor/useProfileEditor';
 import type { Account } from '../../../../../../lib/accountApi';
@@ -41,6 +43,7 @@ const PersonalInfoSection = ({
   onCancel,
 }: PersonalInfoSectionProps) => {
   const updateButtonRef = useFocusAfterEdit(editor.isEditing);
+  const lockedHintId = useId();
 
   if (editor.isEditing) {
     return (
@@ -99,13 +102,21 @@ const PersonalInfoSection = ({
           <Feedback status="success" title={PROFILE_UPDATED_MESSAGE} />
         </div>
       )}
+      {/* aria-disabled, not disabled: the button stays reachable and its hint
+          says why it does nothing. Button ignores the click. */}
       <Button
         ref={updateButtonRef}
         label="Update"
         fullWidth
-        disabled={isLocked}
+        aria-disabled={isLocked || undefined}
+        aria-describedby={isLocked ? lockedHintId : undefined}
         onClick={editor.start}
       />
+      {isLocked && (
+        <VisuallyHidden id={lockedHintId}>
+          Finish or cancel the password change to edit your profile.
+        </VisuallyHidden>
+      )}
     </ProfileSection>
   );
 };

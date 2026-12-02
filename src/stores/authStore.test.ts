@@ -105,6 +105,16 @@ describe('authStore', () => {
     expect(state.expiresAt).toBe(1790000000);
   });
 
+  it('should not pause the renewal of the session by default, and should pause and resume it', () => {
+    expect(useAuthStore.getState().isRefreshPaused).toBe(false);
+
+    useAuthStore.getState().setRefreshPaused(true);
+    expect(useAuthStore.getState().isRefreshPaused).toBe(true);
+
+    useAuthStore.getState().setRefreshPaused(false);
+    expect(useAuthStore.getState().isRefreshPaused).toBe(false);
+  });
+
   it('should not create a user when updating the names without a session', () => {
     useAuthStore.getState().updateUserNames('Janet', 'Roe');
 

@@ -1,7 +1,9 @@
+import { useId } from 'react';
 import Button from '../../../../../../components/Button/Button';
 import Feedback from '../../../../../../components/Feedback/Feedback';
 import PasswordFields from '../../../../../../components/PasswordFields/PasswordFields';
 import PasswordInput from '../../../../../../components/PasswordInput/PasswordInput';
+import VisuallyHidden from '../../../../../../components/VisuallyHidden/VisuallyHidden';
 import { useFocusAfterEdit } from '../../../../../../hooks/useFocusAfterEdit/useFocusAfterEdit';
 import type { PasswordEditor } from '../../../../../../hooks/usePasswordEditor/usePasswordEditor';
 import { PASSWORD_CHANGED_MESSAGE } from '../../../../../../lib/profileForm';
@@ -44,6 +46,7 @@ const SecuritySection = ({
   onCancel,
 }: SecuritySectionProps) => {
   const changeButtonRef = useFocusAfterEdit(editor.isEditing);
+  const lockedHintId = useId();
 
   if (editor.isEditing) {
     const current = editor.field('currentPassword');
@@ -117,9 +120,17 @@ const SecuritySection = ({
         variant="secondary"
         appearance="outline"
         fullWidth
-        disabled={isLocked}
+        // aria-disabled, not disabled: the button stays reachable and its hint
+        // says why it does nothing. Button ignores the click.
+        aria-disabled={isLocked || undefined}
+        aria-describedby={isLocked ? lockedHintId : undefined}
         onClick={editor.start}
       />
+      {isLocked && (
+        <VisuallyHidden id={lockedHintId}>
+          Save or cancel your profile changes to change your password.
+        </VisuallyHidden>
+      )}
     </ProfileSection>
   );
 };

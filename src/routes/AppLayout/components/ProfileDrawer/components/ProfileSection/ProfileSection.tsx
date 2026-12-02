@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import VisuallyHidden from '../../../../../../components/VisuallyHidden/VisuallyHidden';
 import styles from './ProfileSection.module.css';
 
 interface ProfileSectionProps {
@@ -19,12 +20,15 @@ const ProfileSection = ({
 
   return (
     <section aria-labelledby={titleId} className={styles.section}>
-      <h3
-        id={titleId}
-        className={isTitleHidden ? styles.hiddenTitle : styles.title}
-      >
-        {title}
-      </h3>
+      {isTitleHidden ? (
+        <VisuallyHidden as="h3" id={titleId}>
+          {title}
+        </VisuallyHidden>
+      ) : (
+        <h3 id={titleId} className={styles.title}>
+          {title}
+        </h3>
+      )}
       {children}
     </section>
   );

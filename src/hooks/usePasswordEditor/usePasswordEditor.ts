@@ -20,6 +20,7 @@ import { useSubmit } from '../useSubmit/useSubmit';
 export function usePasswordEditor() {
   const queryClient = useQueryClient();
   const setExpiresAt = useAuthStore((state) => state.setExpiresAt);
+  const setRefreshPaused = useAuthStore((state) => state.setRefreshPaused);
   const [isEditing, setIsEditing] = useState(false);
   // The confirmation goes away by itself.
   const [isChanged, setIsChanged] = useTimedFlag();
@@ -38,9 +39,13 @@ export function usePasswordEditor() {
       // way with the old ones would be answered with a 401, which ends the
       // session. Cancelling them first avoids it.
       await queryClient.cancelQueries();
+      // The same goes for a renewal of the session: it waits until the cookies
+      // are the new ones.
+      setRefreshPaused(true);
       try {
         return await changePassword(toPasswordInput(values));
       } finally {
+        setRefreshPaused(false);
         // Whatever the answer, the queries cancelled above must not stay
         // loading: the ones on screen are asked again, with the cookies the
         // browser has now.

@@ -251,6 +251,58 @@ describe('usePasswordEditor', () => {
     },
   );
 
+  it.each([
+    [
+      'succeeds',
+      () =>
+        new Response(JSON.stringify({ expires_at: 1790003600 }), {
+          status: 200,
+        }),
+    ],
+    ['is refused', () => new Response(null, { status: 500 })],
+  ])(
+    'pauses the renewal of the session while the change is sent, and resumes it when it %s',
+    async (_label, respond) => {
+      let resolveFetch: (response: Response) => void = () => {};
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockImplementation(
+            () => new Promise<Response>((resolve) => (resolveFetch = resolve)),
+          ),
+      );
+      const { result } = renderEditor();
+      fillValidPasswords(result);
+      expect(useAuthStore.getState().isRefreshPaused).toBe(false);
+
+      submit(result);
+      await waitFor(() =>
+        expect(useAuthStore.getState().isRefreshPaused).toBe(true),
+      );
+
+      await act(async () => resolveFetch(respond()));
+      await waitFor(() =>
+        expect(useAuthStore.getState().isRefreshPaused).toBe(false),
+      );
+    },
+  );
+
+  it('resumes the renewal even when the request throws', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(null, { status: 401 })),
+    );
+    const { result } = renderEditor();
+    fillValidPasswords(result);
+
+    submit(result);
+
+    await waitFor(() =>
+      expect(useAuthStore.getState().isRefreshPaused).toBe(false),
+    );
+  });
+
   it('moves the session to the new expiry and tells the other tabs', async () => {
     vi.stubGlobal(
       'fetch',

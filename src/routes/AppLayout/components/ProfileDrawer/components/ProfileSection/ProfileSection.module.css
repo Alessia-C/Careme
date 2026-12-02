@@ -18,14 +18,3 @@
   font: var(--text-h6);
   color: var(--color-text-primary-black);
 }
-
-/* Read by screen readers and not drawn: it is out of the flow, so it takes no
-   space in the gap of the section. */
-.hiddenTitle {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

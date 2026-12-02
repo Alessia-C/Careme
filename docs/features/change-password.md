@@ -85,7 +85,7 @@ From reading the `master` source of Supabase Auth (**not verified on the project
 - **Rate limit:** to be handled in a separate future issue, not created yet.
 - **Residual risks:** whether to accept or mitigate the ones above is not recorded.
 - **Frontend ([Profile](profile.md)):** after a `200` the drawer stores the new `expiresAt` in [`authStore`](../../src/stores/authStore.ts) and sends it to the other tabs ([`sessionChannel`](../../src/lib/sessionChannel.ts)). Still open, from reading the code and not tested against the real API:
-  - requests in flight with the old tokens can get `401`, which today [logs the user out](session-expiry.md) and would use the new cookies, ending the new session. The drawer cancels the pending queries before sending, but this is not verified, and the renewal timer is not paused during the request;
+  - requests in flight with the old tokens can get `401`, which today [logs the user out](session-expiry.md) and would use the new cookies, ending the new session. While the change is sent, the drawer cancels the pending queries of its tab, asks them again afterwards and pauses the session renewal timer. This does not cover the other tabs or a mutation already on its way, and it is not verified against the real API;
   - likewise, a [`POST /api/auth/refresh`](../api/auth-refresh.md) sent with the old refresh cookie can fail with `401`, whose response clears both cookies, possibly the new ones.
 
 ## Changelog
