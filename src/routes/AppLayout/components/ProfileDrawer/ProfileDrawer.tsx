@@ -43,6 +43,15 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
   // The drawer is in every page, closed: it must not hold the user back then.
   const guard = useUnsavedChangesGuard(open && hasChanges);
 
+  // The drawer stays in the page when it is closed: ending the forms first
+  // empties the passwords that were typed, so they do not wait there for the
+  // next opening.
+  const closeDrawer = () => {
+    profile.cancel();
+    password.cancel();
+    onClose();
+  };
+
   // While it is being saved the answer is on its way, so leaving waits.
   const requestLeave = (request: LeaveRequest, isDirty: boolean) => {
     if (isSubmitting) return;
@@ -53,7 +62,7 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
     } else if (request === 'cancel-password') {
       password.cancel();
     } else {
-      onClose();
+      closeDrawer();
     }
   };
 
@@ -66,12 +75,15 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
     const request = leaveRequest;
     setLeaveRequest(null);
     if (guard.isBlocked) {
+      // The user leaves the page: the header, and so this drawer, stays on the
+      // next one, so it must not keep the forms open with what was typed.
+      closeDrawer();
       guard.proceed();
       return;
     }
     if (request === 'cancel-profile') profile.cancel();
     if (request === 'cancel-password') password.cancel();
-    if (request === 'close') onClose();
+    if (request === 'close') closeDrawer();
   };
 
   // Always in the drawer, and only its text changes: the confirmation boxes

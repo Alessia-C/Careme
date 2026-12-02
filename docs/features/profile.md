@@ -43,13 +43,14 @@ No new table or migration. See [Account](account.md) and [Change password](chang
 - Only the user's own data is read or written: the account is always the one of the session.
 - A `403` (blocked account) on any of the three calls ends the session like a `401`.
 - The role of the user is read from the auth store only to disable "Delete Account" for admins; the API and RLS stay the ones that decide.
+- The typed passwords do not stay in the page: they are emptied after a successful change, when the password form is cancelled, and when the drawer is closed or the user leaves the page with Discard (the drawer is in every page, closed, so nothing would clear them otherwise).
 - The frontend never talks to Supabase: everything goes through `/api/account` and React Query.
 
 ## Tests
 
 - Unit tests:
   - [`src/lib/accountApi.test.ts`](../../src/lib/accountApi.test.ts), [`src/lib/profileForm.test.ts`](../../src/lib/profileForm.test.ts), [`src/stores/authStore.test.ts`](../../src/stores/authStore.test.ts)
-  - Hooks: [`useAccount`](../../src/hooks/useAccount/useAccount.test.tsx), [`useProfileEditor`](../../src/hooks/useProfileEditor/useProfileEditor.test.tsx), [`usePasswordEditor`](../../src/hooks/usePasswordEditor/usePasswordEditor.test.tsx), [`useFocusAfterEdit`](../../src/hooks/useFocusAfterEdit/useFocusAfterEdit.test.tsx), [`useTimedFlag`](../../src/hooks/useTimedFlag/useTimedFlag.test.ts)
+  - Hooks: [`useAccount`](../../src/hooks/useAccount/useAccount.test.tsx), [`useProfileEditor`](../../src/hooks/useProfileEditor/useProfileEditor.test.tsx), [`usePasswordEditor`](../../src/hooks/usePasswordEditor/usePasswordEditor.test.tsx), [`useFocusAfterEdit`](../../src/hooks/useFocusAfterEdit/useFocusAfterEdit.test.tsx), [`useTimedFlag`](../../src/hooks/useTimedFlag/useTimedFlag.test.ts), [`focusOnMount`](../../src/lib/focusOnMount.test.ts)
   - Components: [`ProfileDrawer`](../../src/routes/AppLayout/components/ProfileDrawer/ProfileDrawer.test.tsx), its [`DangerZoneSection`](../../src/routes/AppLayout/components/ProfileDrawer/components/DangerZoneSection/DangerZoneSection.test.tsx) and [`FormActions`](../../src/components/FormActions/FormActions.test.tsx) (shared with `DrawerForm`), [`PasswordFields`](../../src/components/PasswordFields/PasswordFields.test.tsx), [`UserBadge`](../../src/routes/AppLayout/components/UserBadge/UserBadge.test.tsx), [`AppHeader`](../../src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx)
 - E2E tests: None yet.
 

@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { ChangeEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { changeEvent, submitEvent } from '../testEvents';
 import useAuthStore from '../../stores/authStore';
 import { SAME_PASSWORD_MESSAGE } from '../../../shared/validation';
 import { usePasswordEditor } from './usePasswordEditor';
@@ -12,11 +13,6 @@ class FakeBroadcastChannel {
   postMessage = postMessage;
   close = vi.fn();
 }
-
-const typed = (value: string) =>
-  ({ target: { value } }) as ChangeEvent<HTMLInputElement>;
-
-const submitEvent = { preventDefault: () => {} };
 
 let client: QueryClient;
 
@@ -32,19 +28,19 @@ type Editor = ReturnType<typeof renderEditor>['result'];
 const fillValidPasswords = (result: Editor) => {
   act(() => result.current.start());
   act(() =>
-    result.current.field('currentPassword').onChange(typed('OldPass1!')),
+    result.current.field('currentPassword').onChange(changeEvent('OldPass1!')),
   );
-  act(() => result.current.field('newPassword').onChange(typed('NewPass1!')));
   act(() =>
-    result.current.field('confirmPassword').onChange(typed('NewPass1!')),
+    result.current.field('newPassword').onChange(changeEvent('NewPass1!')),
+  );
+  act(() =>
+    result.current.field('confirmPassword').onChange(changeEvent('NewPass1!')),
   );
 };
 
 const submit = (result: Editor) =>
   act(() => {
-    result.current.handleSubmit(
-      submitEvent as Parameters<typeof result.current.handleSubmit>[0],
-    );
+    result.current.handleSubmit(submitEvent());
   });
 
 beforeEach(() => {
@@ -78,17 +74,31 @@ describe('usePasswordEditor', () => {
     expect(result.current.isValid).toBe(true);
 
     act(() =>
-      result.current.field('confirmPassword').onChange(typed('Other1!x')),
+      result.current.field('confirmPassword').onChange(changeEvent('Other1!x')),
     );
 
     expect(result.current.isValid).toBe(false);
+  });
+
+  it('empties the passwords when the form is cancelled', () => {
+    const { result } = renderEditor();
+    fillValidPasswords(result);
+
+    act(() => result.current.cancel());
+
+    expect(result.current.isEditing).toBe(false);
+    expect(result.current.field('currentPassword').value).toBe('');
+    expect(result.current.field('newPassword').value).toBe('');
+    expect(result.current.field('confirmPassword').value).toBe('');
   });
 
   it('is dirty as soon as something is typed', () => {
     const { result } = renderEditor();
     act(() => result.current.start());
 
-    act(() => result.current.field('currentPassword').onChange(typed('x')));
+    act(() =>
+      result.current.field('currentPassword').onChange(changeEvent('x')),
+    );
 
     expect(result.current.isDirty).toBe(true);
   });
@@ -97,13 +107,17 @@ describe('usePasswordEditor', () => {
     const typeSamePasswords = (result: Editor) => {
       act(() => result.current.start());
       act(() =>
-        result.current.field('currentPassword').onChange(typed('SamePass1!')),
+        result.current
+          .field('currentPassword')
+          .onChange(changeEvent('SamePass1!')),
       );
       act(() =>
-        result.current.field('newPassword').onChange(typed('SamePass1!')),
+        result.current.field('newPassword').onChange(changeEvent('SamePass1!')),
       );
       act(() =>
-        result.current.field('confirmPassword').onChange(typed('SamePass1!')),
+        result.current
+          .field('confirmPassword')
+          .onChange(changeEvent('SamePass1!')),
       );
     };
 
@@ -138,7 +152,9 @@ describe('usePasswordEditor', () => {
       act(() => result.current.field('newPassword').onBlur());
 
       act(() =>
-        result.current.field('currentPassword').onChange(typed('OldPass1!')),
+        result.current
+          .field('currentPassword')
+          .onChange(changeEvent('OldPass1!')),
       );
 
       expect(result.current.newPasswordError).toBeUndefined();
@@ -149,9 +165,11 @@ describe('usePasswordEditor', () => {
       const { result } = renderEditor();
       act(() => result.current.start());
       act(() =>
-        result.current.field('currentPassword').onChange(typed('weak')),
+        result.current.field('currentPassword').onChange(changeEvent('weak')),
       );
-      act(() => result.current.field('newPassword').onChange(typed('weak')));
+      act(() =>
+        result.current.field('newPassword').onChange(changeEvent('weak')),
+      );
 
       act(() => result.current.field('newPassword').onBlur());
 

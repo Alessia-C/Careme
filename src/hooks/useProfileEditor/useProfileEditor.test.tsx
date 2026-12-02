@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { ChangeEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCOUNT_QUERY_KEY, type Account } from '../../lib/accountApi';
+import { changeEvent, submitEvent } from '../testEvents';
 import useAuthStore from '../../stores/authStore';
 import { useProfileEditor } from './useProfileEditor';
 
@@ -15,9 +16,6 @@ const account: Account = {
 const saved = {
   account: { first_name: 'Janet', last_name: 'Roe', email: 'jane@example.com' },
 };
-
-const typed = (value: string) =>
-  ({ target: { value } }) as ChangeEvent<HTMLInputElement>;
 
 let client: QueryClient;
 
@@ -78,7 +76,7 @@ describe('useProfileEditor', () => {
     const { result } = renderEditor();
     act(() => result.current.start());
 
-    act(() => result.current.field('firstName').onChange(typed('')));
+    act(() => result.current.field('firstName').onChange(changeEvent('')));
 
     expect(result.current.isDirty).toBe(true);
     expect(result.current.isValid).toBe(false);
@@ -96,7 +94,9 @@ describe('useProfileEditor', () => {
   it('forgets the changes when it is opened again', () => {
     const { result } = renderEditor();
     act(() => result.current.start());
-    act(() => result.current.field('firstName').onChange(typed('Changed')));
+    act(() =>
+      result.current.field('firstName').onChange(changeEvent('Changed')),
+    );
     act(() => result.current.cancel());
 
     act(() => result.current.start());
@@ -112,13 +112,11 @@ describe('useProfileEditor', () => {
     vi.stubGlobal('fetch', fetchMock);
     const { result } = renderEditor();
     act(() => result.current.start());
-    act(() => result.current.field('firstName').onChange(typed('Janet')));
-    act(() => result.current.field('lastName').onChange(typed('Roe')));
+    act(() => result.current.field('firstName').onChange(changeEvent('Janet')));
+    act(() => result.current.field('lastName').onChange(changeEvent('Roe')));
 
     act(() => {
-      result.current.handleSubmit({
-        preventDefault: () => {},
-      } as Parameters<typeof result.current.handleSubmit>[0]);
+      result.current.handleSubmit(submitEvent());
     });
 
     await waitFor(() => expect(result.current.isUpdated).toBe(true));
@@ -145,12 +143,10 @@ describe('useProfileEditor', () => {
     );
     const { result } = renderEditor();
     act(() => result.current.start());
-    act(() => result.current.field('firstName').onChange(typed('Janet')));
+    act(() => result.current.field('firstName').onChange(changeEvent('Janet')));
 
     act(() => {
-      result.current.handleSubmit({
-        preventDefault: () => {},
-      } as Parameters<typeof result.current.handleSubmit>[0]);
+      result.current.handleSubmit(submitEvent());
     });
 
     await waitFor(() => expect(result.current.errorReason).toBe('failed'));
@@ -165,12 +161,10 @@ describe('useProfileEditor', () => {
     vi.stubGlobal('fetch', fetchMock);
     const { result } = renderEditor();
     act(() => result.current.start());
-    act(() => result.current.field('firstName').onChange(typed('')));
+    act(() => result.current.field('firstName').onChange(changeEvent('')));
 
     act(() => {
-      result.current.handleSubmit({
-        preventDefault: () => {},
-      } as Parameters<typeof result.current.handleSubmit>[0]);
+      result.current.handleSubmit(submitEvent());
     });
 
     expect(fetchMock).not.toHaveBeenCalled();

@@ -480,6 +480,63 @@ describe('ProfileDrawer - security', () => {
     ).toBeInTheDocument();
   });
 
+  it('does not keep the typed passwords when the drawer is closed with Discard', async () => {
+    mockApi(loaded);
+    const { onClose } = await openLoadedDrawer();
+    await userEvent.click(button('Change Password'));
+    await userEvent.type(
+      screen.getByLabelText('Current Password*'),
+      'OldPass1!',
+    );
+    await userEvent.type(screen.getByLabelText('New Password*'), 'NewPass1!');
+
+    await userEvent.click(screen.getByRole('button', { name: /close/i }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Discard' }),
+    );
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    // The fields are gone from the page, not just hidden with the drawer...
+    expect(
+      screen.queryByLabelText('Current Password*'),
+    ).not.toBeInTheDocument();
+    // ...and what was typed is gone too: the next time they are empty.
+    await userEvent.click(button('Change Password'));
+    expect(screen.getByLabelText('Current Password*')).toHaveValue('');
+    expect(screen.getByLabelText('New Password*')).toHaveValue('');
+  });
+
+  it('does not keep the typed passwords when the user leaves the page with Discard', async () => {
+    mockApi(loaded);
+    const { onClose, router } = await openLoadedDrawer();
+    await userEvent.click(button('Change Password'));
+    await userEvent.type(
+      screen.getByLabelText('Current Password*'),
+      'OldPass1!',
+    );
+
+    await router.navigate('/other');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Discard' }),
+    );
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/other'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes without asking, and empties the form, when nothing was typed', async () => {
+    mockApi(loaded);
+    const { onClose } = await openLoadedDrawer();
+    await userEvent.click(button('Change Password'));
+
+    await userEvent.click(screen.getByRole('button', { name: /close/i }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByLabelText('Current Password*'),
+    ).not.toBeInTheDocument();
+  });
+
   it('changes the password, empties the form and moves the session', async () => {
     const fetchMock = mockApi({
       ...loaded,

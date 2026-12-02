@@ -86,7 +86,12 @@ export function usePasswordEditor() {
     field,
     handleSubmit,
     start,
-    cancel: () => setIsEditing(false),
+    // Also empties the passwords: closing the form must not leave them in the
+    // page.
+    cancel: () => {
+      reset();
+      setIsEditing(false);
+    },
   };
 }
 

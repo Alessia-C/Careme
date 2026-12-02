@@ -7,6 +7,7 @@ import type { ProfileEditor } from '../../../../../../hooks/useProfileEditor/use
 import type { Account } from '../../../../../../lib/accountApi';
 import { PROFILE_UPDATED_MESSAGE } from '../../../../../../lib/profileForm';
 import { PROFILE_NAME_MAX_LENGTH } from '../../../../../../../shared/validation';
+import { focusOnMount } from '../../../../../../lib/focusOnMount';
 import FormActions from '../../../../../../components/FormActions/FormActions';
 import FieldValue from '../FieldValue/FieldValue';
 import ProfileSection from '../ProfileSection/ProfileSection';
@@ -21,13 +22,6 @@ const ERROR_FEEDBACK = {
     title: 'Too many attempts',
     description: 'Please wait a moment and try again.',
   },
-};
-
-// Fills the focus on the field as soon as it is on screen, so the user who
-// pressed Update can start typing. Outside the component: a new function on
-// every render would ask for the focus again each time.
-const focusOnMount = (element: HTMLInputElement | null) => {
-  element?.focus();
 };
 
 interface PersonalInfoSectionProps {

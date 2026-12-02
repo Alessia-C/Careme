@@ -10,6 +10,7 @@ import { useForm } from '../../../../hooks/useForm/useForm';
 import { useProduct } from '../../../../hooks/useProduct/useProduct';
 import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
 import { useUnsavedChangesGuard } from '../../../../hooks/useUnsavedChangesGuard/useUnsavedChangesGuard';
+import { focusOnMount } from '../../../../lib/focusOnMount';
 import {
   PRODUCT_FORM_RULES,
   productToFormValues,
@@ -57,13 +58,6 @@ interface ProductDetailDrawerProps {
   onClose: () => void;
   onDelete: (product: ProductListItem) => void;
 }
-
-// Fills the focus on the field as soon as it is on screen, so the user who
-// pressed Update can start typing. Outside the component: a new function on
-// every render would ask for the focus again each time.
-const focusOnMount = (element: HTMLInputElement | null) => {
-  element?.focus();
-};
 
 // Detail of one product, which can be edited. The page gives it a new key on
 // every open, so the cached product is shown at once and asked again when it

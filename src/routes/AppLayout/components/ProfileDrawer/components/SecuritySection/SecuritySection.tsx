@@ -5,6 +5,7 @@ import PasswordInput from '../../../../../../components/PasswordInput/PasswordIn
 import { useFocusAfterEdit } from '../../../../../../hooks/useFocusAfterEdit/useFocusAfterEdit';
 import type { PasswordEditor } from '../../../../../../hooks/usePasswordEditor/usePasswordEditor';
 import { PASSWORD_CHANGED_MESSAGE } from '../../../../../../lib/profileForm';
+import { focusOnMount } from '../../../../../../lib/focusOnMount';
 import FormActions from '../../../../../../components/FormActions/FormActions';
 import FieldValue from '../FieldValue/FieldValue';
 import ProfileSection from '../ProfileSection/ProfileSection';
@@ -27,12 +28,6 @@ const ERROR_FEEDBACK = {
 };
 
 const WRONG_PASSWORD_MESSAGE = 'Current password is incorrect';
-
-// Fills the focus on the field as soon as it is on screen, so the user who
-// pressed Change Password can start typing.
-const focusOnMount = (element: HTMLInputElement | null) => {
-  element?.focus();
-};
 
 interface SecuritySectionProps {
   editor: PasswordEditor;
