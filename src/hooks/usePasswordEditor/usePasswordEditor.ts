@@ -5,6 +5,10 @@ import {
   type ChangePasswordResult,
 } from '../../lib/accountApi';
 import { PASSWORD_FORM_RULES, toPasswordInput } from '../../lib/profileForm';
+import {
+  SAME_PASSWORD_MESSAGE,
+  validatePassword,
+} from '../../../shared/validation';
 import { broadcastRefresh } from '../../lib/sessionChannel';
 import useAuthStore from '../../stores/authStore';
 import { useForm } from '../useForm/useForm';
@@ -34,7 +38,14 @@ export function usePasswordEditor() {
       // way with the old ones would be answered with a 401, which ends the
       // session. Cancelling them first avoids it.
       await queryClient.cancelQueries();
-      return changePassword(toPasswordInput(values));
+      try {
+        return await changePassword(toPasswordInput(values));
+      } finally {
+        // Whatever the answer, the queries cancelled above must not stay
+        // loading: the ones on screen are asked again, with the cookies the
+        // browser has now.
+        void queryClient.invalidateQueries({ type: 'active' });
+      }
     },
     onSuccess: ({ expiresAt }) => {
       // The session moved to the new cookies: its timer and the other tabs
@@ -47,6 +58,15 @@ export function usePasswordEditor() {
       setIsEditing(false);
     },
   });
+
+  // Shown on the new password field, once the user has left it. A password that
+  // also breaks the policy gets the checklist instead: that is what to fix first.
+  const newPasswordError =
+    field('newPassword').hasError &&
+    validatePassword(values.newPassword) &&
+    values.newPassword === values.currentPassword
+      ? SAME_PASSWORD_MESSAGE
+      : undefined;
 
   const start = () => {
     reset();
@@ -62,6 +82,7 @@ export function usePasswordEditor() {
     isChanged,
     isSubmitting,
     errorReason,
+    newPasswordError,
     field,
     handleSubmit,
     start,

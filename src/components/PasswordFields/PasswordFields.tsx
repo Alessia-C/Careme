@@ -10,6 +10,9 @@ interface PasswordFieldsProps {
   confirmPassword: FieldBinding;
   // Copy of the two fields: the signup and the reset password screens name
   // them differently. The defaults are the signup ones.
+  // Shown on the password field instead of the policy message, for an error
+  // that comes from outside the field (e.g. it equals the current password).
+  passwordError?: string;
   passwordLabel?: string;
   passwordPlaceholder?: string;
   confirmPlaceholder?: string;
@@ -20,6 +23,7 @@ interface PasswordFieldsProps {
 const PasswordFields = ({
   password,
   confirmPassword,
+  passwordError,
   passwordLabel = 'Password*',
   passwordPlaceholder = 'Create a password',
   confirmPlaceholder = 'Confirm your password',
@@ -45,7 +49,11 @@ const PasswordFields = ({
         // blur the error message takes its place.
         requirements={isPasswordFocused ? undefined : []}
         status={password.hasError ? 'error' : 'default'}
-        errorText={password.hasError ? PASSWORD_POLICY_MESSAGE : undefined}
+        errorText={
+          password.hasError
+            ? (passwordError ?? PASSWORD_POLICY_MESSAGE)
+            : undefined
+        }
       />
       <PasswordInput
         label="Confirm Password*"

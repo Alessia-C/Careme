@@ -33,11 +33,26 @@ describe('FormActions', () => {
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
   });
 
-  it('keeps both buttons focusable while sending, and ignores Cancel', async () => {
-    const onCancel = renderActions({ isSubmitting: true });
+  it('keeps the submit button focusable while sending', () => {
+    renderActions({ isSubmitting: true });
+
+    const submit = screen.getByRole('button', { name: 'Save Changes' });
+    expect(submit).toBeEnabled();
+    expect(submit).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('leaves Cancel usable while sending unless it is told otherwise', () => {
+    renderActions({ isSubmitting: true });
+    expect(screen.getByRole('button', { name: 'Cancel' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
+  });
+
+  it('keeps Cancel focusable but ignores it when it is disabled', async () => {
+    const onCancel = renderActions({ isCancelDisabled: true });
 
     const cancel = screen.getByRole('button', { name: 'Cancel' });
-    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+    expect(cancel).toBeEnabled();
     expect(cancel).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(cancel);
 

@@ -4,10 +4,10 @@ import PasswordFields from '../../../../../../components/PasswordFields/Password
 import PasswordInput from '../../../../../../components/PasswordInput/PasswordInput';
 import { useFocusAfterEdit } from '../../../../../../hooks/useFocusAfterEdit/useFocusAfterEdit';
 import type { PasswordEditor } from '../../../../../../hooks/usePasswordEditor/usePasswordEditor';
+import { PASSWORD_CHANGED_MESSAGE } from '../../../../../../lib/profileForm';
+import FormActions from '../../../../../../components/FormActions/FormActions';
 import FieldValue from '../FieldValue/FieldValue';
-import FormActions from '../FormActions/FormActions';
 import ProfileSection from '../ProfileSection/ProfileSection';
-import styles from './SecuritySection.module.css';
 
 // The wrong current password is shown on its field, not here.
 const ERROR_FEEDBACK = {
@@ -54,14 +54,18 @@ const SecuritySection = ({
     const current = editor.field('currentPassword');
     const isWrong = editor.errorReason === 'wrong-password';
     const showsError = current.hasError || isWrong;
+    // The wrong current password and the same password are shown on their
+    // fields, not here.
     const feedback =
-      editor.errorReason && editor.errorReason !== 'wrong-password'
+      editor.errorReason &&
+      editor.errorReason !== 'wrong-password' &&
+      editor.errorReason !== 'same-password'
         ? ERROR_FEEDBACK[editor.errorReason]
         : null;
 
     return (
       <ProfileSection title="Security">
-        <form className={styles.form} onSubmit={editor.handleSubmit} noValidate>
+        <form onSubmit={editor.handleSubmit} noValidate>
           <PasswordInput
             ref={focusOnMount}
             label="Current Password*"
@@ -79,6 +83,7 @@ const SecuritySection = ({
           <PasswordFields
             password={editor.field('newPassword')}
             confirmPassword={editor.field('confirmPassword')}
+            passwordError={editor.newPasswordError}
             passwordLabel="New Password*"
             passwordPlaceholder="Enter your new password"
             confirmPlaceholder="Confirm your new password"
@@ -88,6 +93,7 @@ const SecuritySection = ({
             submitLabel={editor.isSubmitting ? 'Saving…' : 'Save Changes'}
             isSubmitDisabled={!editor.isValid}
             isSubmitting={editor.isSubmitting}
+            isCancelDisabled={editor.isSubmitting}
             onCancel={onCancel}
           />
         </form>
@@ -97,7 +103,7 @@ const SecuritySection = ({
 
   return (
     <ProfileSection title="Security">
-      <dl className={styles.details}>
+      <dl>
         <FieldValue label="Password">
           <span role="img" aria-label="Hidden">
             ••••••••
@@ -105,7 +111,10 @@ const SecuritySection = ({
         </FieldValue>
       </dl>
       {editor.isChanged && (
-        <Feedback status="success" title="Password updated successfully" />
+        // Said by the live region of the drawer, like the profile one.
+        <div aria-hidden="true">
+          <Feedback status="success" title={PASSWORD_CHANGED_MESSAGE} />
+        </div>
       )}
       <Button
         ref={changeButtonRef}

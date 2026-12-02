@@ -1,21 +1,28 @@
-import Button from '../../../../../../components/Button/Button';
+import Button from '../Button/Button';
 import styles from './FormActions.module.css';
 
 interface FormActionsProps {
   submitLabel: string;
   // Only for what the user must fix: while sending the button stays focusable.
   isSubmitDisabled: boolean;
-  isSubmitting: boolean;
+  // Sending: the submit button says so to assistive technology but is not
+  // disabled, because a disabled button loses the focus the user has on it.
+  // The caller ignores a second submit.
+  isSubmitting?: boolean;
+  // While the form is being sent, leaving it would hide the answer. Like the
+  // submit button, Cancel is aria-disabled and not disabled, so the focus the
+  // user may have on it is not lost.
+  isCancelDisabled?: boolean;
   onCancel: () => void;
 }
 
-// Save and Cancel under the fields of a form of the profile. Like in
-// DrawerForm, the buttons are aria-disabled while sending and not disabled,
-// so the focus the user has on them is not lost.
+// The buttons that send a form or leave it: the submit button, twice as wide,
+// and Cancel. Shared by the forms of the drawers.
 const FormActions = ({
   submitLabel,
   isSubmitDisabled,
-  isSubmitting,
+  isSubmitting = false,
+  isCancelDisabled = false,
   onCancel,
 }: FormActionsProps) => (
   <div className={styles.actions}>
@@ -29,7 +36,7 @@ const FormActions = ({
       label="Cancel"
       variant="secondary"
       appearance="outline"
-      aria-disabled={isSubmitting || undefined}
+      aria-disabled={isCancelDisabled || undefined}
       onClick={onCancel}
     />
   </div>

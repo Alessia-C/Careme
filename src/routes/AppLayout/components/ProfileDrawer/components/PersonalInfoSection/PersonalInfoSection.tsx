@@ -5,11 +5,11 @@ import ValidatedInput from '../../../../../../components/ValidatedInput/Validate
 import { useFocusAfterEdit } from '../../../../../../hooks/useFocusAfterEdit/useFocusAfterEdit';
 import type { ProfileEditor } from '../../../../../../hooks/useProfileEditor/useProfileEditor';
 import type { Account } from '../../../../../../lib/accountApi';
+import { PROFILE_UPDATED_MESSAGE } from '../../../../../../lib/profileForm';
 import { PROFILE_NAME_MAX_LENGTH } from '../../../../../../../shared/validation';
+import FormActions from '../../../../../../components/FormActions/FormActions';
 import FieldValue from '../FieldValue/FieldValue';
-import FormActions from '../FormActions/FormActions';
 import ProfileSection from '../ProfileSection/ProfileSection';
-import styles from './PersonalInfoSection.module.css';
 
 const ERROR_FEEDBACK = {
   failed: {
@@ -51,7 +51,7 @@ const PersonalInfoSection = ({
   if (editor.isEditing) {
     return (
       <ProfileSection title="Personal Information">
-        <form className={styles.form} onSubmit={editor.handleSubmit} noValidate>
+        <form onSubmit={editor.handleSubmit} noValidate>
           <ValidatedInput
             ref={focusOnMount}
             label="First Name*"
@@ -83,6 +83,7 @@ const PersonalInfoSection = ({
             submitLabel={editor.isSubmitting ? 'Saving…' : 'Save Changes'}
             isSubmitDisabled={!editor.isValid}
             isSubmitting={editor.isSubmitting}
+            isCancelDisabled={editor.isSubmitting}
             onCancel={onCancel}
           />
         </form>
@@ -92,13 +93,17 @@ const PersonalInfoSection = ({
 
   return (
     <ProfileSection title="Personal Information">
-      <dl className={styles.details}>
+      <dl>
         <FieldValue label="First Name">{account.firstName}</FieldValue>
         <FieldValue label="Last Name">{account.lastName}</FieldValue>
         <FieldValue label="Email">{account.email}</FieldValue>
       </dl>
       {editor.isUpdated && (
-        <Feedback status="success" title="Profile updated successfully" />
+        // Said by the live region of the drawer: this box goes away by itself
+        // and appears already filled, which screen readers do not announce.
+        <div aria-hidden="true">
+          <Feedback status="success" title={PROFILE_UPDATED_MESSAGE} />
+        </div>
       )}
       <Button
         ref={updateButtonRef}

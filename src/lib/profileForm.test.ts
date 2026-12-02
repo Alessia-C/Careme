@@ -86,6 +86,16 @@ describe('PASSWORD_FORM_RULES', () => {
     ).toBe(false);
   });
 
+  it('refuses a new password equal to the current one', () => {
+    const same = { ...values, currentPassword: 'NewPass1!' };
+    expect(PASSWORD_FORM_RULES.newPassword.validate('NewPass1!', same)).toBe(
+      false,
+    );
+    expect(PASSWORD_FORM_RULES.newPassword.validate('NewPass1?', same)).toBe(
+      true,
+    );
+  });
+
   it('requires the confirmation to match the new password', () => {
     expect(
       PASSWORD_FORM_RULES.confirmPassword.validate('NewPass1!', values),

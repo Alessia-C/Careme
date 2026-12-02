@@ -10,6 +10,7 @@ import {
   type Account,
   type PasswordInput,
 } from './accountApi';
+import { SAME_PASSWORD_MESSAGE } from '../../shared/validation';
 
 const account: Account = {
   firstName: 'John',
@@ -220,6 +221,14 @@ describe('changePassword', () => {
     expect(await changePassword(passwordInput)).toEqual({
       ok: false,
       reason: 'wrong-password',
+    });
+  });
+
+  it('tells a new password equal to the current one apart', async () => {
+    mockFetch(jsonResponse({ message: SAME_PASSWORD_MESSAGE }, 400));
+    expect(await changePassword(passwordInput)).toEqual({
+      ok: false,
+      reason: 'same-password',
     });
   });
 

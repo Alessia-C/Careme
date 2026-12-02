@@ -7,6 +7,11 @@ import {
 } from '../../shared/validation';
 import type { Account, AccountInput, PasswordInput } from './accountApi';
 
+// The confirmations of the profile drawer: shown in a box and said by a live
+// region, so both use the same text.
+export const PROFILE_UPDATED_MESSAGE = 'Profile updated successfully';
+export const PASSWORD_CHANGED_MESSAGE = 'Password updated successfully';
+
 export type ProfileFieldName = 'firstName' | 'lastName';
 
 // The same rule as the API (readText in shared/validation.ts): the server
@@ -46,8 +51,12 @@ export const PASSWORD_FORM_RULES: Record<
     validate: (value) => value !== '',
     error: 'Current password is required',
   },
-  // No message: the policy checklist of the field explains what is missing.
-  newPassword: { validate: validatePassword },
+  // No message: the policy checklist of the field explains what is missing, and
+  // the same-password case has its own (see usePasswordEditor).
+  newPassword: {
+    validate: (value, values) =>
+      validatePassword(value) && value !== values.currentPassword,
+  },
   // No message: PasswordFields shows its own mismatch text.
   confirmPassword: {
     validate: (value, values) => value === values.newPassword,

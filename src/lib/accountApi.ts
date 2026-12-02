@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { apiFetch, UnauthorizedError } from './apiFetch';
-import { isObject } from '../../shared/validation';
+import { isObject, SAME_PASSWORD_MESSAGE } from '../../shared/validation';
 
 // The profile of the logged-in user: one query, nothing is keyed by id because
 // the account is always the one of the session.
@@ -26,9 +26,10 @@ export interface PasswordInput {
 
 type ApiFailure = { ok: false; reason: 'rate-limited' | 'failed' };
 
-// The only 400 of the password endpoint that gets its own message: the other
-// ones are already prevented by the validation of the form. The API sends no
-// error code, so the text is what tells them apart.
+// The 400s of the password endpoint that get their own message: the other ones
+// are already prevented by the validation of the form. The API sends no error
+// code, so the text is what tells them apart (the same-password one is shared
+// with it, see shared/validation.ts).
 const WRONG_PASSWORD_MESSAGE = 'Current password is incorrect';
 
 // Network errors become a failure the form can show. A 401 is not one of
@@ -132,7 +133,7 @@ export function cacheUpdatedAccount(
 
 export type ChangePasswordResult =
   | { ok: true; expiresAt: number }
-  | { ok: false; reason: 'wrong-password' | 'invalid' }
+  | { ok: false; reason: 'wrong-password' | 'same-password' | 'invalid' }
   | ApiFailure;
 
 // The passwords are sent as they are: never trimmed, spaces are part of them.
@@ -154,12 +155,14 @@ export async function changePassword({
 
   if (response?.status === 400) {
     const body: unknown = await response.json().catch(() => null);
-    const isWrongPassword =
-      isObject(body) && body.message === WRONG_PASSWORD_MESSAGE;
-    return {
-      ok: false,
-      reason: isWrongPassword ? 'wrong-password' : 'invalid',
-    };
+    const message = isObject(body) ? body.message : null;
+    if (message === WRONG_PASSWORD_MESSAGE) {
+      return { ok: false, reason: 'wrong-password' };
+    }
+    if (message === SAME_PASSWORD_MESSAGE) {
+      return { ok: false, reason: 'same-password' };
+    }
+    return { ok: false, reason: 'invalid' };
   }
   if (!response?.ok) {
     return toFailure(response);

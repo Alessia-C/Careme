@@ -2,10 +2,15 @@ import { useState } from 'react';
 import ContentState from '../../../../components/ContentState/ContentState';
 import Drawer from '../../../../components/Drawer/Drawer';
 import UnsavedChangesModal from '../../../../components/UnsavedChangesModal/UnsavedChangesModal';
+import VisuallyHiddenStatus from '../../../../components/VisuallyHiddenStatus/VisuallyHiddenStatus';
 import { useAccount } from '../../../../hooks/useAccount/useAccount';
 import { usePasswordEditor } from '../../../../hooks/usePasswordEditor/usePasswordEditor';
 import { useProfileEditor } from '../../../../hooks/useProfileEditor/useProfileEditor';
 import { useUnsavedChangesGuard } from '../../../../hooks/useUnsavedChangesGuard/useUnsavedChangesGuard';
+import {
+  PASSWORD_CHANGED_MESSAGE,
+  PROFILE_UPDATED_MESSAGE,
+} from '../../../../lib/profileForm';
 import useAuthStore from '../../../../stores/authStore';
 import DangerZoneSection from './components/DangerZoneSection/DangerZoneSection';
 import PersonalInfoSection from './components/PersonalInfoSection/PersonalInfoSection';
@@ -69,6 +74,14 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
     if (request === 'close') onClose();
   };
 
+  // Always in the drawer, and only its text changes: the confirmation boxes
+  // appear already filled, which many screen readers do not announce, and they
+  // go away by themselves. They are hidden from assistive technology, so the
+  // message is said once.
+  let announcement = '';
+  if (profile.isUpdated) announcement = PROFILE_UPDATED_MESSAGE;
+  if (password.isChanged) announcement = PASSWORD_CHANGED_MESSAGE;
+
   let content;
   if (account) {
     const isEditingAForm = profile.isEditing || password.isEditing;
@@ -113,6 +126,7 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
         showCloseOnMobile
       >
         <div className={styles.content}>{content}</div>
+        <VisuallyHiddenStatus>{announcement}</VisuallyHiddenStatus>
       </Drawer>
       <UnsavedChangesModal
         open={leaveRequest !== null || guard.isBlocked}

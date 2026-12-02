@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ChangeEvent, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import useAuthStore from '../../stores/authStore';
+import { SAME_PASSWORD_MESSAGE } from '../../../shared/validation';
 import { usePasswordEditor } from './usePasswordEditor';
 
 const postMessage = vi.fn();
@@ -92,6 +93,83 @@ describe('usePasswordEditor', () => {
     expect(result.current.isDirty).toBe(true);
   });
 
+  describe('a new password equal to the current one', () => {
+    const typeSamePasswords = (result: Editor) => {
+      act(() => result.current.start());
+      act(() =>
+        result.current.field('currentPassword').onChange(typed('SamePass1!')),
+      );
+      act(() =>
+        result.current.field('newPassword').onChange(typed('SamePass1!')),
+      );
+      act(() =>
+        result.current.field('confirmPassword').onChange(typed('SamePass1!')),
+      );
+    };
+
+    it('makes the form invalid', () => {
+      const { result } = renderEditor();
+
+      typeSamePasswords(result);
+
+      expect(result.current.isValid).toBe(false);
+    });
+
+    it('has no error while the user is still typing in the field', () => {
+      const { result } = renderEditor();
+
+      typeSamePasswords(result);
+
+      expect(result.current.newPasswordError).toBeUndefined();
+    });
+
+    it('has the error once the user leaves the field', () => {
+      const { result } = renderEditor();
+      typeSamePasswords(result);
+
+      act(() => result.current.field('newPassword').onBlur());
+
+      expect(result.current.newPasswordError).toBe(SAME_PASSWORD_MESSAGE);
+    });
+
+    it('loses the error when the current password changes', () => {
+      const { result } = renderEditor();
+      typeSamePasswords(result);
+      act(() => result.current.field('newPassword').onBlur());
+
+      act(() =>
+        result.current.field('currentPassword').onChange(typed('OldPass1!')),
+      );
+
+      expect(result.current.newPasswordError).toBeUndefined();
+      expect(result.current.isValid).toBe(true);
+    });
+
+    it('leaves the policy checklist to a password that is also weak', () => {
+      const { result } = renderEditor();
+      act(() => result.current.start());
+      act(() =>
+        result.current.field('currentPassword').onChange(typed('weak')),
+      );
+      act(() => result.current.field('newPassword').onChange(typed('weak')));
+
+      act(() => result.current.field('newPassword').onBlur());
+
+      expect(result.current.newPasswordError).toBeUndefined();
+    });
+
+    it('does not send it', () => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      const { result } = renderEditor();
+      typeSamePasswords(result);
+
+      submit(result);
+
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+  });
+
   it('does not send an invalid form', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -121,6 +199,39 @@ describe('usePasswordEditor', () => {
     await waitFor(() => expect(result.current.isChanged).toBe(true));
     expect(cancelQueries).toHaveBeenCalled();
   });
+
+  it.each([
+    [
+      'succeeds',
+      () =>
+        new Response(JSON.stringify({ expires_at: 1790003600 }), {
+          status: 200,
+        }),
+    ],
+    ['is refused', () => new Response(null, { status: 500 })],
+  ])(
+    'asks again the queries it cancelled when the change %s',
+    async (_label, respond) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(() => Promise.resolve(respond())),
+      );
+      const cancelQueries = vi.spyOn(client, 'cancelQueries');
+      const invalidateQueries = vi.spyOn(client, 'invalidateQueries');
+      const { result } = renderEditor();
+      fillValidPasswords(result);
+
+      submit(result);
+
+      await waitFor(() =>
+        expect(invalidateQueries).toHaveBeenCalledWith({ type: 'active' }),
+      );
+      // After the cancel, not before: the cancel would undo the refetch.
+      expect(cancelQueries.mock.invocationCallOrder[0]).toBeLessThan(
+        invalidateQueries.mock.invocationCallOrder[0],
+      );
+    },
+  );
 
   it('moves the session to the new expiry and tells the other tabs', async () => {
     vi.stubGlobal(

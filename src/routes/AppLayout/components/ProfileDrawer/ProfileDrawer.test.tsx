@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import useAuthStore from '../../../../stores/authStore';
+import { SAME_PASSWORD_MESSAGE } from '../../../../../shared/validation';
 import ProfileDrawer from './ProfileDrawer';
 
 const accountBody = {
@@ -61,6 +62,18 @@ const openLoadedDrawer = async (onClose = vi.fn()) => {
 };
 
 const button = (name: string) => screen.getByRole('button', { name });
+
+// A confirmation is on screen twice on purpose: in a box, which is hidden from
+// assistive technology, and in the live region that says it.
+const findConfirmation = async (message: string) => {
+  await waitFor(() =>
+    expect(screen.getByRole('status')).toHaveTextContent(message),
+  );
+  expect(screen.getAllByText(message)).toHaveLength(2);
+};
+
+const confirmationCount = (message: string) =>
+  screen.queryAllByText(message).length;
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -129,6 +142,18 @@ describe('ProfileDrawer - view mode', () => {
     expect(screen.getByRole('img', { name: 'Hidden' })).toBeInTheDocument();
     expect(button('Update')).toBeEnabled();
     expect(button('Change Password')).toBeEnabled();
+  });
+
+  it('gives the danger zone a heading like the other sections', async () => {
+    mockApi(loaded);
+    await openLoadedDrawer();
+
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Danger zone' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'Danger zone' }),
+    ).toBeInTheDocument();
   });
 
   it('always shows the warning of the danger zone', async () => {
@@ -286,9 +311,7 @@ describe('ProfileDrawer - personal information', () => {
 
     await userEvent.click(button('Save Changes'));
 
-    expect(
-      await screen.findByText('Profile updated successfully'),
-    ).toBeInTheDocument();
+    await findConfirmation('Profile updated successfully');
     expect(screen.getByText('Janet')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/account', {
       method: 'PUT',
@@ -357,6 +380,21 @@ describe('ProfileDrawer - security', () => {
     expect(button('Delete Account')).toBeDisabled();
   });
 
+  it('names each show/hide button after its field', async () => {
+    mockApi(loaded);
+    await openLoadedDrawer();
+
+    await userEvent.click(button('Change Password'));
+
+    for (const name of [
+      'Show current password',
+      'Show new password',
+      'Show confirm password',
+    ]) {
+      expect(button(name)).toBeInTheDocument();
+    }
+  });
+
   it('shows the live checklist of the policy on the new password', async () => {
     mockApi(loaded);
     await openLoadedDrawer();
@@ -390,6 +428,45 @@ describe('ProfileDrawer - security', () => {
     expect(button('Save Changes')).toBeEnabled();
   });
 
+  it('shows an inline error and keeps Save Changes disabled when the new password is the current one', async () => {
+    const fetchMock = mockApi(loaded);
+    await openLoadedDrawer();
+    await userEvent.click(button('Change Password'));
+
+    await fillPasswords('SamePass1!', 'SamePass1!', 'SamePass1!');
+    await userEvent.tab();
+
+    expect(screen.getByLabelText('New Password*')).toHaveAccessibleDescription(
+      SAME_PASSWORD_MESSAGE,
+    );
+    expect(screen.getByLabelText('New Password*')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    expect(button('Save Changes')).toBeDisabled();
+    // No box above the buttons: the error is on the field.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      '/api/account/password',
+      expect.anything(),
+    );
+  });
+
+  it('removes the error and enables Save Changes when the passwords differ again', async () => {
+    mockApi(loaded);
+    await openLoadedDrawer();
+    await userEvent.click(button('Change Password'));
+    await fillPasswords('SamePass1!', 'SamePass1!', 'SamePass1!');
+    await userEvent.tab();
+
+    const current = screen.getByLabelText('Current Password*');
+    await userEvent.clear(current);
+    await userEvent.type(current, 'OldPass1!');
+
+    expect(screen.queryByText(SAME_PASSWORD_MESSAGE)).not.toBeInTheDocument();
+    expect(button('Save Changes')).toBeEnabled();
+  });
+
   it('asks before leaving with something typed', async () => {
     mockApi(loaded);
     await openLoadedDrawer();
@@ -415,9 +492,7 @@ describe('ProfileDrawer - security', () => {
 
     await userEvent.click(button('Save Changes'));
 
-    expect(
-      await screen.findByText('Password updated successfully'),
-    ).toBeInTheDocument();
+    await findConfirmation('Password updated successfully');
     expect(screen.queryByLabelText('New Password*')).not.toBeInTheDocument();
     expect(useAuthStore.getState().expiresAt).toBe(1790003600);
     expect(fetchMock).toHaveBeenCalledWith(
@@ -485,9 +560,7 @@ describe('ProfileDrawer - security', () => {
     await userEvent.click(button('Save Changes'));
 
     await waitFor(() =>
-      expect(
-        screen.getByText('Password updated successfully'),
-      ).toBeInTheDocument(),
+      expect(confirmationCount('Password updated successfully')).toBe(2),
     );
     expect(useAuthStore.getState().user).not.toBeNull();
   });
@@ -511,7 +584,7 @@ describe('ProfileDrawer - confirmations', () => {
     await userEvent.click(button('Update'));
     await userEvent.type(screen.getByLabelText('First Name*'), 't');
     await userEvent.click(button('Save Changes'));
-    await screen.findByText('Profile updated successfully');
+    await findConfirmation('Profile updated successfully');
   };
 
   const nameUpdated = {
@@ -530,14 +603,10 @@ describe('ProfileDrawer - confirmations', () => {
     await saveNewName();
 
     act(() => vi.advanceTimersByTime(NOTICE_MS - 1000));
-    expect(
-      screen.getByText('Profile updated successfully'),
-    ).toBeInTheDocument();
+    expect(confirmationCount('Profile updated successfully')).toBe(2);
 
     act(() => vi.advanceTimersByTime(1000));
-    expect(
-      screen.queryByText('Profile updated successfully'),
-    ).not.toBeInTheDocument();
+    expect(confirmationCount('Profile updated successfully')).toBe(0);
     // The new names stay.
     expect(screen.getByText('Janet')).toBeInTheDocument();
   });
@@ -560,13 +629,32 @@ describe('ProfileDrawer - confirmations', () => {
       'NewPass1!',
     );
     await userEvent.click(button('Save Changes'));
-    await screen.findByText('Password updated successfully');
+    await findConfirmation('Password updated successfully');
 
     act(() => vi.advanceTimersByTime(NOTICE_MS));
 
-    expect(
-      screen.queryByText('Password updated successfully'),
-    ).not.toBeInTheDocument();
+    expect(confirmationCount('Password updated successfully')).toBe(0);
+  });
+
+  it('says the confirmation once: the box is hidden from assistive technology', async () => {
+    mockApi({ ...loaded, ...nameUpdated });
+    await saveNewName();
+
+    // One live region says it, and the box that shows it is not read again.
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    const box = screen
+      .getAllByText('Profile updated successfully')
+      .find((element) => element.closest('[aria-hidden="true"]'));
+    expect(box).toBeDefined();
+  });
+
+  it('empties the live region together with the box', async () => {
+    mockApi({ ...loaded, ...nameUpdated });
+    await saveNewName();
+
+    act(() => vi.advanceTimersByTime(NOTICE_MS));
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('hides the message when the form is opened again', async () => {
@@ -575,9 +663,7 @@ describe('ProfileDrawer - confirmations', () => {
 
     await userEvent.click(button('Update'));
 
-    expect(
-      screen.queryByText('Profile updated successfully'),
-    ).not.toBeInTheDocument();
+    expect(confirmationCount('Profile updated successfully')).toBe(0);
   });
 
   it('does not hide an error by itself', async () => {

@@ -17,6 +17,13 @@ describe('DangerZoneSection', () => {
     ).toBeInTheDocument();
   });
 
+  it('has a heading for people who move by headings', () => {
+    render(<DangerZoneSection isDisabled={false} />);
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Danger zone' }),
+    ).toBeInTheDocument();
+  });
+
   it('enables the button unless it is disabled', () => {
     const { rerender } = render(<DangerZoneSection isDisabled={false} />);
     expect(
