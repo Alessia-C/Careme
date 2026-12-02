@@ -1,7 +1,0 @@
-.details,
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-16);
-  margin: 0;
-}
