@@ -127,6 +127,16 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
 
   return (
     <>
+      {/* Before the drawer on purpose: the effects of the dialogs run in this
+          order, so on Discard the modal closes first and gives the focus back
+          to the button in the drawer, and then the drawer closes and gives it
+          to the badge that opened it. The other way round, the modal would take
+          it back to a button that is already gone (see FormDrawer). */}
+      <UnsavedChangesModal
+        open={leaveRequest !== null || guard.isBlocked}
+        onDiscard={discardChanges}
+        onContinue={keepEditing}
+      />
       <Drawer
         open={open}
         title="Your Profile"
@@ -140,11 +150,6 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
         <div className={styles.content}>{content}</div>
         <VisuallyHiddenStatus>{announcement}</VisuallyHiddenStatus>
       </Drawer>
-      <UnsavedChangesModal
-        open={leaveRequest !== null || guard.isBlocked}
-        onDiscard={discardChanges}
-        onContinue={keepEditing}
-      />
     </>
   );
 };

@@ -39,7 +39,7 @@ Reads and writes the caller's row of `profiles` ([migration](../../supabase/migr
 
 - Unit tests: [`api/account/_routes/get.test.ts`](../../api/account/_routes/get.test.ts), [`api/account/_routes/update.test.ts`](../../api/account/_routes/update.test.ts), [`api/account/_validation.test.ts`](../../api/account/_validation.test.ts)
 - Wiring over HTTP: [`api/account/_app.test.ts`](../../api/account/_app.test.ts)
-- E2E tests: None yet (see [Profile](profile.md))
+- E2E tests: [`e2e/profile.spec.ts`](../../e2e/profile.spec.ts) (see [Profile](profile.md))
 
 ## Open decisions
 

@@ -71,7 +71,7 @@ From reading the `master` source of Supabase Auth (**not verified on the project
 
 - Unit tests: [`api/account/_routes/password.test.ts`](../../api/account/_routes/password.test.ts), [`api/account/_validation.test.ts`](../../api/account/_validation.test.ts), [`api/_lib/auth.test.ts`](../../api/_lib/auth.test.ts) (revocation scope `others`), [`shared/validation.test.ts`](../../shared/validation.test.ts)
 - Wiring over HTTP: [`api/account/_app.test.ts`](../../api/account/_app.test.ts)
-- E2E tests: None yet (see [Profile](profile.md))
+- E2E tests: [`e2e/profile.spec.ts`](../../e2e/profile.spec.ts), with the API mocked (see [Profile](profile.md))
 - Manual checks against the Supabase project: none run yet (see Open decisions)
 
 ## Open decisions

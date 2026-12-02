@@ -46,7 +46,7 @@ Reads `profiles.first_name` and `profiles.last_name` for the caller, in the same
   - [`src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx`](../../src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx): badge shown with the session, placed before Logout, not shown without a session, opens the profile drawer.
   - [`src/lib/authApi.test.ts`](../../src/lib/authApi.test.ts): the names are parsed from login and `/me` responses; a response without names is a failure.
   - [`api/_lib/auth.test.ts`](../../api/_lib/auth.test.ts), [`api/auth/_routes/login.test.ts`](../../api/auth/_routes/login.test.ts), [`api/auth/_routes/me.test.ts`](../../api/auth/_routes/me.test.ts): names read from the profile, `null` returned as `""`, unexpected types return `500`.
-- E2E tests: None yet.
+- E2E tests: [`e2e/profile.spec.ts`](../../e2e/profile.spec.ts): the initials are readable on a phone, and the badge opens the profile.
 
 ## Open decisions
 

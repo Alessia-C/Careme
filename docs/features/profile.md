@@ -52,12 +52,11 @@ No new table or migration. See [Account](account.md) and [Change password](chang
   - [`src/lib/accountApi.test.ts`](../../src/lib/accountApi.test.ts), [`src/lib/profileForm.test.ts`](../../src/lib/profileForm.test.ts), [`src/stores/authStore.test.ts`](../../src/stores/authStore.test.ts)
   - Hooks: [`useAccount`](../../src/hooks/useAccount/useAccount.test.tsx), [`useProfileEditor`](../../src/hooks/useProfileEditor/useProfileEditor.test.tsx), [`usePasswordEditor`](../../src/hooks/usePasswordEditor/usePasswordEditor.test.tsx), [`useFocusAfterEdit`](../../src/hooks/useFocusAfterEdit/useFocusAfterEdit.test.tsx), [`useTimedFlag`](../../src/hooks/useTimedFlag/useTimedFlag.test.ts), [`focusOnMount`](../../src/lib/focusOnMount.test.ts)
   - Components: [`ProfileDrawer`](../../src/routes/AppLayout/components/ProfileDrawer/ProfileDrawer.test.tsx), its [`DangerZoneSection`](../../src/routes/AppLayout/components/ProfileDrawer/components/DangerZoneSection/DangerZoneSection.test.tsx) and [`FormActions`](../../src/components/FormActions/FormActions.test.tsx) (shared with `DrawerForm`), [`PasswordFields`](../../src/components/PasswordFields/PasswordFields.test.tsx), [`UserBadge`](../../src/routes/AppLayout/components/UserBadge/UserBadge.test.tsx), [`AppHeader`](../../src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx)
-- E2E tests: None yet.
+- E2E tests: [`e2e/profile.spec.ts`](../../e2e/profile.spec.ts): the profile is asked only when opened, load error, name saved and badge updated, empty name refused, password button reason, Unsaved changes with focus back on the badge, password changed, wrong current password, new password equal to the current one, show/hide buttons, and the badge initials on a phone (375px).
 
 ## Open decisions
 
 - **401 after the password change:** the API replaces the cookies, so a request on its way with the old ones can get a `401` and end the new session. While the change is sent, the drawer cancels the pending queries of this tab (and asks them again afterwards) and pauses the session renewal timer (`isRefreshPaused` in the auth store, read by `useSessionRefresh`). It does not cover the other tabs, a mutation already on its way, or a renewal already sent; none of it is tested against the real API. The complete fix, which retries a request that gets a `401` right after the session changed instead of logging out, is not built.
-- **E2E tests** for opening the profile, changing the name and changing the password.
 - **Delete Account** is inert until [#78](https://github.com/Alessia-C/Careme/issues/78).
 - The checklist shows all the real policy rules (including the lowercase letter and the 20 characters maximum), which the Figma frame does not list.
 
