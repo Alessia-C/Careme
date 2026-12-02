@@ -1,20 +1,20 @@
 # Account
 
-Lets a logged-in user read their own profile data and change their first and last name. Only the backend exists: the account page will be built in a separate issue. The password is changed through a separate feature, see [Change password](change-password.md). Deleting the account is a separate feature too, see [Delete account](delete-account.md).
+Lets a logged-in user read their own profile data and change their first and last name. The [profile drawer](profile.md) is its page. The password is changed through a separate feature, see [Change password](change-password.md). Deleting the account is a separate feature too, see [Delete account](delete-account.md).
 
 |               |                                                                                             |
 | ------------- | ------------------------------------------------------------------------------------------- |
 | **Status**    | In progress                                                                                 |
 | **Issue**     | [#73](https://github.com/Alessia-C/Careme/issues/73)                                        |
 | **Users**     | Logged-in user                                                                              |
-| **Pages**     | None yet                                                                                    |
+| **Pages**     | [Profile drawer](profile.md) (no route of its own)                                          |
 | **Endpoints** | [`GET /api/account`](../api/account-get.md), [`PUT /api/account`](../api/account-update.md) |
 
 ## Behavior
 
 1. `GET /api/account` answers `200` with `first_name`, `last_name` and `email`. A missing name is returned as an empty string.
 2. `PUT /api/account` takes `first_name` and `last_name`, saves them and answers `200` with the saved names and the email.
-3. An invalid body gets `400` with a message and nothing is saved. Loading, empty and error states of the page are not defined yet.
+3. An invalid body gets `400` with a message and nothing is saved. Loading, empty and error states of the page are in [Profile](profile.md).
 
 ## Business rules
 
@@ -39,7 +39,7 @@ Reads and writes the caller's row of `profiles` ([migration](../../supabase/migr
 
 - Unit tests: [`api/account/_routes/get.test.ts`](../../api/account/_routes/get.test.ts), [`api/account/_routes/update.test.ts`](../../api/account/_routes/update.test.ts), [`api/account/_validation.test.ts`](../../api/account/_validation.test.ts)
 - Wiring over HTTP: [`api/account/_app.test.ts`](../../api/account/_app.test.ts)
-- E2E tests: None (no UI yet)
+- E2E tests: None yet (see [Profile](profile.md))
 
 ## Open decisions
 

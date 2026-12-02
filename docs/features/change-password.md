@@ -1,13 +1,13 @@
 # Change password
 
-Lets a logged-in user set a new password by confirming the current one. Only the backend exists: there is no page or form yet.
+Lets a logged-in user set a new password by confirming the current one. The form is in the [profile drawer](profile.md).
 
 |               |                                                            |
 | ------------- | ---------------------------------------------------------- |
 | **Status**    | In progress                                                |
 | **Issue**     | [#74](https://github.com/Alessia-C/Careme/issues/74)       |
 | **Users**     | Logged-in user                                             |
-| **Pages**     | None yet                                                   |
+| **Pages**     | [Profile drawer](profile.md) (no route of its own)         |
 | **Endpoints** | [`POST /api/account/password`](../api/account-password.md) |
 
 ## Behavior
@@ -19,7 +19,7 @@ Lets a logged-in user set a new password by confirming the current one. Only the
 5. The user stays logged in: the API sets the cookies of the session created by the verification and answers `200` with `"Password updated"` and the new `expires_at`.
 6. If anything fails, no cookie is set or cleared and the caller's existing session is not revoked by the API. The session created by the verification, if any, is revoked.
 
-Loading, empty and error states of the page are not defined yet. All error messages are listed in the [endpoint doc](../api/account-password.md#error-cases).
+The states of the form are in [Profile](profile.md). All error messages are listed in the [endpoint doc](../api/account-password.md#error-cases).
 
 ## Business rules
 
@@ -71,7 +71,7 @@ From reading the `master` source of Supabase Auth (**not verified on the project
 
 - Unit tests: [`api/account/_routes/password.test.ts`](../../api/account/_routes/password.test.ts), [`api/account/_validation.test.ts`](../../api/account/_validation.test.ts), [`api/_lib/auth.test.ts`](../../api/_lib/auth.test.ts) (revocation scope `others`), [`shared/validation.test.ts`](../../shared/validation.test.ts)
 - Wiring over HTTP: [`api/account/_app.test.ts`](../../api/account/_app.test.ts)
-- E2E tests: None (no UI yet)
+- E2E tests: None yet (see [Profile](profile.md))
 - Manual checks against the Supabase project: none run yet (see Open decisions)
 
 ## Open decisions
@@ -84,11 +84,9 @@ From reading the `master` source of Supabase Auth (**not verified on the project
   - response time under 1 second (issue requirement). The estimate with warm functions is 400-650 ms and has not been measured.
 - **Rate limit:** to be handled in a separate future issue, not created yet.
 - **Residual risks:** whether to accept or mitigate the ones above is not recorded.
-- **Frontend (separate work, not built):**
-  - after a `200`, update `expiresAt` in [`authStore`](../../src/stores/authStore.ts) and send it to the other tabs ([`sessionChannel`](../../src/lib/sessionChannel.ts)), as [session renewal](session-renewal.md) does;
-  - requests in flight with the old tokens can get `401`. Today a `401` makes the app [log out](session-expiry.md), which would use the new cookies and so end the new session;
-  - likewise, a [`POST /api/auth/refresh`](../api/auth-refresh.md) sent with the old refresh cookie can fail with `401`, whose response clears both cookies, possibly the new ones. Both cases come from reading the code and are not tested.
-- **Page:** its path, form and loading, success and error states are not defined.
+- **Frontend ([Profile](profile.md)):** after a `200` the drawer stores the new `expiresAt` in [`authStore`](../../src/stores/authStore.ts) and sends it to the other tabs ([`sessionChannel`](../../src/lib/sessionChannel.ts)). Still open, from reading the code and not tested against the real API:
+  - requests in flight with the old tokens can get `401`, which today [logs the user out](session-expiry.md) and would use the new cookies, ending the new session. The drawer cancels the pending queries before sending, but this is not verified, and the renewal timer is not paused during the request;
+  - likewise, a [`POST /api/auth/refresh`](../api/auth-refresh.md) sent with the old refresh cookie can fail with `401`, whose response clears both cookies, possibly the new ones.
 
 ## Changelog
 

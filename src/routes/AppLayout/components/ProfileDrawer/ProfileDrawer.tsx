@@ -1,0 +1,126 @@
+import { useState } from 'react';
+import ContentState from '../../../../components/ContentState/ContentState';
+import Drawer from '../../../../components/Drawer/Drawer';
+import UnsavedChangesModal from '../../../../components/UnsavedChangesModal/UnsavedChangesModal';
+import { useAccount } from '../../../../hooks/useAccount/useAccount';
+import { usePasswordEditor } from '../../../../hooks/usePasswordEditor/usePasswordEditor';
+import { useProfileEditor } from '../../../../hooks/useProfileEditor/useProfileEditor';
+import { useUnsavedChangesGuard } from '../../../../hooks/useUnsavedChangesGuard/useUnsavedChangesGuard';
+import useAuthStore from '../../../../stores/authStore';
+import DangerZoneSection from './components/DangerZoneSection/DangerZoneSection';
+import PersonalInfoSection from './components/PersonalInfoSection/PersonalInfoSection';
+import SecuritySection from './components/SecuritySection/SecuritySection';
+import styles from './ProfileDrawer.module.css';
+
+// What asked to leave a form with changes, so Discard knows where to go.
+type LeaveRequest = 'close' | 'cancel-profile' | 'cancel-password';
+
+interface ProfileDrawerProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+// The profile of the user in a drawer: the names, the password and the danger
+// zone. Only one of the two forms can be open at a time, and the account
+// cannot be deleted while one is. The header gives it a new key on every open,
+// so it always starts in view mode.
+const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
+  const { account, isPending, isError } = useAccount(open);
+  const isAdmin = useAuthStore((state) => state.role === 'admin');
+  const profile = useProfileEditor(account);
+  const password = usePasswordEditor();
+  const [leaveRequest, setLeaveRequest] = useState<LeaveRequest | null>(null);
+
+  const hasChanges =
+    (profile.isEditing && profile.isDirty) ||
+    (password.isEditing && password.isDirty);
+  const isSubmitting = profile.isSubmitting || password.isSubmitting;
+  // The drawer is in every page, closed: it must not hold the user back then.
+  const guard = useUnsavedChangesGuard(open && hasChanges);
+
+  // While it is being saved the answer is on its way, so leaving waits.
+  const requestLeave = (request: LeaveRequest, isDirty: boolean) => {
+    if (isSubmitting) return;
+    if (isDirty) {
+      setLeaveRequest(request);
+    } else if (request === 'cancel-profile') {
+      profile.cancel();
+    } else if (request === 'cancel-password') {
+      password.cancel();
+    } else {
+      onClose();
+    }
+  };
+
+  const keepEditing = () => {
+    if (guard.isBlocked) guard.stay();
+    setLeaveRequest(null);
+  };
+
+  const discardChanges = () => {
+    const request = leaveRequest;
+    setLeaveRequest(null);
+    if (guard.isBlocked) {
+      guard.proceed();
+      return;
+    }
+    if (request === 'cancel-profile') profile.cancel();
+    if (request === 'cancel-password') password.cancel();
+    if (request === 'close') onClose();
+  };
+
+  let content;
+  if (account) {
+    const isEditingAForm = profile.isEditing || password.isEditing;
+    content = (
+      <>
+        <PersonalInfoSection
+          account={account}
+          editor={profile}
+          isLocked={password.isEditing}
+          onCancel={() => requestLeave('cancel-profile', profile.isDirty)}
+        />
+        <SecuritySection
+          editor={password}
+          isLocked={profile.isEditing}
+          onCancel={() => requestLeave('cancel-password', password.isDirty)}
+        />
+        <DangerZoneSection isDisabled={isAdmin || isEditingAForm} />
+      </>
+    );
+  } else if (isError) {
+    content = (
+      <ContentState
+        status="error"
+        title="Something went wrong"
+        text="We couldn’t load your profile data. Please try again later."
+      />
+    );
+  } else if (isPending) {
+    content = <ContentState status="loading" title="Loading profile…" />;
+  }
+
+  return (
+    <>
+      <Drawer
+        open={open}
+        title="Your Profile"
+        onClose={() => requestLeave('close', hasChanges)}
+        // A click outside by mistake must not close it, or lose an edit.
+        closeOnBackdropClick={false}
+        // The sections have their own Cancel, but the X is the only way to
+        // close the drawer on a phone.
+        showCloseOnMobile
+      >
+        <div className={styles.content}>{content}</div>
+      </Drawer>
+      <UnsavedChangesModal
+        open={leaveRequest !== null || guard.isBlocked}
+        onDiscard={discardChanges}
+        onContinue={keepEditing}
+      />
+    </>
+  );
+};
+
+export default ProfileDrawer;
