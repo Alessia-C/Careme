@@ -23,10 +23,19 @@ Steps:
    - Conventions: Italian UI strings, English comments and commit messages, `.js` extension in `api/` relative imports, `docs/api/` updated when an endpoint changes, `docs/features/` has a doc for each new or changed feature (see its README), `.env.example` updated for new env vars.
    - Security: any change that would let a non-admin write `role` or `status`, or let a `blocked` user act. Flag these as high priority.
 
-Report in Italian, ordered by severity:
+Work as a strict reviewer with a clean context: judge only the diff, the issue and `CLAUDE.md`, not the intent of whoever wrote the code. If the acceptance criteria of the issue are not provided, read them with `gh issue view <number>` (the number is in the branch name; read-only).
 
-- **Bloccanti**: security issues, failing lint/test/build, rule violations of CLAUDE.md.
-- **Da sistemare**: DRY, typing, missing tests, conventions.
-- **Suggerimenti**: readability and optional improvements.
+Report in Italian as a table with columns: punto, esito (OK / KO), file o riga. Use these checklist items first, in this order:
 
-For each finding give `file:line`, the rule it breaks, and the suggested fix. If there are no findings, say so explicitly and list which checks you ran.
+1. Every acceptance criterion has a test that verifies it.
+2. A function or component that does the same thing already exists (search the repository).
+3. Abstractions, interfaces or layers used only once.
+4. Checks for cases that cannot happen.
+5. Code duplicating blocks already present.
+6. Names, errors and logging follow `CLAUDE.md`.
+7. Files modified outside the step or the scope of the issue.
+8. The diff is larger than needed for the criteria.
+
+Then add one row for each extra check of step 4 (strict TypeScript, performance, conventions and docs, security). Security KO rows are blocking.
+
+For each KO give the minimal fix. Do not rewrite anything else. If every row is OK, say so explicitly and list which checks you ran.
