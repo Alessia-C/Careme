@@ -1,42 +1,60 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import UserBadge from './UserBadge';
+
+const renderBadge = (
+  names = { firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com' },
+  onClick = vi.fn(),
+) => {
+  render(<UserBadge {...names} onClick={onClick} />);
+  return onClick;
+};
 
 describe('UserBadge', () => {
   it('shows the initials of the user', () => {
-    render(
-      <UserBadge firstName="Jane" lastName="Doe" email="jane@example.com" />,
-    );
+    renderBadge();
     expect(screen.getByText('JD')).toBeInTheDocument();
   });
 
-  it('is named after the full name, not after the initials', () => {
-    render(
-      <UserBadge firstName="Jane" lastName="Doe" email="jane@example.com" />,
+  it('is a button named after the action and the full name', () => {
+    renderBadge();
+    expect(
+      screen.getByRole('button', { name: 'Your profile (Jane Doe)' }),
+    ).toBeInTheDocument();
+  });
+
+  it('announces that it opens a dialog', () => {
+    renderBadge();
+    expect(screen.getByRole('button')).toHaveAttribute(
+      'aria-haspopup',
+      'dialog',
     );
-    expect(screen.getByRole('img', { name: 'Jane Doe' })).toBeInTheDocument();
   });
 
   it('hides the initials from assistive technology', () => {
-    render(
-      <UserBadge firstName="Jane" lastName="Doe" email="jane@example.com" />,
-    );
+    renderBadge();
     expect(screen.getByText('JD')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('uses the email as name when both names are empty', () => {
-    render(<UserBadge firstName="" lastName="" email="jane@example.com" />);
+    renderBadge({ firstName: '', lastName: '', email: 'jane@example.com' });
     expect(
-      screen.getByRole('img', { name: 'jane@example.com' }),
+      screen.getByRole('button', { name: 'Your profile (jane@example.com)' }),
     ).toBeInTheDocument();
     expect(screen.getByText('J')).toBeInTheDocument();
   });
 
-  it('is not interactive', () => {
-    render(
-      <UserBadge firstName="Jane" lastName="Doe" email="jane@example.com" />,
-    );
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  it('calls onClick when it is clicked', async () => {
+    const onClick = renderBadge();
+    await userEvent.click(screen.getByRole('button'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('can be used with the keyboard', async () => {
+    const onClick = renderBadge();
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import styles from './VisuallyHiddenStatus.module.css';
+import VisuallyHidden from '../VisuallyHidden/VisuallyHidden';
 
 interface VisuallyHiddenStatusProps {
   children?: ReactNode;
@@ -9,9 +9,9 @@ interface VisuallyHiddenStatusProps {
 // and change only its text: many screen readers do not announce a region that
 // appears already filled.
 const VisuallyHiddenStatus = ({ children }: VisuallyHiddenStatusProps) => (
-  <p role="status" className={styles.status}>
+  <VisuallyHidden as="p" role="status">
     {children}
-  </p>
+  </VisuallyHidden>
 );
 
 export default VisuallyHiddenStatus;

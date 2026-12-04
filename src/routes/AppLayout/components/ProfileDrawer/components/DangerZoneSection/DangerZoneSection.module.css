@@ -1,0 +1,5 @@
+.warning {
+  margin: 0;
+  font: var(--text-body-small);
+  color: var(--color-grey-900);
+}
