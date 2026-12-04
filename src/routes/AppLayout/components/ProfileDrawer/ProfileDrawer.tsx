@@ -11,6 +11,7 @@ import {
   PASSWORD_CHANGED_MESSAGE,
   PROFILE_UPDATED_MESSAGE,
 } from '../../../../lib/profileForm';
+import { WRONG_PASSWORD_MESSAGE } from '../../../../lib/accountApi';
 import useAuthStore from '../../../../stores/authStore';
 import DangerZoneSection from './components/DangerZoneSection/DangerZoneSection';
 import PersonalInfoSection from './components/PersonalInfoSection/PersonalInfoSection';
@@ -89,8 +90,13 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
   // Always in the drawer, and only its text changes: the confirmation boxes
   // appear already filled, which many screen readers do not announce, and they
   // go away by themselves. They are hidden from assistive technology, so the
-  // message is said once.
+  // message is said once. The wrong current password is said too: it is only a
+  // text under its field, while the focus stays on the button. A new submit
+  // clears it first, so a second wrong attempt is said again.
   let announcement = '';
+  if (password.isEditing && password.errorReason === 'wrong-password') {
+    announcement = WRONG_PASSWORD_MESSAGE;
+  }
   if (profile.isUpdated) announcement = PROFILE_UPDATED_MESSAGE;
   if (password.isChanged) announcement = PASSWORD_CHANGED_MESSAGE;
 

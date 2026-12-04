@@ -38,25 +38,38 @@ export function usePasswordEditor() {
       // The change replaces the cookies of the session: a request still on its
       // way with the old ones would be answered with a 401, which ends the
       // session. Cancelling them first avoids it.
+      // Remembered before the cancel: they are the only ones to ask again.
+      const cancelled = new Set(
+        queryClient
+          .getQueryCache()
+          .findAll({ fetchStatus: 'fetching' })
+          .map((query) => query.queryHash),
+      );
       await queryClient.cancelQueries();
       // The same goes for a renewal of the session: it waits until the cookies
       // are the new ones.
       setRefreshPaused(true);
       try {
-        return await changePassword(toPasswordInput(values));
+        const result = await changePassword(toPasswordInput(values));
+        if (result.ok) {
+          // The session moved to the new cookies: its timer and the other tabs
+          // need the new expiry, as after a renewal. Set before the pause ends,
+          // so the timer never restarts from the old one.
+          setExpiresAt(result.expiresAt);
+          broadcastRefresh(result.expiresAt);
+        }
+        return result;
       } finally {
         setRefreshPaused(false);
         // Whatever the answer, the queries cancelled above must not stay
-        // loading: the ones on screen are asked again, with the cookies the
-        // browser has now.
-        void queryClient.invalidateQueries({ type: 'active' });
+        // loading: they are asked again, with the cookies the browser has now.
+        // Only those: the lists already loaded have not changed.
+        void queryClient.invalidateQueries({
+          predicate: (query) => cancelled.has(query.queryHash),
+        });
       }
     },
-    onSuccess: ({ expiresAt }) => {
-      // The session moved to the new cookies: its timer and the other tabs
-      // need the new expiry, as after a renewal.
-      setExpiresAt(expiresAt);
-      broadcastRefresh(expiresAt);
+    onSuccess: () => {
       // Back to empty: the passwords must not stay in the page.
       reset();
       setIsChanged(true);

@@ -1,14 +1,16 @@
 import { useId } from 'react';
 import Button from '../../../../../../components/Button/Button';
 import Feedback from '../../../../../../components/Feedback/Feedback';
+import FormActions from '../../../../../../components/FormActions/FormActions';
 import PasswordFields from '../../../../../../components/PasswordFields/PasswordFields';
 import PasswordInput from '../../../../../../components/PasswordInput/PasswordInput';
 import VisuallyHidden from '../../../../../../components/VisuallyHidden/VisuallyHidden';
 import { useFocusAfterEdit } from '../../../../../../hooks/useFocusAfterEdit/useFocusAfterEdit';
 import type { PasswordEditor } from '../../../../../../hooks/usePasswordEditor/usePasswordEditor';
-import { PASSWORD_CHANGED_MESSAGE } from '../../../../../../lib/profileForm';
+import { WRONG_PASSWORD_MESSAGE } from '../../../../../../lib/accountApi';
+import { RATE_LIMITED_FEEDBACK } from '../../../../../../lib/feedbackMessages';
 import { focusOnMount } from '../../../../../../lib/focusOnMount';
-import FormActions from '../../../../../../components/FormActions/FormActions';
+import { PASSWORD_CHANGED_MESSAGE } from '../../../../../../lib/profileForm';
 import FieldValue from '../FieldValue/FieldValue';
 import ProfileSection from '../ProfileSection/ProfileSection';
 
@@ -23,13 +25,8 @@ const ERROR_FEEDBACK = {
     title: 'Validation Error',
     description: 'Please check the passwords and try again.',
   },
-  'rate-limited': {
-    title: 'Too many attempts',
-    description: 'Please wait a moment and try again.',
-  },
+  'rate-limited': RATE_LIMITED_FEEDBACK,
 };
-
-const WRONG_PASSWORD_MESSAGE = 'Current password is incorrect';
 
 interface SecuritySectionProps {
   editor: PasswordEditor;

@@ -12,11 +12,9 @@ const SAME_PASSWORD_MESSAGE =
 // sent so a test can check it, and how many times the account was asked.
 async function mockApi(page: Page, { accountStatus = 200 } = {}) {
   const account = { first_name: 'Jane', last_name: 'Doe' };
-  const requests = {
-    accountReads: 0,
-    accountUpdates: [] as unknown[],
-    passwordChanges: [] as unknown[],
-  };
+  const accountUpdates: unknown[] = [];
+  const passwordChanges: unknown[] = [];
+  const requests = { accountReads: 0, accountUpdates, passwordChanges };
   const accountBody = () => ({
     account: { ...account, email: 'jane@example.com' },
   });
@@ -64,6 +62,15 @@ const badge = (page: Page, name = 'Jane Doe') =>
 
 const profile = (page: Page) =>
   page.getByRole('dialog', { name: 'Your Profile' });
+
+// A confirmation is said by the live region of the drawer and shown in a box
+// that is hidden from assistive technology: both are checked.
+async function expectConfirmation(page: Page, message: string) {
+  await expect(profile(page).getByRole('status')).toHaveText(message);
+  await expect(
+    profile(page).locator('[aria-hidden="true"]').getByText(message),
+  ).toBeVisible();
+}
 
 async function openProfile(page: Page) {
   await page.goto('/');
@@ -134,9 +141,7 @@ test('the names are saved and the badge shows the new initials', async ({
   await profile(page).getByLabel('Last Name*').fill('Roe');
   await profile(page).getByRole('button', { name: 'Save Changes' }).click();
 
-  await expect(
-    profile(page).getByText('Profile updated successfully').first(),
-  ).toBeVisible();
+  await expectConfirmation(page, 'Profile updated successfully');
   expect(requests.accountUpdates).toEqual([
     { first_name: 'Janet', last_name: 'Roe' },
   ]);
@@ -183,6 +188,8 @@ test('while the names are edited, the password button says why it does nothing',
   await expect(
     profile(page).getByRole('button', { name: 'Delete Account' }),
   ).toBeDisabled();
+  // Forced on purpose: Playwright waits for an aria-disabled button to be
+  // enabled, and the point is that a click on it opens nothing.
   await change.click({ force: true });
   await expect(profile(page).getByLabel('Current Password*')).toBeHidden();
 });
@@ -221,9 +228,7 @@ test('the password is changed and the user stays signed in', async ({
   await fillPasswords(page);
   await profile(page).getByRole('button', { name: 'Save Changes' }).click();
 
-  await expect(
-    profile(page).getByText('Password updated successfully').first(),
-  ).toBeVisible();
+  await expectConfirmation(page, 'Password updated successfully');
   expect(requests.passwordChanges).toEqual([
     {
       current_password: OLD_PASSWORD,
@@ -249,6 +254,9 @@ test('a wrong current password is shown on its field and the typing stays', asyn
   await expect(
     profile(page).getByLabel('Current Password*'),
   ).toHaveAccessibleDescription('Current password is incorrect');
+  await expect(profile(page).getByRole('status')).toHaveText(
+    'Current password is incorrect',
+  );
   await expect(profile(page).getByLabel('New Password*')).toHaveValue(
     NEW_PASSWORD,
   );
@@ -308,8 +316,9 @@ test.describe('on a phone', () => {
     // A clipped 1px element still counts as visible: measure it.
     const box = await badge(page).getByText('JD').boundingBox();
 
-    expect(box?.width ?? 0).toBeGreaterThan(8);
-    expect(box?.height ?? 0).toBeGreaterThan(8);
+    // "JD" at 14px is about 17x20: well above the 1x1 of a clipped element.
+    expect(box?.width ?? 0).toBeGreaterThan(10);
+    expect(box?.height ?? 0).toBeGreaterThan(10);
   });
 
   test('the profile opens from the badge', async ({ page }) => {

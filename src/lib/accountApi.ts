@@ -30,7 +30,7 @@ type ApiFailure = { ok: false; reason: 'rate-limited' | 'failed' };
 // are already prevented by the validation of the form. The API sends no error
 // code, so the text is what tells them apart (the same-password one is shared
 // with it, see shared/validation.ts).
-const WRONG_PASSWORD_MESSAGE = 'Current password is incorrect';
+export const WRONG_PASSWORD_MESSAGE = 'Current password is incorrect';
 
 // Network errors become a failure the form can show. A 401 is not one of
 // them: apiFetch throws UnauthorizedError and it is left to propagate, so the

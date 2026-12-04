@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+} from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -219,37 +223,74 @@ describe('usePasswordEditor', () => {
   });
 
   it.each([
-    [
-      'succeeds',
-      () =>
-        new Response(JSON.stringify({ expires_at: 1790003600 }), {
-          status: 200,
-        }),
-    ],
-    ['is refused', () => new Response(null, { status: 500 })],
+    ['succeeds', 200],
+    ['is refused', 500],
   ])(
-    'asks again the queries it cancelled when the change %s',
-    async (_label, respond) => {
+    'asks again only the queries it cancelled when the change %s',
+    async (_label, status) => {
       vi.stubGlobal(
         'fetch',
-        vi.fn().mockImplementation(() => Promise.resolve(respond())),
+        vi.fn().mockImplementation(() =>
+          Promise.resolve(
+            new Response(JSON.stringify({ expires_at: 1790003600 }), {
+              status,
+            }),
+          ),
+        ),
       );
-      const cancelQueries = vi.spyOn(client, 'cancelQueries');
-      const invalidateQueries = vi.spyOn(client, 'invalidateQueries');
+      // On screen, both: one still loading when the password is changed (it
+      // never answers), one already loaded.
+      const loading = vi.fn(() => new Promise<string>(() => {}));
+      const loaded = vi.fn(() => Promise.resolve('products'));
+      const stopLoading = new QueryObserver(client, {
+        queryKey: ['loading'],
+        queryFn: loading,
+      }).subscribe(() => {});
+      const stopLoaded = new QueryObserver(client, {
+        queryKey: ['loaded'],
+        queryFn: loaded,
+        staleTime: Infinity,
+      }).subscribe(() => {});
+      await waitFor(() =>
+        expect(client.getQueryData(['loaded'])).toBe('products'),
+      );
       const { result } = renderEditor();
       fillValidPasswords(result);
 
       submit(result);
 
-      await waitFor(() =>
-        expect(invalidateQueries).toHaveBeenCalledWith({ type: 'active' }),
-      );
-      // After the cancel, not before: the cancel would undo the refetch.
-      expect(cancelQueries.mock.invocationCallOrder[0]).toBeLessThan(
-        invalidateQueries.mock.invocationCallOrder[0],
-      );
+      await waitFor(() => expect(loading).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(result.current.isSubmitting).toBe(false));
+      expect(loaded).toHaveBeenCalledTimes(1);
+      stopLoading();
+      stopLoaded();
     },
   );
+
+  it('sets the new expiry before the renewal timer is resumed', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ expires_at: 1790003600 }), {
+          status: 200,
+        }),
+      ),
+    );
+    const expiryWhenResumed: Array<number | null> = [];
+    const unsubscribe = useAuthStore.subscribe((state, previous) => {
+      if (previous.isRefreshPaused && !state.isRefreshPaused) {
+        expiryWhenResumed.push(state.expiresAt);
+      }
+    });
+    const { result } = renderEditor();
+    fillValidPasswords(result);
+
+    submit(result);
+
+    await waitFor(() => expect(result.current.isChanged).toBe(true));
+    expect(expiryWhenResumed).toEqual([1790003600]);
+    unsubscribe();
+  });
 
   it.each([
     [

@@ -1,16 +1,17 @@
 import { useId } from 'react';
 import Button from '../../../../../../components/Button/Button';
 import Feedback from '../../../../../../components/Feedback/Feedback';
+import FormActions from '../../../../../../components/FormActions/FormActions';
 import Input from '../../../../../../components/Input/Input';
 import ValidatedInput from '../../../../../../components/ValidatedInput/ValidatedInput';
 import VisuallyHidden from '../../../../../../components/VisuallyHidden/VisuallyHidden';
 import { useFocusAfterEdit } from '../../../../../../hooks/useFocusAfterEdit/useFocusAfterEdit';
 import type { ProfileEditor } from '../../../../../../hooks/useProfileEditor/useProfileEditor';
 import type { Account } from '../../../../../../lib/accountApi';
+import { RATE_LIMITED_FEEDBACK } from '../../../../../../lib/feedbackMessages';
+import { focusOnMount } from '../../../../../../lib/focusOnMount';
 import { PROFILE_UPDATED_MESSAGE } from '../../../../../../lib/profileForm';
 import { PROFILE_NAME_MAX_LENGTH } from '../../../../../../../shared/validation';
-import { focusOnMount } from '../../../../../../lib/focusOnMount';
-import FormActions from '../../../../../../components/FormActions/FormActions';
 import FieldValue from '../FieldValue/FieldValue';
 import ProfileSection from '../ProfileSection/ProfileSection';
 
@@ -20,10 +21,7 @@ const ERROR_FEEDBACK = {
     description:
       'Something went wrong — We couldn’t save your profile. Please try again.',
   },
-  'rate-limited': {
-    title: 'Too many attempts',
-    description: 'Please wait a moment and try again.',
-  },
+  'rate-limited': RATE_LIMITED_FEEDBACK,
 };
 
 interface PersonalInfoSectionProps {

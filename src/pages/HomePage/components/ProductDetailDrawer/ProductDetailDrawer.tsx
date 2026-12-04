@@ -10,6 +10,7 @@ import { useForm } from '../../../../hooks/useForm/useForm';
 import { useProduct } from '../../../../hooks/useProduct/useProduct';
 import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
 import { useUnsavedChangesGuard } from '../../../../hooks/useUnsavedChangesGuard/useUnsavedChangesGuard';
+import { RATE_LIMITED_FEEDBACK } from '../../../../lib/feedbackMessages';
 import { focusOnMount } from '../../../../lib/focusOnMount';
 import {
   PRODUCT_FORM_RULES,
@@ -38,10 +39,7 @@ const SERVER_ERROR = {
 const ERROR_FEEDBACK = {
   failed: SERVER_ERROR,
   'not-found': SERVER_ERROR,
-  'rate-limited': {
-    title: 'Too many attempts',
-    description: 'Please wait a moment and try again.',
-  },
+  'rate-limited': RATE_LIMITED_FEEDBACK,
 };
 
 // The fields that show an error of their own: the others are selects.

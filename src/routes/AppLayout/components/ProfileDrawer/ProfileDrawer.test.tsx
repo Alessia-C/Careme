@@ -623,15 +623,42 @@ describe('ProfileDrawer - security', () => {
 
     await userEvent.click(button('Save Changes'));
 
-    expect(
-      await screen.findByText('Current password is incorrect'),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText('Current Password*'),
+      ).toHaveAccessibleDescription('Current password is incorrect'),
+    );
     expect(screen.getByLabelText('Current Password*')).toHaveAttribute(
       'aria-invalid',
       'true',
     );
     expect(screen.getByLabelText('New Password*')).toHaveValue('NewPass1!');
     expect(useAuthStore.getState().expiresAt).toBe(1790000000);
+  });
+
+  it('says the wrong current password to screen readers, until the form is left', async () => {
+    mockApi({
+      ...loaded,
+      'POST /api/account/password': () =>
+        jsonResponse({ message: 'Current password is incorrect' }, 400),
+    });
+    await openLoadedDrawer();
+    await userEvent.click(button('Change Password'));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    await fillPasswords();
+
+    await userEvent.click(button('Save Changes'));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Current password is incorrect',
+      ),
+    );
+    await userEvent.click(button('Cancel'));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Discard' }),
+    );
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('shows a server error without discarding the typed passwords', async () => {
