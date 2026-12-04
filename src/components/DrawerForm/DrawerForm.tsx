@@ -1,5 +1,5 @@
 import type { ReactNode, SubmitEvent } from 'react';
-import Button from '../Button/Button';
+import FormActions from '../FormActions/FormActions';
 import styles from './DrawerForm.module.css';
 
 interface DrawerFormProps {
@@ -38,21 +38,13 @@ const DrawerForm = ({
       {children}
       {feedback}
     </div>
-    <div className={styles.actions}>
-      <Button
-        type="submit"
-        label={submitLabel}
-        disabled={isSubmitDisabled}
-        aria-disabled={isSubmitting || undefined}
-      />
-      <Button
-        label="Cancel"
-        variant="secondary"
-        appearance="outline"
-        aria-disabled={isCancelDisabled || undefined}
-        onClick={onCancel}
-      />
-    </div>
+    <FormActions
+      submitLabel={submitLabel}
+      isSubmitDisabled={isSubmitDisabled}
+      isSubmitting={isSubmitting}
+      isCancelDisabled={isCancelDisabled}
+      onCancel={onCancel}
+    />
   </form>
 );
 

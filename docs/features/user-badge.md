@@ -15,9 +15,9 @@ A round badge in the header, next to Logout, that shows the logged-in user's ini
 - The header shows a circle with two letters: the first letter of the first name and the first letter of the last name, in uppercase (for example "JD" for Jane Doe).
 - The names come from the session: they are returned by the login and `/me` responses and stored in the auth store, so the badge is there after a login and after a page reload.
 - If the user has no first name or no last name, only one letter is shown. If both are empty, the badge shows the first letter of the email.
-- The badge is not interactive: it is not a button and not a link, and it cannot be focused.
+- The badge is a button that opens the [profile drawer](profile.md). It can be focused and used with the keyboard, and it announces that it opens a dialog.
 - The badge is shown only when there is a session. Without one (for example while the session is being restored) nothing is rendered in its place.
-- Accessible name: the full name ("Jane Doe"), or the email when no name is set. The initials are hidden from screen readers, so the name is read once and not spelled letter by letter.
+- Accessible name: "Your profile (Jane Doe)": the action and the full name, or the email when no name is set. The initials are hidden from screen readers, so the name is read once and not spelled letter by letter.
 - The visual style is provisional (a 32px circle with the primary dark color and white text) until the Figma frame is available.
 - Empty, loading and error states: None (the badge is either shown with the stored session or not shown at all).
 
@@ -42,17 +42,16 @@ Reads `profiles.first_name` and `profiles.last_name` for the caller, in the same
 
 - Unit tests:
   - [`src/lib/userInitials.test.ts`](../../src/lib/userInitials.test.ts): initials and full name, empty names, accents, characters outside the Latin alphabet.
-  - [`src/routes/AppLayout/components/UserBadge/UserBadge.test.tsx`](../../src/routes/AppLayout/components/UserBadge/UserBadge.test.tsx): initials, accessible name, initials hidden from assistive technology, email fallback, not interactive.
-  - [`src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx`](../../src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx): badge shown with the session, placed before Logout, not shown without a session.
+  - [`src/routes/AppLayout/components/UserBadge/UserBadge.test.tsx`](../../src/routes/AppLayout/components/UserBadge/UserBadge.test.tsx): initials, accessible name, initials hidden from assistive technology, email fallback, click and keyboard.
+  - [`src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx`](../../src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx): badge shown with the session, placed before Logout, not shown without a session, opens the profile drawer.
   - [`src/lib/authApi.test.ts`](../../src/lib/authApi.test.ts): the names are parsed from login and `/me` responses; a response without names is a failure.
   - [`api/_lib/auth.test.ts`](../../api/_lib/auth.test.ts), [`api/auth/_routes/login.test.ts`](../../api/auth/_routes/login.test.ts), [`api/auth/_routes/me.test.ts`](../../api/auth/_routes/me.test.ts): names read from the profile, `null` returned as `""`, unexpected types return `500`.
-- E2E tests: None yet.
+- E2E tests: [`e2e/profile.spec.ts`](../../e2e/profile.spec.ts): the initials are readable on a phone, and the badge opens the profile.
 
 ## Open decisions
 
 - Final visual design (size, colors, font, spacing next to Logout) from the Figma frame, which is not available yet. The current style is provisional.
 - Contrast of the provisional colors (primary-900 background, white text) is to be verified with the accessibility audit.
-- A link from the badge to a profile page: out of scope here, it will come with the profile page.
 
 ## Changelog
 

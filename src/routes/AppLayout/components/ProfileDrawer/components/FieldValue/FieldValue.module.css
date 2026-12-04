@@ -1,0 +1,18 @@
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.label {
+  font: var(--text-label);
+  color: var(--color-black-60);
+}
+
+/* A long name or email does not widen the panel. */
+.value {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--color-black-100);
+  overflow-wrap: anywhere;
+}

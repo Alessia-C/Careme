@@ -83,4 +83,41 @@ describe('authStore', () => {
 
     expect(useAuthStore.getState().restoreStatus).toBe('restored');
   });
+
+  it('should update only the names of the user, keeping the rest', () => {
+    const user = {
+      id: 'user-1',
+      email: 'test@example.com',
+      firstName: 'Jane',
+      lastName: 'Doe',
+    };
+    useAuthStore.getState().setSession(user, 'user', 1790000000);
+
+    useAuthStore.getState().updateUserNames('Janet', 'Roe');
+
+    const state = useAuthStore.getState();
+    expect(state.user).toEqual({
+      ...user,
+      firstName: 'Janet',
+      lastName: 'Roe',
+    });
+    expect(state.role).toBe('user');
+    expect(state.expiresAt).toBe(1790000000);
+  });
+
+  it('should not pause the renewal of the session by default, and should pause and resume it', () => {
+    expect(useAuthStore.getState().isRefreshPaused).toBe(false);
+
+    useAuthStore.getState().setRefreshPaused(true);
+    expect(useAuthStore.getState().isRefreshPaused).toBe(true);
+
+    useAuthStore.getState().setRefreshPaused(false);
+    expect(useAuthStore.getState().isRefreshPaused).toBe(false);
+  });
+
+  it('should not create a user when updating the names without a session', () => {
+    useAuthStore.getState().updateUserNames('Janet', 'Roe');
+
+    expect(useAuthStore.getState().user).toBeNull();
+  });
 });

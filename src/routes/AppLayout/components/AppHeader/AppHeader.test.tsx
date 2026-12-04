@@ -184,15 +184,17 @@ describe('AppHeader - user badge', () => {
   it('shows the badge with the initials and the full name of the user', () => {
     renderHeader();
 
-    expect(screen.getByRole('img', { name: 'Jane Doe' })).toHaveTextContent(
-      'JD',
-    );
+    expect(
+      screen.getByRole('button', { name: 'Your profile (Jane Doe)' }),
+    ).toHaveTextContent('JD');
   });
 
   it('places the badge before the Logout action', () => {
     renderHeader();
 
-    const badge = screen.getByRole('img', { name: 'Jane Doe' });
+    const badge = screen.getByRole('button', {
+      name: 'Your profile (Jane Doe)',
+    });
     const logout = screen.getByRole('button', { name: 'Logout' });
     expect(
       badge.compareDocumentPosition(logout) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -203,7 +205,49 @@ describe('AppHeader - user badge', () => {
     useAuthStore.setState({ user: null, role: null });
     renderHeader();
 
-    expect(screen.queryByRole('img', { name: /Jane/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Your profile/ }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
+  });
+});
+
+describe('AppHeader - profile drawer', () => {
+  const accountBody = {
+    account: {
+      first_name: 'Jane',
+      last_name: 'Doe',
+      email: 'jane@example.com',
+    },
+  };
+
+  it('does not ask for the profile before it is opened', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderHeader();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('opens the profile from the badge', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify(accountBody), { status: 200 }),
+        ),
+    );
+    renderHeader();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Your profile (Jane Doe)' }),
+    );
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Your Profile' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('jane@example.com')).toBeInTheDocument();
   });
 });

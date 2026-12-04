@@ -10,7 +10,10 @@ import PasswordFields from './PasswordFields';
 
 type Copy = Pick<
   Parameters<typeof PasswordFields>[0],
-  'passwordLabel' | 'passwordPlaceholder' | 'confirmPlaceholder'
+  | 'passwordLabel'
+  | 'passwordPlaceholder'
+  | 'confirmPlaceholder'
+  | 'passwordError'
 >;
 
 // The fields as a form binds them, with the same rules.
@@ -68,6 +71,29 @@ describe('PasswordFields', () => {
     expect(screen.queryByText(PASSWORD_POLICY_MESSAGE)).toBeNull();
 
     await user.tab();
+    expect(passwordInput()).toHaveAccessibleDescription(
+      PASSWORD_POLICY_MESSAGE,
+    );
+  });
+
+  it('shows the error it is given instead of the policy one, after blur', async () => {
+    const user = userEvent.setup();
+    render(<Harness passwordError="Not allowed here" />);
+
+    await user.type(passwordInput(), 'weak');
+    await user.tab();
+
+    expect(passwordInput()).toHaveAccessibleDescription('Not allowed here');
+    expect(passwordInput()).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('keeps the policy message when it is given no error of its own', async () => {
+    const user = userEvent.setup();
+    render(<Harness passwordError={undefined} />);
+
+    await user.type(passwordInput(), 'weak');
+    await user.tab();
+
     expect(passwordInput()).toHaveAccessibleDescription(
       PASSWORD_POLICY_MESSAGE,
     );

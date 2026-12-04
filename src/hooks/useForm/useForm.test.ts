@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
-import type { ChangeEvent } from 'react';
 import { describe, expect, it } from 'vitest';
+import { changeEvent } from '../testEvents';
 import { useForm } from './useForm';
 
 const rules = {
@@ -11,9 +11,6 @@ const rules = {
       value === values.password,
   },
 };
-
-const changeEvent = (value: string) =>
-  ({ target: { value } }) as ChangeEvent<HTMLInputElement>;
 
 describe('useForm', () => {
   it('starts with empty values and an invalid form', () => {
@@ -37,12 +34,8 @@ describe('useForm', () => {
 
   it('accepts a change event from a select or a textarea', () => {
     const { result } = renderHook(() => useForm(rules));
-    const selectEvent = {
-      target: { value: 'makeup' },
-    } as ChangeEvent<HTMLSelectElement>;
-    const textareaEvent = {
-      target: { value: 'a note' },
-    } as ChangeEvent<HTMLTextAreaElement>;
+    const selectEvent = changeEvent<HTMLSelectElement>('makeup');
+    const textareaEvent = changeEvent<HTMLTextAreaElement>('a note');
 
     act(() => result.current.field('name').onChange(selectEvent));
     act(() => result.current.field('password').onChange(textareaEvent));
