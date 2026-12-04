@@ -16,14 +16,12 @@ Steps:
 3. Explore the code that the issue touches with Read, Grep and Glob. Check whether helpers already exist (`api/_lib/`, `src/`) before proposing new ones.
 4. Use only read-only Bash commands (for example `git log`, `git status`, `gh issue view`, `gh pr list`). Do not run installs, migrations, tests that modify data, or any command that writes files.
 
-Write the plan in Italian, with these sections:
+Write the plan in Italian, numbered in this order and with these sections:
 
-- **Obiettivo**: one or two sentences on what the issue asks for.
-- **Domande aperte**: anything ambiguous or that only the user can decide. If there are open questions, say they must be answered before implementation.
-- **Rischi e regole di CLAUDE.md coinvolte**: especially security rules (RLS, `role`/`status`, `blocked` users), migrations, new dependencies (not allowed without approval), and open decisions (styling/form libraries, API structure).
-- **File da modificare o creare**: list paths, with a one-line reason each.
-- **Passi di implementazione**: ordered steps, small and verifiable.
-- **Test previsti**: which tests to add or change (Vitest, Playwright), and which checks to run (`npm run lint`, `npm run format:check`, `npm run build`, `npm test`).
-- **Stima e rischio**: small / medium / large, and why.
+- **File da toccare e perché**: paths with a one-line reason each; point out the existing files, helpers and components to reuse.
+- **Test da scrivere per primi**: one test per acceptance criterion of the issue (Vitest, Playwright).
+- **Passi di implementazione**: at most 5 steps, each with a verifiable completion criterion.
+- **Decisioni e assunzioni**: one line each. Always include a line `Rischi sicurezza:` covering the security rules of CLAUDE.md (RLS, `role`/`status`, `blocked` users), migrations and new dependencies (not allowed without approval); write `nessuno` if there are none.
+- **Domande bloccanti**: if there is one, stop and ask it instead of completing the plan.
 
-End with: "Piano pronto. Non implemento nulla finché non approvi." Do not start implementation.
+Limit: 300 words. No preamble, no closing summary. Do not start implementation; the plan is only a proposal until the user approves it.

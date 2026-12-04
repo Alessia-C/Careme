@@ -149,6 +149,46 @@ describe('useSessionRefresh - active user', () => {
   });
 });
 
+describe('useSessionRefresh - paused', () => {
+  afterEach(() => {
+    useAuthStore.setState({ isRefreshPaused: false });
+  });
+
+  it('does not renew while it is paused', async () => {
+    useAuthStore.getState().setRefreshPaused(true);
+    renderTab();
+    userIsActive();
+
+    await advance(RENEWAL_MS + MINUTE_MS);
+
+    expect(refreshSession).not.toHaveBeenCalled();
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('pauses a renewal that is waiting, and does not send it', async () => {
+    renderTab();
+    userIsActive();
+    await advance(RENEWAL_MS - 1000);
+
+    act(() => useAuthStore.getState().setRefreshPaused(true));
+    await advance(5000);
+
+    expect(refreshSession).not.toHaveBeenCalled();
+  });
+
+  it('renews again when the pause ends, if the user is active', async () => {
+    useAuthStore.getState().setRefreshPaused(true);
+    renderTab();
+    await advance(1000);
+
+    act(() => useAuthStore.getState().setRefreshPaused(false));
+    userIsActive();
+    await advance(RENEWAL_MS);
+
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('useSessionRefresh - idle user', () => {
   it('does not renew and ends the session when it expires', async () => {
     renderTab();

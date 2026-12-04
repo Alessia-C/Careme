@@ -42,7 +42,9 @@
   font: var(--text-body-small);
 }
 
-/* The label is the last span: the icon span comes first and must stay visible. */
+/* The label is the last span: the icon span comes first and must stay visible.
+   A button whose only span is not a label (the initials of the user badge)
+   keeps it: hiding it would leave an empty circle. */
 .actions button:not([aria-disabled='true']):hover,
 .actions button:not([aria-disabled='true']):focus-visible {
   border: 1px solid currentColor;
@@ -58,7 +60,7 @@
   text-decoration: none;
 }
 
-.actions button > span:last-child {
+.actions button > span:last-child:not(:only-child) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -87,7 +89,7 @@
     padding: var(--space-4) var(--space-8);
   }
 
-  .actions button > span:last-child {
+  .actions button > span:last-child:not(:only-child) {
     position: static;
     width: auto;
     height: auto;

@@ -79,6 +79,9 @@ const PasswordInput = ({
     String(defaultValue ?? ''),
   );
   const currentValue = value !== undefined ? String(value) : typedValue;
+  // A form with several password fields has several of these buttons: each is
+  // named after its field ("Show current password") so they can be told apart.
+  const toggleLabel = `Show ${label.replace(/\*$/, '').trim().toLowerCase()}`;
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     setTypedValue(event.target.value);
@@ -126,7 +129,7 @@ const PasswordInput = ({
         type="button"
         className={styles.toggle}
         disabled={disabled}
-        aria-label="Show password"
+        aria-label={toggleLabel}
         aria-pressed={isVisible}
         onClick={() => setIsVisible((current) => !current)}
       >
