@@ -4,8 +4,8 @@ import {
   withAuth,
   type AuthContext,
 } from '../../_lib/auth.js';
-import { sendTooManyRequests, withMethod } from '../../_lib/http.js';
-import { createUserClient, isRateLimitError } from '../../_lib/supabase.js';
+import { withMethod } from '../../_lib/http.js';
+import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
 import { parseAccountInput } from '../_validation.js';
 
 async function updateAccount(
@@ -33,11 +33,8 @@ async function updateAccount(
     .eq('id', auth.id)
     .select('first_name, last_name')
     .maybeSingle();
-  if (isRateLimitError(error)) {
-    return sendTooManyRequests(res);
-  }
   if (error) {
-    throw error;
+    return sendQueryError(res, error);
   }
   if (!profile) {
     return res.status(404).json({ message: 'Account not found' });
