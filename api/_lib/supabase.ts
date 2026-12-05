@@ -1,4 +1,6 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type PostgrestError } from '@supabase/supabase-js';
+import type { Response } from 'express';
+import { sendTooManyRequests } from './http.js';
 
 // The server has no storage and must not keep or refresh sessions between
 // requests: every request builds its own client.
@@ -16,6 +18,15 @@ const RATE_LIMIT_CODES = [
 // instead of a 500 that would also pollute Sentry.
 export function isRateLimitError(error: { code?: string } | null): boolean {
   return error?.code !== undefined && RATE_LIMIT_CODES.includes(error.code);
+}
+
+// For a failed query: answers 429 on a rate limit, otherwise rethrows the same
+// object, so errorHandler answers 500 and Sentry can still scrub the row data.
+export function sendQueryError(res: Response, error: PostgrestError) {
+  if (isRateLimitError(error)) {
+    return sendTooManyRequests(res);
+  }
+  throw error;
 }
 
 function readSupabaseEnv() {

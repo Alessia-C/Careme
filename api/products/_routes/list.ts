@@ -4,8 +4,7 @@ import {
   withAuth,
   type AuthContext,
 } from '../../_lib/auth.js';
-import { sendTooManyRequests } from '../../_lib/http.js';
-import { createUserClient, isRateLimitError } from '../../_lib/supabase.js';
+import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
 import { invalid, type Parsed } from '../../_lib/validation.js';
 import {
   PRODUCT_LIST_COLUMNS,
@@ -137,11 +136,8 @@ async function listProducts(req: Request, res: Response, auth: AuthContext) {
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
     .range(offset, offset + limit - 1);
-  if (isRateLimitError(error)) {
-    return sendTooManyRequests(res);
-  }
   if (error) {
-    throw error;
+    return sendQueryError(res, error);
   }
 
   return res.status(200).json({ products, total });

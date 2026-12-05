@@ -4,13 +4,11 @@ import {
   withAuth,
   type AuthContext,
 } from '../../_lib/auth.js';
-import { sendTooManyRequests, withMethod } from '../../_lib/http.js';
-import { createUserClient, isRateLimitError } from '../../_lib/supabase.js';
+import { withMethod } from '../../_lib/http.js';
+import { sendProductNotFound } from '../../_lib/products.js';
+import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
 import { PRODUCT_COLUMNS, isUuid } from '../../../shared/products.js';
 import { parseProductInput } from '../_validation.js';
-
-const sendNotFound = (res: Response) =>
-  res.status(404).json({ message: 'Product not found' });
 
 async function updateProduct(
   res: Response,
@@ -39,14 +37,11 @@ async function updateProduct(
     .eq('user_id', auth.id)
     .select(PRODUCT_COLUMNS)
     .maybeSingle();
-  if (isRateLimitError(error)) {
-    return sendTooManyRequests(res);
-  }
   if (error) {
-    throw error;
+    return sendQueryError(res, error);
   }
   if (!product) {
-    return sendNotFound(res);
+    return sendProductNotFound(res);
   }
 
   return res.status(200).json({ product });
@@ -61,7 +56,7 @@ async function updateProduct(
 function handleUpdate(req: Request, res: Response, auth: AuthContext) {
   const { id } = req.params;
   if (!isUuid(id)) {
-    return sendNotFound(res);
+    return sendProductNotFound(res);
   }
   return handleTokenAndBody(req, res, (token, body) =>
     updateProduct(res, auth, token, id, body),
