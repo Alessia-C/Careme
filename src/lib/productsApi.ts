@@ -95,18 +95,22 @@ export interface Product extends ProductListItem {
 export const productDetailKey = (id: string | null) =>
   [...PRODUCTS_QUERY_KEY, 'detail', id] as const;
 
-export type GetProductResult =
+// What the endpoints of a single product answer with.
+type ProductResult =
   | { ok: true; product: Product }
   | { ok: false; reason: 'not-found' }
   | ApiFailure;
+
+export type GetProductResult = ProductResult;
 
 const isProduct = (item: unknown): item is Product =>
   isObject(item) &&
   isProductListItem(item) &&
   (item.note === null || typeof item.note === 'string');
 
-export async function getProduct(id: string): Promise<GetProductResult> {
-  const response = await request(`/api/products/${encodeURIComponent(id)}`);
+async function readProductResult(
+  response: Response | null,
+): Promise<ProductResult> {
   // A 403 (blocked user) is shown like a 404: the user cannot see the product
   // either way, and the screen never tells whether an id exists.
   if (response?.status === 404 || response?.status === 403) {
@@ -120,6 +124,11 @@ export async function getProduct(id: string): Promise<GetProductResult> {
   return isObject(body) && isProduct(body.product)
     ? { ok: true, product: body.product }
     : { ok: false, reason: 'failed' };
+}
+
+export async function getProduct(id: string): Promise<GetProductResult> {
+  const response = await request(`/api/products/${encodeURIComponent(id)}`);
+  return readProductResult(response);
 }
 
 export type CreateProductResult = { ok: true } | ApiFailure;
@@ -136,10 +145,7 @@ export async function createProduct(
   return response?.ok ? { ok: true } : toFailure(response);
 }
 
-export type UpdateProductResult =
-  | { ok: true; product: Product }
-  | { ok: false; reason: 'not-found' }
-  | ApiFailure;
+export type UpdateProductResult = ProductResult;
 
 // Replaces every field of the product (the API validates the whole body).
 export async function updateProduct(
@@ -151,18 +157,7 @@ export async function updateProduct(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
-  // Same as getProduct: a 403 (blocked user) is shown like a 404.
-  if (response?.status === 404 || response?.status === 403) {
-    return { ok: false, reason: 'not-found' };
-  }
-  if (!response?.ok) {
-    return toFailure(response);
-  }
-
-  const body: unknown = await response.json().catch(() => null);
-  return isObject(body) && isProduct(body.product)
-    ? { ok: true, product: body.product }
-    : { ok: false, reason: 'failed' };
+  return readProductResult(response);
 }
 
 // The PUT answers with the whole product, so its detail is written in the
