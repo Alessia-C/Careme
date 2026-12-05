@@ -56,12 +56,15 @@ interface PasswordInputProps extends Omit<
   // Pass an empty array to hide the requirements list.
   requirements?: PasswordRequirement[];
   status?: FieldStatus;
+  // Shown in place of the requirements list when that is hidden.
+  errorText?: string;
 }
 
 const PasswordInput = ({
   label = 'Password',
   requirements = DEFAULT_REQUIREMENTS,
   status = 'default',
+  errorText,
   disabled,
   value,
   defaultValue,
@@ -76,6 +79,9 @@ const PasswordInput = ({
     String(defaultValue ?? ''),
   );
   const currentValue = value !== undefined ? String(value) : typedValue;
+  // A form with several password fields has several of these buttons: each is
+  // named after its field ("Show current password") so they can be told apart.
+  const toggleLabel = `Show ${label.replace(/\*$/, '').trim().toLowerCase()}`;
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     setTypedValue(event.target.value);
@@ -95,7 +101,9 @@ const PasswordInput = ({
           </li>
         ))}
       </ul>
-    ) : undefined;
+    ) : (
+      errorText
+    );
 
   return (
     <FormField
@@ -121,7 +129,7 @@ const PasswordInput = ({
         type="button"
         className={styles.toggle}
         disabled={disabled}
-        aria-label="Show password"
+        aria-label={toggleLabel}
         aria-pressed={isVisible}
         onClick={() => setIsVisible((current) => !current)}
       >

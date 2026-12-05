@@ -1,4 +1,25 @@
-import { isRole, type Role } from '../../shared/validation';
+import {
+  isRole,
+  PASSWORD_POLICY_MESSAGE,
+  SAME_PASSWORD_MESSAGE,
+  type Role,
+} from '../../shared/validation';
+import { readMessage } from './readMessage';
+
+// Sends a JSON POST to the auth API. Resolves to null when no answer arrives
+// (offline, DNS, CORS): the callers report that as a failure.
+async function postJson(path: string, body: unknown): Promise<Response | null> {
+  try {
+    return await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    // fetch rejects only on network errors (offline, DNS, CORS).
+    return null;
+  }
+}
 
 // The signed-in user as the page sees it: never a token, only identity and
 // the names shown in the header.
@@ -23,24 +44,14 @@ export type SignupResult =
   { ok: true } | { ok: false; reason: 'rate-limited' | 'failed' };
 
 export async function signup(input: SignupInput): Promise<SignupResult> {
-  try {
-    const response = await fetch('/api/auth/signup', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-    });
-
-    if (response.ok) {
-      return { ok: true };
-    }
-    if (response.status === 429) {
-      return { ok: false, reason: 'rate-limited' };
-    }
-    return { ok: false, reason: 'failed' };
-  } catch {
-    // fetch rejects only on network errors (offline, DNS, CORS).
-    return { ok: false, reason: 'failed' };
+  const response = await postJson('/api/auth/signup', input);
+  if (response?.ok) {
+    return { ok: true };
   }
+  if (response?.status === 429) {
+    return { ok: false, reason: 'rate-limited' };
+  }
+  return { ok: false, reason: 'failed' };
 }
 
 // Unix time (seconds) when the access token stops being valid: it tells the
@@ -211,4 +222,77 @@ export async function refreshSession(): Promise<RefreshResult> {
     // fetch rejects on network errors, json() on a malformed body.
     return { ok: false, reason: 'failed' };
   }
+}
+
+export type PasswordRecoveryResult =
+  { ok: true } | { ok: false; reason: 'rate-limited' | 'failed' };
+
+// The API answers the same whether or not the email is registered, so the UI
+// has nothing to tell apart except the rate limit and the failures.
+export async function requestPasswordReset(
+  email: string,
+): Promise<PasswordRecoveryResult> {
+  const response = await postJson('/api/auth/recover', { email });
+  if (response?.ok) {
+    return { ok: true };
+  }
+  if (response?.status === 429) {
+    return { ok: false, reason: 'rate-limited' };
+  }
+  return { ok: false, reason: 'failed' };
+}
+
+export interface ResetPasswordInput {
+  accessToken: string;
+  refreshToken: string;
+  password: string;
+}
+
+// 'invalid-link' covers every 400 about the tokens (expired, reused, tampered):
+// the API uses one message for all of them, so the UI cannot tell them apart.
+export type ResetPasswordResult =
+  | { ok: true }
+  | {
+      ok: false;
+      reason:
+        | 'invalid-link'
+        | 'weak-password'
+        | 'same-password'
+        | 'rate-limited'
+        | 'failed';
+    };
+
+// The API tells the 400s apart only by their message: the two password
+// messages are shared with the server, any other 400 is a link problem.
+async function readBadRequestReason(
+  response: Response,
+): Promise<ResetPasswordResult> {
+  const message = await readMessage(response);
+  if (message === SAME_PASSWORD_MESSAGE) {
+    return { ok: false, reason: 'same-password' };
+  }
+  if (message === PASSWORD_POLICY_MESSAGE) {
+    return { ok: false, reason: 'weak-password' };
+  }
+  return { ok: false, reason: 'invalid-link' };
+}
+
+export async function resetPassword(
+  input: ResetPasswordInput,
+): Promise<ResetPasswordResult> {
+  const response = await postJson('/api/auth/reset', input);
+  if (!response) {
+    return { ok: false, reason: 'failed' };
+  }
+  if (response.ok) {
+    return { ok: true };
+  }
+  if (response.status === 400) {
+    return readBadRequestReason(response);
+  }
+  if (response.status === 429) {
+    return { ok: false, reason: 'rate-limited' };
+  }
+  // 403 (blocked) and 5xx have no message of their own for the user.
+  return { ok: false, reason: 'failed' };
 }

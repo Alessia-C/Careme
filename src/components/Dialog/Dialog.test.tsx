@@ -119,6 +119,21 @@ describe('Dialog', () => {
     expect(getDialog()).toHaveAttribute('open');
   });
 
+  // A second Esc can make Chrome close the dialog despite preventDefault.
+  it('opens again at once, without asking to close, while preventClose is set', () => {
+    const onClose = vi.fn();
+    render(
+      <Dialog open title="Remove product" onClose={onClose} preventClose>
+        <p>Body text</p>
+      </Dialog>,
+    );
+
+    getDialog().close();
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(getDialog()).toHaveAttribute('open');
+  });
+
   it('calls onClose when the backdrop is clicked', () => {
     const onClose = vi.fn();
     render(dialogElement({ open: true, onClose }));

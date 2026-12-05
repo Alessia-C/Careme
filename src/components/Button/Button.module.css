@@ -6,7 +6,7 @@
   /* A button stretched by its container (a flex child, a grid cell) keeps
      its label in the middle, as in the design. */
   justify-content: center;
-  padding: 8px;
+  padding: 0.5rem;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;

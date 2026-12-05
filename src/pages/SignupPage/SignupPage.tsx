@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import AuthLayout from '../../components/AuthLayout/AuthLayout';
-import CheckEmailMessage from './components/CheckEmailMessage/CheckEmailMessage';
+import AuthMessage from '../../components/AuthMessage/AuthMessage';
 import SignupForm from './components/SignupForm/SignupForm';
 import styles from './SignupPage.module.css';
 
@@ -15,7 +15,14 @@ function SignupPage() {
   const [isDone, setIsDone] = useState(false);
 
   if (isDone) {
-    return <CheckEmailMessage />;
+    return (
+      <AuthMessage
+        title="Account created – Careme"
+        heading="Account created successfully!"
+        description="Welcome to Careme! Please check your email for confirmation."
+        panelClassName={styles.messagePanel}
+      />
+    );
   }
 
   return (

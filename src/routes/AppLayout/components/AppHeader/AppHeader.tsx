@@ -1,10 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import VisuallyHiddenStatus from '../../../../components/VisuallyHiddenStatus/VisuallyHiddenStatus';
 import Button from '../../../../components/Button/Button';
 import { useEndSession } from '../../../../hooks/useEndSession/useEndSession';
 import { logout } from '../../../../lib/authApi';
 import { broadcastLogout } from '../../../../lib/logoutChannel';
 import useAuthStore from '../../../../stores/authStore';
+import ProfileDrawer from '../ProfileDrawer/ProfileDrawer';
 import UserBadge from '../UserBadge/UserBadge';
 import styles from './AppHeader.module.css';
 
@@ -14,6 +16,15 @@ import styles from './AppHeader.module.css';
 function AppHeader() {
   const user = useAuthStore((state) => state.user);
   const endSession = useEndSession();
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  // A new key remounts the drawer, so it starts in view mode every time it
+  // opens. It is not remounted on close: the native dialog gives the focus
+  // back to the badge that opened it.
+  const [profileKey, setProfileKey] = useState(0);
+  const openProfile = () => {
+    setProfileKey((key) => key + 1);
+    setIsProfileOpen(true);
+  };
   // onSettled, not onSuccess: even if the request failed the user asked to
   // leave, so the local session is dropped anyway (shared devices). The login
   // page is told whether the server confirmed it, because if not the HttpOnly
@@ -41,6 +52,7 @@ function AppHeader() {
             firstName={user.firstName}
             lastName={user.lastName}
             email={user.email}
+            onClick={openProfile}
           />
         )}
         <Button
@@ -58,6 +70,13 @@ function AppHeader() {
           }}
         />
       </div>
+      {user && (
+        <ProfileDrawer
+          key={profileKey}
+          open={isProfileOpen}
+          onClose={() => setIsProfileOpen(false)}
+        />
+      )}
     </header>
   );
 }

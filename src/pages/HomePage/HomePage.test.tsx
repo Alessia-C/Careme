@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PRODUCTS_PAGE_SIZE } from '../../hooks/useProducts/useProducts';
 import HomePage from './HomePage';
+import { FEEDBACK_AUTO_CLOSE_MS } from '../../lib/feedbackMessages';
 
 const makeProducts = (count: number, start = 0) =>
   Array.from({ length: count }, (_, index) => ({
@@ -740,24 +741,37 @@ describe('HomePage: delete product', () => {
     ).toBeInTheDocument();
   });
 
-  it('hides the message after a few seconds', async () => {
-    mockDeleteApi();
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(
-      await screen.findByRole('button', { name: 'Delete Serum' }),
-    );
-    await user.click(
-      within(await findConfirmModal()).getByRole('button', { name: 'Delete' }),
-    );
-    await screen.findByText('Product deleted successfully');
+  it('hides the message after 8 seconds, not before', async () => {
+    // Real time keeps running, so the requests and the user events still
+    // finish; the 8 seconds are moved by hand.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mockDeleteApi();
+      const user = userEvent.setup({
+        advanceTimers: vi.advanceTimersByTime,
+      });
+      renderPage();
+      await user.click(
+        await screen.findByRole('button', { name: 'Delete Serum' }),
+      );
+      await user.click(
+        within(await findConfirmModal()).getByRole('button', {
+          name: 'Delete',
+        }),
+      );
+      await screen.findByText('Product deleted successfully');
 
-    await waitFor(
-      () =>
-        expect(
-          screen.queryByText('Product deleted successfully'),
-        ).not.toBeInTheDocument(),
-      { timeout: 6000 },
-    );
-  }, 10000);
+      act(() => vi.advanceTimersByTime(FEEDBACK_AUTO_CLOSE_MS - 1000));
+      expect(
+        screen.getByText('Product deleted successfully'),
+      ).toBeInTheDocument();
+
+      act(() => vi.advanceTimersByTime(1000));
+      expect(
+        screen.queryByText('Product deleted successfully'),
+      ).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

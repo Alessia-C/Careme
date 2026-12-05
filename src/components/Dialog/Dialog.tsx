@@ -89,6 +89,12 @@ const Dialog = ({
       closingFromProp.current = false;
       return;
     }
+    // The browser may close it anyway (see handleCancel): while it cannot be
+    // abandoned it opens again, and the parent is not told.
+    if (preventClose) {
+      ref.current?.showModal();
+      return;
+    }
     onClose();
   };
 

@@ -11,7 +11,7 @@ import {
   validateInput,
   validatePassword,
 } from '../../../../../shared/validation';
-import PasswordFields from '../PasswordFields/PasswordFields';
+import PasswordFields from '../../../../components/PasswordFields/PasswordFields';
 import styles from './SignupForm.module.css';
 
 interface SignupFormProps {

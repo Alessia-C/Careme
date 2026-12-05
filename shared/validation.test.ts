@@ -1,12 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import {
+  PASSWORD_POLICY_MESSAGE,
   hasNulCharacter,
   isObject,
   normalizeEmail,
+  profileNameError,
+  readText,
   validateEmail,
   validateInput,
   validatePassword,
 } from './validation';
+
+describe('password policy message', () => {
+  it('should state the limits that validatePassword enforces', () => {
+    expect(PASSWORD_POLICY_MESSAGE).toBe(
+      'Invalid password: use 8-20 characters with an uppercase letter, a lowercase letter, a number and a special character',
+    );
+  });
+});
 
 describe('validation password', () => {
   it.each([
@@ -119,4 +130,34 @@ describe('validation hasNulCharacter', () => {
       expect(hasNulCharacter(value)).toBe(false);
     },
   );
+});
+
+describe('validation readText', () => {
+  it('should return the trimmed text', () => {
+    expect(readText('  Anna ', 10)).toBe('Anna');
+  });
+
+  it('should apply the limit after trimming', () => {
+    expect(readText('  abc  ', 3)).toBe('abc');
+  });
+
+  it.each([
+    ['undefined', undefined],
+    ['null', null],
+    ['a number', 42],
+    ['empty', ''],
+    ['blank', '   '],
+    ['over the limit', 'abcd'],
+    ['with a NUL character', 'a\u0000b'],
+  ])('should return undefined when the value is %s', (_reason, value) => {
+    expect(readText(value, 3)).toBeUndefined();
+  });
+});
+
+describe('validation profileNameError', () => {
+  it('should name the field and the limit', () => {
+    expect(profileNameError('Last name')).toBe(
+      'Last name is required (max 50 characters)',
+    );
+  });
 });

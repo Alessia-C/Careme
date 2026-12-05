@@ -22,6 +22,7 @@ const LISTENER_OPTIONS = { capture: true, passive: true };
 // and they are taken to the login. Coming back before it lapses renews it.
 export function useSessionRefresh() {
   const expiresAt = useAuthStore((state) => state.expiresAt);
+  const isPaused = useAuthStore((state) => state.isRefreshPaused);
   const setExpiresAt = useAuthStore((state) => state.setExpiresAt);
   const endSession = useEndSession();
   const expireSession = useExpireSession();
@@ -29,7 +30,10 @@ export function useSessionRefresh() {
   useEffect(() => listenForRefresh(setExpiresAt), [setExpiresAt]);
 
   useEffect(() => {
-    if (expiresAt === null) {
+    // While paused nothing is scheduled: a renewal sent while the cookies are
+    // being replaced would use the old ones. The effect starts again, from the
+    // current expiry, when the pause ends.
+    if (expiresAt === null || isPaused) {
       return;
     }
 
@@ -102,5 +106,5 @@ export function useSessionRefresh() {
         window.removeEventListener(name, onActivity, LISTENER_OPTIONS),
       );
     };
-  }, [expiresAt, setExpiresAt, endSession, expireSession]);
+  }, [expiresAt, isPaused, setExpiresAt, endSession, expireSession]);
 }

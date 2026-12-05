@@ -27,6 +27,30 @@ describe('PasswordInput', () => {
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it.each([
+    ['Current Password*', 'Show current password'],
+    ['New Password*', 'Show new password'],
+    ['Confirm Password*', 'Show confirm password'],
+    ['Password', 'Show password'],
+  ])('names the toggle of "%s" after its field', (label, name) => {
+    render(<PasswordInput label={label} />);
+    expect(screen.getByRole('button', { name })).toBeInTheDocument();
+  });
+
+  it('tells the toggles of several fields apart', () => {
+    render(
+      <>
+        <PasswordInput label="Current Password*" />
+        <PasswordInput label="New Password*" />
+        <PasswordInput label="Confirm Password*" />
+      </>,
+    );
+    const names = screen
+      .getAllByRole('button', { name: /^Show/ })
+      .map((toggle) => toggle.getAttribute('aria-label'));
+    expect(new Set(names).size).toBe(3);
+  });
+
   it('starts with no requirement met when empty', () => {
     render(<PasswordInput />);
     expect(getRequirement('Minimum 8 characters')).not.toHaveAttribute(
@@ -79,6 +103,17 @@ describe('PasswordInput', () => {
   it('hides the requirements list when requirements is empty', () => {
     render(<PasswordInput requirements={[]} />);
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('shows the error text in place of a hidden requirements list', () => {
+    render(<PasswordInput requirements={[]} errorText="Not accepted" />);
+    expect(getPasswordField()).toHaveAccessibleDescription('Not accepted');
+  });
+
+  it('prefers the requirements list to the error text', () => {
+    render(<PasswordInput errorText="Not accepted" />);
+    expect(screen.queryByText('Not accepted')).not.toBeInTheDocument();
+    expect(screen.getByRole('list')).toBeInTheDocument();
   });
 
   it('renders custom requirements', () => {

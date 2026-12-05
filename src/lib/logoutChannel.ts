@@ -8,6 +8,7 @@ const MESSAGES: Record<SignOutNotice, string> = {
   // The request to the API did not reach the server.
   unconfirmed: 'logout-unconfirmed',
   expired: 'session-expired',
+  'account-deleted': 'account-deleted',
 };
 
 // Best effort: browsers without BroadcastChannel simply never tell the other

@@ -50,7 +50,7 @@ Security is a top priority: when in doubt, choose the safer option and ask.
 
 ## Conventions
 
-Endpoint and feature documentation rules, the commit and branch rules, and the issue workflow: `docs/conventions/workflow.md`. Forms with unsaved changes: `docs/conventions/forms.md`, which must be read whenever a form with user input (except login and signup) is built or changed.
+Endpoint and feature documentation rules, the commit and branch rules, and the issue workflow: `docs/conventions/workflow.md`. Forms with unsaved changes: `docs/conventions/forms.md`, which must be read whenever a form with user input (except the public auth forms: login, signup, forgot password and reset password) is built or changed.
 
 - Prettier: single quotes, semicolons, trailing commas, 80 cols, LF.
 - Code comments and commit messages in English. Do not translate existing Italian comments unless asked.

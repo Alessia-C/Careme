@@ -6,6 +6,16 @@ export const PASSWORD_LOWERCASE_REGEX = /[a-z]/;
 export const PASSWORD_NUMBER_REGEX = /[0-9]/;
 export const PASSWORD_SPECIAL_CHAR_REGEX = /[!@#$%^&*(),.?":{}|<>]/;
 
+// The message the API sends when validatePassword refuses a password.
+export const PASSWORD_POLICY_MESSAGE = `Invalid password: use ${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} characters with an uppercase letter, a lowercase letter, a number and a special character`;
+
+// The message of the 403 for a blocked account: the frontend tells it apart from
+// the other 403s by this text.
+export const ACCOUNT_BLOCKED_MESSAGE = 'Account blocked';
+
+export const SAME_PASSWORD_MESSAGE =
+  'The new password must be different from the current one';
+
 export const validatePassword = (password: string): boolean => {
   const isValidLength =
     password.length >= PASSWORD_MIN_LENGTH &&
@@ -33,6 +43,31 @@ export const validateInput = (input: string): boolean => {
 // become a 500 reported to Sentry, so it is rejected up front with a 400.
 export const hasNulCharacter = (value: string): boolean =>
   value.includes('\u0000');
+
+// Returns the trimmed value, or undefined when it is not a non-empty string
+// within the limit.
+export function readText(
+  value: unknown,
+  maxLength: number,
+): string | undefined {
+  if (
+    typeof value !== 'string' ||
+    !validateInput(value) ||
+    hasNulCharacter(value)
+  ) {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length <= maxLength ? trimmed : undefined;
+}
+
+// Mirrored by the check constraints on profiles.first_name and last_name.
+// String length counts UTF-16 units, so an emoji weighs two here and one in the
+// database: the API is the stricter of the two.
+export const PROFILE_NAME_MAX_LENGTH = 50;
+
+export const profileNameError = (label: 'First name' | 'Last name'): string =>
+  `${label} is required (max ${PROFILE_NAME_MAX_LENGTH} characters)`;
 
 export const normalizeEmail = (email: string): string =>
   email.trim().toLowerCase();

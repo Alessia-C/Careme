@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACCOUNT_DELETED_STATE,
   getSignOutNotice,
   SESSION_EXPIRED_STATE,
   SIGN_OUT_UNCONFIRMED_STATE,
@@ -17,6 +18,10 @@ describe('getSignOutNotice', () => {
 
   it('recognizes the state set when the session expired', () => {
     expect(getSignOutNotice(SESSION_EXPIRED_STATE)).toBe('expired');
+  });
+
+  it('recognizes the state set after the account was deleted', () => {
+    expect(getSignOutNotice(ACCOUNT_DELETED_STATE)).toBe('account-deleted');
   });
 
   it('treats a state without `confirmed` as a confirmed logout', () => {

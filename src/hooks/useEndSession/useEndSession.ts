@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import {
+  ACCOUNT_DELETED_STATE,
   SESSION_EXPIRED_STATE,
   SIGN_OUT_UNCONFIRMED_STATE,
   SIGNED_OUT_STATE,
@@ -13,6 +14,7 @@ const NAVIGATION_STATE: Record<SignOutNotice, object> = {
   'signed-out': SIGNED_OUT_STATE,
   unconfirmed: SIGN_OUT_UNCONFIRMED_STATE,
   expired: SESSION_EXPIRED_STATE,
+  'account-deleted': ACCOUNT_DELETED_STATE,
 };
 
 // Drops everything that belongs to the session of this tab: the store, the

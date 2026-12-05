@@ -14,4 +14,9 @@
   font: var(--text-body-small);
   white-space: nowrap;
   user-select: none;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--color-primary-200);
+  }
 }

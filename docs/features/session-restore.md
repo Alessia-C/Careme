@@ -2,23 +2,23 @@
 
 Keeps the user logged in across a page reload. The auth store lives in memory and is empty after a reload, while the session cookie may still be valid, so the app asks the API who the user is before showing anything.
 
-a| | |
+|               |                                                                                                                                                              |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Status** | In progress |
-| **Issue** | [#55](https://github.com/Alessia-C/Careme/issues/55) |
-| **Users** | Logged-in user, anonymous |
-| **Pages** | Every page: [`SessionRestore`](../../src/routes/SessionRestore/SessionRestore.tsx) is the root of the route tree in [`src/router.tsx`](../../src/router.tsx) |
-| **Endpoints** | [`GET /api/auth/me`](../api/auth-me.md) |
+| **Status**    | In progress                                                                                                                                                  |
+| **Issue**     | [#55](https://github.com/Alessia-C/Careme/issues/55)                                                                                                         |
+| **Users**     | Logged-in user, anonymous                                                                                                                                    |
+| **Pages**     | Every page: [`SessionRestore`](../../src/routes/SessionRestore/SessionRestore.tsx) is the root of the route tree in [`src/router.tsx`](../../src/router.tsx) |
+| **Endpoints** | [`GET /api/auth/me`](../api/auth-me.md)                                                                                                                      |
 
 ## Behavior
 
-1. On every page load of `/login` and of the protected pages `SessionRestore` calls `GET /api/auth/me` through `fetchSession()` in [`src/lib/authApi.ts`](../../src/lib/authApi.ts), using React Query (`useQuery`, no retries). The browser sends the HttpOnly cookie by itself.
+1. On every page load of `/login`, `/forgot-password`, `/reset-password` and of the protected pages `SessionRestore` calls `GET /api/auth/me` through `fetchSession()` in [`src/lib/authApi.ts`](../../src/lib/authApi.ts), using React Query (`useQuery`, no retries). The browser sends the HttpOnly cookie by itself.
 2. While it waits, the page shows only the spinner ([`Loader`](../../src/components/Loader/Loader.tsx), from the Figma "Loader" component, size Giant, drawn with HTML and CSS only, no image) inside a `<main>`. The spinner is decorative (`aria-hidden`) and stops rotating with `prefers-reduced-motion`; a visually hidden `role="status"` text "Loading" ([`VisuallyHiddenStatus`](../../src/components/VisuallyHiddenStatus/VisuallyHiddenStatus.tsx)) announces the state. Nothing else is rendered, so `ProtectedRoute` does not redirect a logged-in user to `/login`.
 3. Outcome:
-   - **`200`**: user, role and `expires_at` go into the store and the requested page is rendered. A logged-in user opening `/login` is sent to `/`.
+   - **`200`**: user, role and `expires_at` go into the store and the requested page is rendered. A logged-in user opening `/login`, `/forgot-password` or `/reset-password` is sent to `/`.
    - **`401` / `403`** (no cookie, expired or revoked session, blocked user): no session. Protected pages redirect to `/login?next=...` as usual, with no message and no `signedOut` state.
-   - **Network error, `429`, `5xx` or malformed body**: the outcome is unknown. The app goes to `/login` (protected pages redirect there; on `/login` the form stays) and the login page shows an error `Feedback` (`role="alert"`): "We couldn't restore your session", "Check your connection and sign in again.". It stays until closed, can be closed with the close button and is shown once.
-4. `/signup` does not run the check: it is outside `SessionRestore` in [`src/router.tsx`](../../src/router.tsx), so the form shows at once and a logged-in user opening it is not redirected. The check runs the first time the user reaches `/login` or a protected page (for example from the signup page).
+   - **Network error, `429`, `5xx` or malformed body**: the outcome is unknown. Protected pages redirect to `/login`, while the public pages stay where they are. The login page, when opened, shows an error `Feedback` (`role="alert"`): "We couldn't restore your session", "Check your connection and sign in again.". It stays until closed, can be closed with the close button and is shown once.
+4. `/signup` does not run the check: it is outside `SessionRestore` in [`src/router.tsx`](../../src/router.tsx), so the form shows at once and a logged-in user opening it is not redirected. The check runs the first time the user reaches any other page (for example from the signup page).
 5. The check runs once per page load. Logging in or out later does not repeat it: `restoreStatus` in the store ([`authStore`](../../src/stores/authStore.ts)) goes `pending` → `restored` (or `failed`, until the login page shows the warning) and never back to `pending`.
 
 ## Business rules
@@ -52,6 +52,7 @@ None. It reads `profiles.role` through `withAuth`. Nothing is written.
 
 ## Changelog
 
-| Date       | Change                 | PR  |
-| ---------- | ---------------------- | --- |
-| 2026-10-26 | Initial implementation | TBD |
+| Date       | Change                                        | PR      |
+| ---------- | --------------------------------------------- | ------- |
+| 2026-10-26 | Initial implementation                        | TBD     |
+| 2026-11-30 | The password recovery pages run the check too | Pending |

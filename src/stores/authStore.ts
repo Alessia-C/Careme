@@ -19,12 +19,19 @@ interface AuthState {
   // Unix time (seconds) when the access token expires, null without session.
   expiresAt: number | null;
   restoreStatus: RestoreStatus;
+  // True while the cookies of the session are being replaced (password
+  // change): a renewal sent then would use the old ones and could end the new
+  // session. useSessionRefresh waits while it is set.
+  isRefreshPaused: boolean;
   setSession: (
     user: AuthUser,
     role: Role | null,
     expiresAt?: number | null,
   ) => void;
   setExpiresAt: (expiresAt: number) => void;
+  setRefreshPaused: (isPaused: boolean) => void;
+  // After the profile is saved: the header and the badge read the names here.
+  updateUserNames: (firstName: string, lastName: string) => void;
   clearSession: () => void;
   setRestoreStatus: (status: RestoreStatus) => void;
 }
@@ -34,8 +41,14 @@ const useAuthStore = create<AuthState>((set) => ({
   role: null,
   expiresAt: null,
   restoreStatus: 'pending',
+  isRefreshPaused: false,
   setSession: (user, role, expiresAt = null) => set({ user, role, expiresAt }),
   setExpiresAt: (expiresAt) => set({ expiresAt }),
+  setRefreshPaused: (isRefreshPaused) => set({ isRefreshPaused }),
+  updateUserNames: (firstName, lastName) =>
+    set((state) =>
+      state.user ? { user: { ...state.user, firstName, lastName } } : state,
+    ),
   clearSession: () => set({ user: null, role: null, expiresAt: null }),
   setRestoreStatus: (restoreStatus: RestoreStatus) => set({ restoreStatus }),
 }));
