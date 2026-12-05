@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import useAuthStore from '../../stores/authStore';
 import LoginPage from './LoginPage';
+import { FEEDBACK_AUTO_CLOSE_MS } from '../../lib/feedbackMessages';
 import { PASSWORD_RESET_STATE } from '../../lib/passwordResetState';
 
 const loginResponse = () =>
@@ -83,12 +84,12 @@ describe('LoginPage - after the session expired', () => {
     expect(screen.getByRole('status')).toBeInTheDocument();
   });
 
-  it('removes the message after 5 seconds, like the signed out one', () => {
+  it('removes the message after 8 seconds, like the signed out one', () => {
     vi.useFakeTimers();
     try {
       renderPage({ pathname: '/login', state: expiredState });
 
-      act(() => vi.advanceTimersByTime(4999));
+      act(() => vi.advanceTimersByTime(FEEDBACK_AUTO_CLOSE_MS - 1));
       expect(screen.getByRole('status')).toBeInTheDocument();
 
       act(() => vi.advanceTimersByTime(1));
@@ -104,6 +105,50 @@ describe('LoginPage - after the session expired', () => {
     expect(
       screen.getByRole('heading', { name: 'Sign in to your account' }),
     ).toHaveAccessibleDescription('Your session expired due to inactivity');
+  });
+});
+
+describe('LoginPage - after the account was deleted', () => {
+  beforeEach(() => {
+    useAuthStore.getState().clearSession();
+  });
+
+  const deletedState = { signedOut: true, deleted: true };
+
+  it('confirms the deletion and focuses the heading', () => {
+    renderPage({ pathname: '/login', state: deletedState });
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your account has been deleted',
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Sign in to your account' }),
+    ).toHaveFocus();
+  });
+
+  it('removes the message after 8 seconds, not before', () => {
+    vi.useFakeTimers();
+    try {
+      renderPage({ pathname: '/login', state: deletedState });
+
+      act(() => vi.advanceTimersByTime(FEEDBACK_AUTO_CLOSE_MS - 1));
+      expect(screen.getByRole('status')).toBeInTheDocument();
+
+      act(() => vi.advanceTimersByTime(1));
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('can be closed before it disappears', async () => {
+    renderPage({ pathname: '/login', state: deletedState });
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Close message' }),
+    );
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });
 
@@ -132,12 +177,12 @@ describe('LoginPage - after a logout', () => {
     );
   });
 
-  it('removes the message after 5 seconds', () => {
+  it('removes the message after 8 seconds', () => {
     vi.useFakeTimers();
     try {
       renderPage({ pathname: '/login', state: { signedOut: true } });
 
-      act(() => vi.advanceTimersByTime(4999));
+      act(() => vi.advanceTimersByTime(FEEDBACK_AUTO_CLOSE_MS - 1));
       expect(screen.getByRole('status')).toBeInTheDocument();
 
       act(() => vi.advanceTimersByTime(1));
@@ -174,7 +219,7 @@ describe('LoginPage - after a logout', () => {
       renderPage({ pathname: '/login', state: { signedOut: true } });
       screen.getByRole('button', { name: 'Close message' }).focus();
 
-      act(() => vi.advanceTimersByTime(5000));
+      act(() => vi.advanceTimersByTime(FEEDBACK_AUTO_CLOSE_MS));
 
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
       expect(
@@ -191,7 +236,7 @@ describe('LoginPage - after a logout', () => {
       renderPage({ pathname: '/login', state: { signedOut: true } });
       screen.getByLabelText('Email*').focus();
 
-      act(() => vi.advanceTimersByTime(5000));
+      act(() => vi.advanceTimersByTime(FEEDBACK_AUTO_CLOSE_MS));
 
       expect(screen.getByLabelText('Email*')).toHaveFocus();
     } finally {

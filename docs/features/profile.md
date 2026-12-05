@@ -1,6 +1,6 @@
 # Profile
 
-Lets a logged-in user see and change their first and last name and their password from a drawer opened from the header. The danger zone shows the warning for deleting the account; the deletion itself is a separate story.
+Lets a logged-in user see and change their first and last name and their password from a drawer opened from the header. From the danger zone the user can [delete the account](delete-account.md).
 
 |               |                                                                                                                                                                            |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -22,7 +22,7 @@ Lets a logged-in user see and change their first and last name and their passwor
 5. Only one form can be open. While Personal Information is being edited, "Change Password" does nothing; while the password form is open, "Update" does nothing. These two buttons are `aria-disabled` and look disabled: they stay reachable with the keyboard and a text only for screen readers says why ("Save or cancel your profile changes to change your password.", "Finish or cancel the password change to edit your profile."). "Delete Account" is disabled (the `disabled` attribute) in both cases.
 6. A server error (or a `429`) shows a message in the section, and what the user typed stays. An error in one section never clears the other.
 7. The confirmations ("Profile updated successfully", "Password updated successfully") disappear by themselves after 8 seconds, or when the form is opened again. Errors do not: they stay until the user sends again or leaves. Each confirmation is said to screen readers by a live region that is always in the drawer, and its box is hidden from assistive technology, so it is announced once.
-8. "Delete Account" does nothing yet: its flow is [#78](https://github.com/Alessia-C/Careme/issues/78). It is disabled for admins, because the endpoint refuses them.
+8. "Delete Account" opens the confirmation of [Delete account](delete-account.md). It is disabled for admins, with a note that says why, because the endpoint refuses them.
 9. With unsaved changes, every way of leaving asks first: Cancel, the X, Esc, and navigation inside the app ([forms convention](../conventions/forms.md)). A click outside the drawer does not close it. Saved forms and untouched ones leave without asking.
 
 ## Business rules

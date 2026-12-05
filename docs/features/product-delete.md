@@ -20,7 +20,7 @@ Lets a logged-in user permanently delete one of their own products, from the [pr
 - Confirm calls `DELETE /api/products/:id` (`deleteProduct` in [`src/lib/productsApi.ts`](../../src/lib/productsApi.ts)) through the [`useDeleteProduct`](../../src/hooks/useDeleteProduct/useDeleteProduct.ts) hook.
 - While the request runs the confirm button reads "Deleting…" and is `aria-disabled` (not `disabled`, so it keeps the focus); a second click is ignored.
 - On success the modal closes, the detail drawer closes if it was open, the list is asked again and the message "Product deleted successfully" appears. The focus moves to the page (`tabIndex={-1}`), because the card or the drawer that had it is gone.
-- The message is a `Feedback` (success) fixed at the bottom left of the screen, inside an always-present `aria-live="polite"` region (only its content changes, so screen readers announce it). It disappears after 5 seconds; a second deletion restarts the timer.
+- The message is a `Feedback` (success) fixed at the bottom left of the screen, inside an always-present `aria-live="polite"` region (only its content changes, so screen readers announce it). It disappears after 8 seconds; a second deletion restarts the timer.
 - Deleting the last product leaves the list empty and the page shows the first access state (see [Product list](product-list.md)).
 
 ### States

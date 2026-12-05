@@ -5,12 +5,16 @@ import {
   ACCOUNT_QUERY_KEY,
   cacheUpdatedAccount,
   changePassword,
+  deleteAccount,
   getAccount,
   updateAccount,
   type Account,
   type PasswordInput,
 } from './accountApi';
-import { SAME_PASSWORD_MESSAGE } from '../../shared/validation';
+import {
+  ACCOUNT_BLOCKED_MESSAGE,
+  SAME_PASSWORD_MESSAGE,
+} from '../../shared/validation';
 
 const account: Account = {
   firstName: 'John',
@@ -279,5 +283,57 @@ describe('changePassword', () => {
     await expect(changePassword(passwordInput)).rejects.toBeInstanceOf(
       UnauthorizedError,
     );
+  });
+});
+
+describe('deleteAccount', () => {
+  const noContent = () => new Response(null, { status: 204 });
+
+  it('sends a DELETE with no body and succeeds on a 204', async () => {
+    const fetchMock = mockFetch(noContent());
+
+    expect(await deleteAccount()).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/account', {
+      method: 'DELETE',
+    });
+  });
+
+  // An HTML fallback answers 200: it must not pass for a deleted account.
+  it('fails on any other success status', async () => {
+    mockFetch(new Response('<!doctype html>', { status: 200 }));
+    expect(await deleteAccount()).toEqual({ ok: false, reason: 'failed' });
+  });
+
+  it.each([
+    [429, 'rate-limited'],
+    [500, 'failed'],
+  ])('fails on a %i', async (status, reason) => {
+    mockFetch(new Response(null, { status }));
+    expect(await deleteAccount()).toEqual({ ok: false, reason });
+  });
+
+  it('fails on a network error', async () => {
+    mockFetch(new TypeError('Failed to fetch'));
+    expect(await deleteAccount()).toEqual({ ok: false, reason: 'failed' });
+  });
+
+  it('lets a 401 propagate', async () => {
+    mockFetch(new Response(null, { status: 401 }));
+    await expect(deleteAccount()).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it('treats a 403 for a blocked account as an ended session', async () => {
+    mockFetch(jsonResponse({ message: ACCOUNT_BLOCKED_MESSAGE }, 403));
+    await expect(deleteAccount()).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  // The other 403s refuse the deletion, not the session.
+  it.each([
+    jsonResponse({ message: 'Admins cannot delete their own account' }, 403),
+    jsonResponse({ message: 'Account cannot be deleted' }, 403),
+    new Response(null, { status: 403 }),
+  ])('fails on any other 403', async (response) => {
+    mockFetch(response);
+    expect(await deleteAccount()).toEqual({ ok: false, reason: 'failed' });
   });
 });

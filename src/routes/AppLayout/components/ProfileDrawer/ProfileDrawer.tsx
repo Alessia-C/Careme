@@ -14,6 +14,7 @@ import {
 import { WRONG_PASSWORD_MESSAGE } from '../../../../lib/accountApi';
 import useAuthStore from '../../../../stores/authStore';
 import DangerZoneSection from './components/DangerZoneSection/DangerZoneSection';
+import DeleteAccountModal from './components/DeleteAccountModal/DeleteAccountModal';
 import PersonalInfoSection from './components/PersonalInfoSection/PersonalInfoSection';
 import SecuritySection from './components/SecuritySection/SecuritySection';
 import styles from './ProfileDrawer.module.css';
@@ -36,6 +37,7 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
   const profile = useProfileEditor(account);
   const password = usePasswordEditor();
   const [leaveRequest, setLeaveRequest] = useState<LeaveRequest | null>(null);
+  const [isConfirmingDeletion, setIsConfirmingDeletion] = useState(false);
 
   const hasChanges =
     (profile.isEditing && profile.isDirty) ||
@@ -116,7 +118,11 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
           isLocked={profile.isEditing}
           onCancel={() => requestLeave('cancel-password', password.isDirty)}
         />
-        <DangerZoneSection isDisabled={isAdmin || isEditingAForm} />
+        <DangerZoneSection
+          isAdmin={isAdmin}
+          isDisabled={isEditingAForm}
+          onDelete={() => setIsConfirmingDeletion(true)}
+        />
       </>
     );
   } else if (isError) {
@@ -142,6 +148,12 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
         open={leaveRequest !== null || guard.isBlocked}
         onDiscard={discardChanges}
         onContinue={keepEditing}
+      />
+      {/* Outside the drawer, like the modal above: the events of a dialog
+          inside another would reach the outer one. */}
+      <DeleteAccountModal
+        open={isConfirmingDeletion}
+        onCancel={() => setIsConfirmingDeletion(false)}
       />
       <Drawer
         open={open}

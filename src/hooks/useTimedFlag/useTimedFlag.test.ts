@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NOTICE_MS, useTimedFlag } from './useTimedFlag';
+import { FEEDBACK_AUTO_CLOSE_MS } from '../../lib/feedbackMessages';
+import { useTimedFlag } from './useTimedFlag';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -20,7 +21,7 @@ describe('useTimedFlag', () => {
     const { result } = renderHook(() => useTimedFlag());
     act(() => result.current[1](true));
 
-    act(() => vi.advanceTimersByTime(NOTICE_MS - 1));
+    act(() => vi.advanceTimersByTime(FEEDBACK_AUTO_CLOSE_MS - 1));
     expect(result.current[0]).toBe(true);
 
     act(() => vi.advanceTimersByTime(1));
@@ -28,7 +29,7 @@ describe('useTimedFlag', () => {
   });
 
   it('uses 8 seconds by default', () => {
-    expect(NOTICE_MS).toBe(8000);
+    expect(FEEDBACK_AUTO_CLOSE_MS).toBe(8000);
   });
 
   it('can be turned off by hand, and then waits for nothing', () => {
