@@ -53,6 +53,7 @@ Security is a top priority: when in doubt, choose the safer option and ask.
 Endpoint and feature documentation rules, the commit and branch rules, and the issue workflow: `docs/conventions/workflow.md`. Forms with unsaved changes: `docs/conventions/forms.md`, which must be read whenever a form with user input (except the public auth forms: login, signup, forgot password and reset password) is built or changed.
 
 - Prettier: single quotes, semicolons, trailing commas, 80 cols, LF.
+- Imports in `src/`: every new import that would need `../` uses an alias (`@/` for `src/`, `@shared/` for `shared/`); `./` stays for the same folder. Do not change existing imports only for this reason: a file moves to the aliases when it is changed for another reason. `api/` and `shared/` keep relative imports (why: `docs/architecture/frontend.md`).
 - Code comments and commit messages in English. Do not translate existing Italian comments unless asked.
 - No i18n: UI strings are hardcoded in English. Do not introduce translation libraries.
 - Do not add new dependencies (npm packages, libraries, frameworks) unless explicitly requested by the user. If a task seems to need one, propose it and wait for approval instead of installing it.
@@ -69,7 +70,7 @@ Endpoint and feature documentation rules, the commit and branch rules, and the i
 
 ## Code quality
 
-- DRY: before writing new logic, check whether a helper already exists (`api/_lib/`, `src/`, later `shared/`) and reuse it. Extract shared logic when it repeats a third time, not before.
+- DRY: before writing new logic, check whether a helper already exists (`api/_lib/`, `src/`, `shared/`) and reuse it. Extract shared logic when it repeats a third time, not before.
 - Readability first: small single-purpose functions, descriptive names, no clever one-liners. Comments explain why, not what.
 - Strict TypeScript: no `any`, no non-null assertions (`!`) or `as` casts unless justified with a comment.
 - Performance: select only needed columns, paginate lists, avoid N+1 queries and unnecessary re-renders. Do not micro-optimize at the expense of readability without a measured reason.
