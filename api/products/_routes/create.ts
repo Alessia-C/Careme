@@ -4,8 +4,8 @@ import {
   withAuth,
   type AuthContext,
 } from '../../_lib/auth.js';
-import { sendTooManyRequests, withMethod } from '../../_lib/http.js';
-import { createUserClient, isRateLimitError } from '../../_lib/supabase.js';
+import { withMethod } from '../../_lib/http.js';
+import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
 import { PRODUCT_COLUMNS } from '../../../shared/products.js';
 import { parseProductInput } from '../_validation.js';
 
@@ -36,11 +36,8 @@ async function createProduct(
     .eq('brand', brand)
     .limit(1)
     .maybeSingle();
-  if (isRateLimitError(duplicateError)) {
-    return sendTooManyRequests(res);
-  }
   if (duplicateError) {
-    throw duplicateError;
+    return sendQueryError(res, duplicateError);
   }
   // Same reason as the casts above: without generated DB types `existing` has
   // no type. Only the id is read, and it is only echoed back to the caller.
@@ -61,11 +58,8 @@ async function createProduct(
     } as never)
     .select(PRODUCT_COLUMNS)
     .single();
-  if (isRateLimitError(error)) {
-    return sendTooManyRequests(res);
-  }
   if (error) {
-    throw error;
+    return sendQueryError(res, error);
   }
 
   return res
