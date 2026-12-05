@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { apiFetch, UnauthorizedError } from './apiFetch';
+import { readMessage } from './readMessage';
 import {
   ACCOUNT_BLOCKED_MESSAGE,
   isObject,
@@ -158,8 +159,7 @@ export async function changePassword({
   throwIfBlocked(response);
 
   if (response?.status === 400) {
-    const body: unknown = await response.json().catch(() => null);
-    const message = isObject(body) ? body.message : null;
+    const message = await readMessage(response);
     if (message === WRONG_PASSWORD_MESSAGE) {
       return { ok: false, reason: 'wrong-password' };
     }
@@ -184,16 +184,14 @@ export type DeleteAccountResult = { ok: true } | ApiFailure;
 
 // Unlike the other calls, not every 403 ends the session: the API also uses it
 // to refuse the deletion itself (an admin, a role changed in the meantime).
-async function isBlockedResponse(response: Response) {
-  const body: unknown = await response.json().catch(() => null);
-  return isObject(body) && body.message === ACCOUNT_BLOCKED_MESSAGE;
-}
-
 // Only a 204 means deleted: any other answer, an HTML fallback included, leaves
 // the user where they are.
 export async function deleteAccount(): Promise<DeleteAccountResult> {
   const response = await request('/api/account', { method: 'DELETE' });
-  if (response?.status === 403 && (await isBlockedResponse(response))) {
+  if (
+    response?.status === 403 &&
+    (await readMessage(response)) === ACCOUNT_BLOCKED_MESSAGE
+  ) {
     throw new UnauthorizedError();
   }
   return response?.status === 204 ? { ok: true } : toFailure(response);

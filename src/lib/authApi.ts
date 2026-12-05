@@ -1,10 +1,10 @@
 import {
-  isObject,
   isRole,
   PASSWORD_POLICY_MESSAGE,
   SAME_PASSWORD_MESSAGE,
   type Role,
 } from '../../shared/validation';
+import { readMessage } from './readMessage';
 
 // Sends a JSON POST to the auth API. Resolves to null when no answer arrives
 // (offline, DNS, CORS): the callers report that as a failure.
@@ -17,19 +17,6 @@ async function postJson(path: string, body: unknown): Promise<Response | null> {
     });
   } catch {
     // fetch rejects only on network errors (offline, DNS, CORS).
-    return null;
-  }
-}
-
-// The `message` field of an error body, or null when there is none.
-async function readMessage(response: Response): Promise<string | null> {
-  try {
-    const body: unknown = await response.json();
-    return isObject(body) && typeof body.message === 'string'
-      ? body.message
-      : null;
-  } catch {
-    // json() rejects on a malformed body.
     return null;
   }
 }

@@ -24,10 +24,12 @@ The migration is applied to the production Supabase project (2026-11-29). The st
 
 1. In the profile drawer, "Delete Account" is enabled for a `user`. For an admin it is disabled, with "Admin accounts cannot be self-deleted." under it. It is also disabled while a form of the profile is open.
 2. It opens the "Delete account" modal, which says the action cannot be undone. No password is asked. "Cancel" and Esc close it and nothing is sent.
-3. "Delete my account" sends the request. Meanwhile the button reads "Deleting…", the modal cannot be closed, the pending queries are cancelled and the session renewal is paused.
+3. "Delete my account" sends the request. Meanwhile the button reads "Deleting…", screen readers are told "Deleting your account…", the modal cannot be closed (not even with repeated Esc), the pending queries are cancelled and the session renewal is paused.
 4. On `204` the session and the cached data are dropped and `/login` shows "Your account has been deleted", which closes by itself after 8 seconds or with its button. The other tabs of the browser do the same.
-5. On a network error, a `500`, a `429` or a `403` that refuses the deletion, the modal stays open with "Something went wrong" and "Try again". The user stays signed in, the renewal resumes and the cancelled queries are asked again.
+5. On a network error (offline too: the request is never held back to be sent later), a `500`, a `429` or a `403` that refuses the deletion, the modal stays open with "Something went wrong" and "Try again". The user stays signed in, the renewal resumes and the cancelled queries are asked again.
 6. A `401`, or a `403 "Account blocked"`, ends the session as an expired one.
+
+The pause and the cancellation cover this tab only. If another tab of the browser renews its session or asks for data between the deletion and the `204`, its `401` can take every tab to `/login` with "Your session expired due to inactivity" instead of the confirmation. The account is deleted all the same. This limit is accepted.
 
 A retry after a successful deletion whose response was lost gets `401`, so `/login` says the session expired instead of confirming the deletion. All error messages of the API are listed in the [endpoint doc](../api/account-delete.md#error-cases).
 
@@ -85,7 +87,7 @@ It is **not verified** whether other tables of the Supabase `auth` schema keep d
 - Wiring over HTTP: [`api/account/_app.test.ts`](../../api/account/_app.test.ts)
 - Database function: no automated test
 - Frontend: [`accountApi`](../../src/lib/accountApi.test.ts), [`useDeleteAccount`](../../src/hooks/useDeleteAccount/useDeleteAccount.test.tsx), [`DeleteAccountModal`](../../src/routes/AppLayout/components/ProfileDrawer/components/DeleteAccountModal/DeleteAccountModal.test.tsx), [`DangerZoneSection`](../../src/routes/AppLayout/components/ProfileDrawer/components/DangerZoneSection/DangerZoneSection.test.tsx), [`LoginPage`](../../src/pages/LoginPage/LoginPage.test.tsx)
-- E2E tests: [`e2e/profile.spec.ts`](../../e2e/profile.spec.ts), with a faked API: confirm, cancel, failure and retry
+- E2E tests: [`e2e/profile.spec.ts`](../../e2e/profile.spec.ts), with a faked API: confirm, cancel, Escape while deleting, failure and retry
 - Manual checks against the production project: run on 2026-11-29 with two test accounts (see Open decisions)
 
 ## Open decisions

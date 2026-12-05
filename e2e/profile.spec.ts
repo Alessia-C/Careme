@@ -361,6 +361,35 @@ test('cancelling the deletion changes nothing', async ({ page }) => {
   expect(requests.accountDeletions).toBe(0);
 });
 
+test('Escape does not close the confirmation while deleting', async ({
+  page,
+}) => {
+  await mockApi(page);
+  // Never answered: the deletion stays in progress.
+  let deletions = 0;
+  await page.route(
+    (url) => url.pathname === '/api/account',
+    (route) => {
+      if (route.request().method() !== 'DELETE') return route.fallback();
+      deletions += 1;
+    },
+  );
+  await askToDelete(page);
+  await deletion(page)
+    .getByRole('button', { name: 'Delete my account' })
+    .click();
+  await expect.poll(() => deletions).toBe(1);
+
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  await expect(deletion(page)).toBeVisible();
+  await expect(
+    deletion(page).getByRole('button', { name: 'Deleting…' }),
+  ).toBeVisible();
+});
+
 test('a failed deletion can be tried again', async ({ page }) => {
   const requests = await mockApi(page, { deletionStatuses: [500, 204] });
   await askToDelete(page);

@@ -1,10 +1,15 @@
 import Feedback from '../../../../../../components/Feedback/Feedback';
 import Modal from '../../../../../../components/Modal/Modal';
+import VisuallyHiddenStatus from '../../../../../../components/VisuallyHiddenStatus/VisuallyHiddenStatus';
 import { useDeleteAccount } from '../../../../../../hooks/useDeleteAccount/useDeleteAccount';
+import { RATE_LIMITED_FEEDBACK } from '../../../../../../lib/feedbackMessages';
 
-const ERROR_DESCRIPTIONS = {
-  failed: 'We couldn’t delete your account. Please try again.',
-  'rate-limited': 'Too many attempts. Please wait a moment and try again.',
+const ERROR_FEEDBACK = {
+  failed: {
+    title: 'Something went wrong',
+    description: 'We couldn’t delete your account. Please try again.',
+  },
+  'rate-limited': RATE_LIMITED_FEEDBACK,
 };
 
 interface DeleteAccountModalProps {
@@ -39,13 +44,15 @@ const DeleteAccountModal = ({ open, onCancel }: DeleteAccountModalProps) => {
       variant="error"
       isConfirming={isDeleting}
       feedback={
-        errorReason && (
-          <Feedback
-            status="error"
-            title="Something went wrong"
-            description={ERROR_DESCRIPTIONS[errorReason]}
-          />
-        )
+        <>
+          {/* The new label of the button is not reliably announced. */}
+          <VisuallyHiddenStatus>
+            {isDeleting ? 'Deleting your account…' : ''}
+          </VisuallyHiddenStatus>
+          {errorReason && (
+            <Feedback status="error" {...ERROR_FEEDBACK[errorReason]} />
+          )}
+        </>
       }
       onConfirm={remove}
       onCancel={cancel}

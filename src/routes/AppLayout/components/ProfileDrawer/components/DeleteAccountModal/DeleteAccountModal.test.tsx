@@ -42,6 +42,24 @@ describe('DeleteAccountModal', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  // The region is there before the click and only its text changes, or screen
+  // readers would not announce it.
+  it('says to screen readers that the account is being deleted', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
+    renderModal();
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+
+    await userEvent.click(button('Delete my account'));
+
+    await waitFor(() =>
+      expect(status).toHaveTextContent('Deleting your account…'),
+    );
+  });
+
   it('shows the progress and cannot be cancelled while deleting', async () => {
     vi.stubGlobal(
       'fetch',
@@ -71,7 +89,7 @@ describe('DeleteAccountModal', () => {
     [
       'too many attempts',
       () => Promise.resolve(new Response(null, { status: 429 })),
-      'Please wait a moment and try again.',
+      'Too many attemptsPlease wait a moment and try again.',
     ],
   ])('stays open and offers a retry after %s', async (_l, answer, message) => {
     const fetchMock = vi.fn(answer);

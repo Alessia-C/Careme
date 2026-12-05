@@ -16,6 +16,7 @@ import {
 } from '../../_lib/supabase.js';
 import {
   PASSWORD_POLICY_MESSAGE,
+  ACCOUNT_BLOCKED_MESSAGE,
   SAME_PASSWORD_MESSAGE,
   isObject,
   validatePassword,
@@ -102,7 +103,7 @@ async function changePassword(
   // of a blocked user is not changed and the session is not left open.
   if (!(await isAccountActive(createUserClient(sessionToken)))) {
     await revokeSessionBestEffort(supabase, sessionToken);
-    return res.status(403).json({ message: 'Account blocked' });
+    return res.status(403).json({ message: ACCOUNT_BLOCKED_MESSAGE });
   }
 
   // The errors below that the user can fix (a rate limit, a password that is

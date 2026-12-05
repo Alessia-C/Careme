@@ -1,4 +1,5 @@
 import {
+  onlineManager,
   QueryClient,
   QueryClientProvider,
   QueryObserver,
@@ -51,6 +52,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -153,6 +155,20 @@ describe('useDeleteAccount', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await act(async () => answer(noContent()));
+  });
+
+  // A deletion held back until the network returns would run long after the
+  // click, with nothing the user can do to stop it.
+  it('fails at once when offline instead of waiting for the network', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('offline'));
+    vi.stubGlobal('fetch', fetchMock);
+    onlineManager.setOnline(false);
+    const { result } = renderDelete();
+
+    act(() => result.current.remove());
+
+    await waitFor(() => expect(result.current.errorReason).toBe('failed'));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('clears the failure on reset', async () => {

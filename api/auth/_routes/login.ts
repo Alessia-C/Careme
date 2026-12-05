@@ -15,7 +15,11 @@ import {
   createUserClient,
   isRateLimitError,
 } from '../../_lib/supabase.js';
-import { normalizeEmail, validateEmail } from '../../../shared/validation.js';
+import {
+  ACCOUNT_BLOCKED_MESSAGE,
+  normalizeEmail,
+  validateEmail,
+} from '../../../shared/validation.js';
 
 // Supabase reports these only after the credentials were verified, so a
 // distinct message does not reveal which emails are registered.
@@ -62,7 +66,7 @@ async function handleLogin(
   const account = await readAccountState(userClient, data.user.id);
   if (!account.isActive) {
     await revokeSessionBestEffort(supabase, data.session.access_token);
-    return res.status(403).json({ message: 'Account blocked' });
+    return res.status(403).json({ message: ACCOUNT_BLOCKED_MESSAGE });
   }
 
   // The tokens never reach the page's JavaScript: both travel in HttpOnly
