@@ -1,12 +1,13 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { apiFetch, UnauthorizedError } from './apiFetch';
+import { UnauthorizedError } from './apiFetch';
+import { request, toFailure, type ApiFailure } from './apiRequest';
 import {
   isCategory,
   isProductStatus,
   type Category,
   type ProductStatus,
-} from '../../shared/products';
-import { isObject } from '../../shared/validation';
+} from '@shared/products';
+import { isObject } from '@shared/validation';
 
 // Prefix of every products query.
 export const PRODUCTS_QUERY_KEY = ['products'] as const;
@@ -22,29 +23,6 @@ export interface ProductInput {
   category: Category;
   status: ProductStatus;
   note: string;
-}
-
-type ApiFailure = { ok: false; reason: 'rate-limited' | 'failed' };
-
-// Network errors become a failure the form can show. A 401 is not one of
-// them: apiFetch throws UnauthorizedError and it is left to propagate, so the
-// MutationCache sends the user back to /login (see queryClient.ts).
-async function request(path: string, init?: RequestInit) {
-  try {
-    return await apiFetch(path, init);
-  } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      throw error;
-    }
-    return null;
-  }
-}
-
-function toFailure(response: Response | null): ApiFailure {
-  return {
-    ok: false,
-    reason: response?.status === 429 ? 'rate-limited' : 'failed',
-  };
 }
 
 // The columns of PRODUCT_LIST_COLUMNS the page uses: the list leaves out the
