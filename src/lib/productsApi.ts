@@ -95,7 +95,7 @@ export interface Product extends ProductListItem {
 export const productDetailKey = (id: string | null) =>
   [...PRODUCTS_QUERY_KEY, 'detail', id] as const;
 
-// What the endpoints of a single product answer with.
+// What reading or updating a single product answers with.
 type ProductResult =
   | { ok: true; product: Product }
   | { ok: false; reason: 'not-found' }
