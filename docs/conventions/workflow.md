@@ -17,3 +17,16 @@ Every issue follows these steps, in order. Do not skip the approval step.
 4. **Document**: run `/docs <number>` (`docs-writer`, writes only under `docs/features/` and `docs/api/`). Review the docs in the PR like any other change.
 5. **Verify**: run `/quality-check` (`code-quality-reviewer`, read-only; it reviews the diff with a clean context against the issue's acceptance criteria and answers with an OK / KO table), then `npm run lint`, `npm run format:check`, `npm run build` and `npm test`. If the change touches `api/`, `supabase/`, auth, RLS, env vars or dependencies, also run `/security-audit` (`security-auditor`, read-only). If the change touches the UI (`src/pages/`, `src/components/`, `src/routes/`), also run `/a11y-audit` (`accessibility-auditor`, read-only) and `/perf-check` (`frontend-performance-auditor`, read-only). If the change touches `api/`, also run `/backend` to review the implemented endpoint. If it touches `src/`, also run `/frontend` to review the code.
 6. **Ship**: commit with Conventional Commits and open the PR to `staging`. A PR to `staging` must get a Vercel preview deployment, as a PR to `main` does: check that the preview is built before asking for a review. Releases go through a PR from `staging` to `main` (merge commit). After a release, open a PR from `main` to `staging` and merge it with a merge commit before merging anything else into `staging`. If `staging` has already moved, that PR is out of date and cannot be merged: create a branch from `staging`, merge `main` into it, open the PR from that branch and merge it with a merge commit too. Commit and push only when the user asks.
+
+## Release checklist
+
+A release publishes what is on `main` as version `X.Y.Z` (semver, the same version as `package.json`). Tags are annotated and match the GitHub Release name (`vX.Y.Z`).
+
+1. **Bump**: in a PR to `staging`, set `version` in `package.json` to `X.Y.Z` (and `package-lock.json`, if it changes). Merge it to `staging` before opening the release PR, so `main` carries the bumped version.
+2. **Verify staging**: CI and E2E are green on `staging`, and the Vercel preview of the last PR has been checked.
+3. **Release PR**: open a PR from `staging` to `main` and merge it with a merge commit (not squash).
+4. **Tag**: on the merge commit now at the head of `main`, create an annotated tag `vX.Y.Z` and push it. Check that `git rev-parse vX.Y.Z` points to the same commit as `origin/main`.
+5. **GitHub Release**: create a release from tag `vX.Y.Z` with a short summary of the changes (one line per feature or fix, as in `v0.4.0`).
+6. **Sync**: open a PR from `main` to `staging` and merge it with a merge commit, as described in step 6 of the workflow above, before merging anything else into `staging`.
+
+If a release is wrong, do not move or delete a published tag: fix the problem with a new patch release (`X.Y.Z+1`).
