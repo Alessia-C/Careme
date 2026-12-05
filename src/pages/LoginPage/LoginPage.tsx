@@ -4,13 +4,14 @@ import AuthLayout from '../../components/AuthLayout/AuthLayout';
 import Feedback from '../../components/Feedback/Feedback';
 import { isAuthenticated } from '../../lib/auth';
 import { getSignOutNotice } from '../../lib/signedOut';
+import { FEEDBACK_AUTO_CLOSE_MS } from '../../lib/feedbackMessages';
 import useAuthStore from '../../stores/authStore';
 import LoginForm from './components/LoginForm/LoginForm';
 import styles from './LoginPage.module.css';
 import {
+  AUTO_CLOSING_NOTICES,
   NOTICE_CONTENT,
   NOTICE_ID,
-  SIGNED_OUT_MESSAGE_MS,
   type LoginNotice,
 } from './loginNotices';
 import { isPasswordResetState } from '../../lib/passwordResetState';
@@ -69,10 +70,8 @@ function LoginPage() {
       replace: true,
       state: null,
     });
-    // An unconfirmed logout is a warning the user must be able to read: it
-    // stays until closed.
-    if (notice === 'signed-out' || notice === 'expired') {
-      const timer = setTimeout(() => closeNotice(true), SIGNED_OUT_MESSAGE_MS);
+    if (AUTO_CLOSING_NOTICES.has(notice)) {
+      const timer = setTimeout(() => closeNotice(true), FEEDBACK_AUTO_CLOSE_MS);
       return () => clearTimeout(timer);
     }
     // Runs once on mount: the location only matters at that moment.

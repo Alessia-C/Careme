@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import useAuthStore from '../../../../stores/authStore';
 import { SAME_PASSWORD_MESSAGE } from '../../../../../shared/validation';
+import { FEEDBACK_AUTO_CLOSE_MS } from '../../../../lib/feedbackMessages';
 import ProfileDrawer from './ProfileDrawer';
 
 const accountBody = {
@@ -160,8 +161,12 @@ describe('ProfileDrawer - view mode', () => {
     mockApi(loaded);
     await openLoadedDrawer();
 
+    // The confirmation repeats part of it, so the search stays in the section.
+    const dangerZone = screen.getByRole('region', { name: 'Danger zone' });
     expect(
-      screen.getByText(/This action is permanent and cannot be undone/),
+      within(dangerZone).getByText(
+        /This action is permanent and cannot be undone/,
+      ),
     ).toBeVisible();
     expect(button('Delete Account')).toBeEnabled();
   });
@@ -181,6 +186,45 @@ describe('ProfileDrawer - view mode', () => {
     await userEvent.click(screen.getByRole('button', { name: /close/i }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ProfileDrawer - delete account', () => {
+  const confirmation = () =>
+    screen.queryByRole('alertdialog', { name: 'Delete account' });
+
+  it('asks for a confirmation before deleting', async () => {
+    const fetchMock = mockApi(loaded);
+    await openLoadedDrawer();
+    expect(confirmation()).toBeNull();
+
+    await userEvent.click(button('Delete Account'));
+
+    expect(confirmation()).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the confirmation on Cancel, with no request and no change', async () => {
+    const fetchMock = mockApi(loaded);
+    const { onClose } = await openLoadedDrawer();
+    await userEvent.click(button('Delete Account'));
+
+    await userEvent.click(button('Cancel'));
+
+    expect(confirmation()).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(useAuthStore.getState().user).not.toBeNull();
+  });
+
+  it('says why an admin cannot delete the account', async () => {
+    useAuthStore.setState({ role: 'admin' });
+    mockApi(loaded);
+    await openLoadedDrawer();
+
+    expect(
+      screen.getByText('Admin accounts cannot be self-deleted.'),
+    ).toBeVisible();
   });
 });
 
@@ -696,8 +740,6 @@ describe('ProfileDrawer - security', () => {
 });
 
 describe('ProfileDrawer - confirmations', () => {
-  const NOTICE_MS = 8000;
-
   beforeEach(() => {
     // Real time keeps running, so the requests and the user events still
     // finish; the 8 seconds are moved by hand.
@@ -731,7 +773,7 @@ describe('ProfileDrawer - confirmations', () => {
     mockApi({ ...loaded, ...nameUpdated });
     await saveNewName();
 
-    act(() => vi.advanceTimersByTime(NOTICE_MS - 1000));
+    act(() => vi.advanceTimersByTime(FEEDBACK_AUTO_CLOSE_MS - 1000));
     expect(confirmationCount('Profile updated successfully')).toBe(2);
 
     act(() => vi.advanceTimersByTime(1000));
@@ -760,7 +802,7 @@ describe('ProfileDrawer - confirmations', () => {
     await userEvent.click(button('Save Changes'));
     await findConfirmation('Password updated successfully');
 
-    act(() => vi.advanceTimersByTime(NOTICE_MS));
+    act(() => vi.advanceTimersByTime(FEEDBACK_AUTO_CLOSE_MS));
 
     expect(confirmationCount('Password updated successfully')).toBe(0);
   });
@@ -781,7 +823,7 @@ describe('ProfileDrawer - confirmations', () => {
     mockApi({ ...loaded, ...nameUpdated });
     await saveNewName();
 
-    act(() => vi.advanceTimersByTime(NOTICE_MS));
+    act(() => vi.advanceTimersByTime(FEEDBACK_AUTO_CLOSE_MS));
 
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
@@ -806,7 +848,7 @@ describe('ProfileDrawer - confirmations', () => {
     await userEvent.click(button('Save Changes'));
     await screen.findByText('Server Error');
 
-    act(() => vi.advanceTimersByTime(NOTICE_MS * 2));
+    act(() => vi.advanceTimersByTime(FEEDBACK_AUTO_CLOSE_MS * 2));
 
     expect(screen.getByText('Server Error')).toBeInTheDocument();
   });

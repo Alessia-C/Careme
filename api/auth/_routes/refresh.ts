@@ -19,6 +19,7 @@ import {
   createUserClient,
   isRateLimitError,
 } from '../../_lib/supabase.js';
+import { ACCOUNT_BLOCKED_MESSAGE } from '../../../shared/validation.js';
 
 function sendSessionEnded(res: Response, status: number, message: string) {
   // Without a valid session the cookies are useless: remove them so the
@@ -69,7 +70,7 @@ async function handleRefresh(req: Request, res: Response) {
   if (!(await isAccountActive(userClient))) {
     // The rotation already happened: revoke the new session too.
     await revokeSessionBestEffort(supabase, data.session.access_token);
-    return sendSessionEnded(res, 403, 'Account blocked');
+    return sendSessionEnded(res, 403, ACCOUNT_BLOCKED_MESSAGE);
   }
 
   setSessionCookies(res, data.session);

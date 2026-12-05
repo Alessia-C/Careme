@@ -1,6 +1,6 @@
 # Profile
 
-Lets a logged-in user see and change their first and last name and their password from a drawer opened from the header. The danger zone shows the warning for deleting the account; the deletion itself is a separate story.
+Lets a logged-in user see and change their first and last name and their password from a drawer opened from the header. From the danger zone the user can [delete the account](delete-account.md).
 
 |               |                                                                                                                                                                            |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -22,7 +22,7 @@ Lets a logged-in user see and change their first and last name and their passwor
 5. Only one form can be open. While Personal Information is being edited, "Change Password" does nothing; while the password form is open, "Update" does nothing. These two buttons are `aria-disabled` and look disabled: they stay reachable with the keyboard and a text only for screen readers says why ("Save or cancel your profile changes to change your password.", "Finish or cancel the password change to edit your profile."). "Delete Account" is disabled (the `disabled` attribute) in both cases.
 6. A server error (or a `429`) shows a message in the section, and what the user typed stays. An error in one section never clears the other.
 7. The confirmations ("Profile updated successfully", "Password updated successfully") disappear by themselves after 8 seconds, or when the form is opened again. Errors do not: they stay until the user sends again or leaves. Each confirmation is said to screen readers by a live region that is always in the drawer, and its box is hidden from assistive technology, so it is announced once.
-8. "Delete Account" does nothing yet: its flow is [#78](https://github.com/Alessia-C/Careme/issues/78). It is disabled for admins, because the endpoint refuses them.
+8. "Delete Account" opens the confirmation of [Delete account](delete-account.md). It is disabled for admins, with a note that says why, because the endpoint refuses them.
 9. With unsaved changes, every way of leaving asks first: Cancel, the X, Esc, and navigation inside the app ([forms convention](../conventions/forms.md)). A click outside the drawer does not close it. Saved forms and untouched ones leave without asking.
 
 ## Business rules
@@ -52,13 +52,12 @@ No new table or migration. See [Account](account.md) and [Change password](chang
   - [`src/lib/accountApi.test.ts`](../../src/lib/accountApi.test.ts), [`src/lib/profileForm.test.ts`](../../src/lib/profileForm.test.ts), [`src/stores/authStore.test.ts`](../../src/stores/authStore.test.ts)
   - Hooks: [`useAccount`](../../src/hooks/useAccount/useAccount.test.tsx), [`useProfileEditor`](../../src/hooks/useProfileEditor/useProfileEditor.test.tsx), [`usePasswordEditor`](../../src/hooks/usePasswordEditor/usePasswordEditor.test.tsx), [`useFocusAfterEdit`](../../src/hooks/useFocusAfterEdit/useFocusAfterEdit.test.tsx), [`useTimedFlag`](../../src/hooks/useTimedFlag/useTimedFlag.test.ts), [`focusOnMount`](../../src/lib/focusOnMount.test.ts)
   - Components: [`ProfileDrawer`](../../src/routes/AppLayout/components/ProfileDrawer/ProfileDrawer.test.tsx), its [`DangerZoneSection`](../../src/routes/AppLayout/components/ProfileDrawer/components/DangerZoneSection/DangerZoneSection.test.tsx) and [`FormActions`](../../src/components/FormActions/FormActions.test.tsx) (shared with `DrawerForm`), [`PasswordFields`](../../src/components/PasswordFields/PasswordFields.test.tsx), [`UserBadge`](../../src/routes/AppLayout/components/UserBadge/UserBadge.test.tsx), [`AppHeader`](../../src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx)
-- E2E tests: [`e2e/profile.spec.ts`](../../e2e/profile.spec.ts): the profile is asked only when opened, load error, name saved and badge updated, empty name refused, password button reason, Unsaved changes with focus back on the badge, password changed, wrong current password, new password equal to the current one, show/hide buttons, and the badge initials on a phone (375px).
+- E2E tests: [`e2e/profile.spec.ts`](../../e2e/profile.spec.ts): the profile is asked only when opened, load error, name saved and badge updated, empty name refused, password button reason, Unsaved changes with focus back on the badge, password changed, wrong current password, new password equal to the current one, show/hide buttons, account deletion (confirm, cancel, Escape while deleting, failure and retry), and the badge initials on a phone (375px).
 
 ## Open decisions
 
 - **401 after the password change:** the API replaces the cookies, so a request on its way with the old ones can get a `401` and end the new session. While the change is sent, the drawer cancels the pending queries of this tab (and asks again only those, afterwards) and pauses the session renewal timer (`isRefreshPaused` in the auth store, read by `useSessionRefresh`). It does not cover the other tabs, a mutation already on its way, or a renewal already sent. A renewal sent with the old refresh token (by this tab before the change, or by another tab) is refused, and that answer [clears the cookies](../api/auth-refresh.md), the new ones included if it arrives last: every tab then ends at the login. None of it is tested against the real API. The complete fix, which retries a request that gets a `401` right after the session changed instead of logging out, is not built.
 - **No timeout on the change:** if its request never answers, the renewal timer stays paused, and with it the logout of an idle user at the expiry (the server still refuses the expired token). A timeout was not added: the page would report a failure for a password that may have changed.
-- **Delete Account** is inert until [#78](https://github.com/Alessia-C/Careme/issues/78).
 - The checklist shows all the real policy rules (including the lowercase letter and the 20 characters maximum), which the Figma frame does not list.
 
 ## Changelog
@@ -66,3 +65,4 @@ No new table or migration. See [Account](account.md) and [Change password](chang
 | Date       | Change                 | PR  |
 | ---------- | ---------------------- | --- |
 | 2026-12-01 | Initial implementation | TBD |
+| 2026-12-05 | Account deletion (#78) | TBD |

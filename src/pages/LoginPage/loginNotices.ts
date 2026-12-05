@@ -9,8 +9,15 @@ export interface NoticeContent {
   description?: string;
 }
 
-export const SIGNED_OUT_MESSAGE_MS = 5000;
 export const NOTICE_ID = 'login-notice';
+
+// The other notices are warnings the user must be able to read: they stay until
+// closed.
+export const AUTO_CLOSING_NOTICES: ReadonlySet<LoginNotice> = new Set([
+  'signed-out',
+  'expired',
+  'account-deleted',
+]);
 
 // Built once, outside the component: the copy and tone of each notice.
 export const NOTICE_CONTENT: Record<LoginNotice, NoticeContent> = {
@@ -21,6 +28,10 @@ export const NOTICE_CONTENT: Record<LoginNotice, NoticeContent> = {
   expired: {
     status: 'info',
     title: 'Your session expired due to inactivity',
+  },
+  'account-deleted': {
+    status: 'success',
+    title: 'Your account has been deleted',
   },
   'restore-failed': {
     status: 'error',

@@ -61,6 +61,15 @@ describe('broadcastLogout / listenForLogout', () => {
     expect(onLogout).toHaveBeenCalledExactlyOnceWith('expired');
   });
 
+  it('tells a listener the account was deleted', () => {
+    const onLogout = vi.fn();
+    listenForLogout(onLogout);
+
+    broadcastLogout('account-deleted');
+
+    expect(onLogout).toHaveBeenCalledExactlyOnceWith('account-deleted');
+  });
+
   it('does not tell the tab that sent the message', () => {
     const onLogout = vi.fn();
     const stop = listenForLogout(onLogout);

@@ -14,10 +14,8 @@ import ProductDetailDrawer from './components/ProductDetailDrawer/ProductDetailD
 import ProductListSection from './components/ProductListSection/ProductListSection';
 import ProductSearch from './components/ProductSearch/ProductSearch';
 import ProductsEmptyState from './components/ProductsEmptyState/ProductsEmptyState';
+import { FEEDBACK_AUTO_CLOSE_MS } from '../../lib/feedbackMessages';
 import styles from './HomePage.module.css';
-
-// Long enough to read the message, short enough not to stay on the page.
-const DELETE_NOTICE_MS = 5000;
 
 function HomePage() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -94,7 +92,10 @@ function HomePage() {
     if (deleteNotice === null) {
       return;
     }
-    const timer = setTimeout(() => setDeleteNotice(null), DELETE_NOTICE_MS);
+    const timer = setTimeout(
+      () => setDeleteNotice(null),
+      FEEDBACK_AUTO_CLOSE_MS,
+    );
     return () => clearTimeout(timer);
   }, [deleteNotice]);
 

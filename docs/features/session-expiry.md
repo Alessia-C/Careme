@@ -17,7 +17,7 @@ When the session ends because the user was idle, or because a protected endpoint
    - a renewal finds no session (`401`/`403` from `/api/auth/refresh`);
    - a protected request made with `apiFetch` answers `401`.
 2. For the idle timer and for `401` the app calls `logout()` first, so the cookies are cleared and the session revoked on the server. Then it clears the auth store and the React Query cache and navigates to `/login` (`replace`). The other tabs are told through the `careme-auth` `BroadcastChannel` and do the same.
-3. `/login` focuses the heading and shows an info `Feedback` titled "Your session expired due to inactivity" (`role="status"`), which disappears after 5 seconds or when the user closes it. It uses the same pattern as "You have been signed out" and is linked to the heading with `aria-describedby`.
+3. `/login` focuses the heading and shows an info `Feedback` titled "Your session expired due to inactivity" (`role="status"`), which disappears after 8 seconds or when the user closes it. It uses the same pattern as "You have been signed out" and is linked to the heading with `aria-describedby`.
 4. If the `logout()` call does not reach the server, the login page shows the "We couldn't confirm the sign out" warning instead, because the cookie may still be in the browser.
 
 ## Business rules

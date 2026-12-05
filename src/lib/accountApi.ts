@@ -1,6 +1,11 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { apiFetch, UnauthorizedError } from './apiFetch';
-import { isObject, SAME_PASSWORD_MESSAGE } from '../../shared/validation';
+import { readMessage } from './readMessage';
+import {
+  ACCOUNT_BLOCKED_MESSAGE,
+  isObject,
+  SAME_PASSWORD_MESSAGE,
+} from '../../shared/validation';
 
 // The profile of the logged-in user: one query, nothing is keyed by id because
 // the account is always the one of the session.
@@ -154,8 +159,7 @@ export async function changePassword({
   throwIfBlocked(response);
 
   if (response?.status === 400) {
-    const body: unknown = await response.json().catch(() => null);
-    const message = isObject(body) ? body.message : null;
+    const message = await readMessage(response);
     if (message === WRONG_PASSWORD_MESSAGE) {
       return { ok: false, reason: 'wrong-password' };
     }
@@ -174,4 +178,21 @@ export async function changePassword({
   return isObject(body) && typeof body.expires_at === 'number'
     ? { ok: true, expiresAt: body.expires_at }
     : { ok: false, reason: 'failed' };
+}
+
+export type DeleteAccountResult = { ok: true } | ApiFailure;
+
+// Unlike the other calls, not every 403 ends the session: the API also uses it
+// to refuse the deletion itself (an admin, a role changed in the meantime).
+// Only a 204 means deleted: any other answer, an HTML fallback included, leaves
+// the user where they are.
+export async function deleteAccount(): Promise<DeleteAccountResult> {
+  const response = await request('/api/account', { method: 'DELETE' });
+  if (
+    response?.status === 403 &&
+    (await readMessage(response)) === ACCOUNT_BLOCKED_MESSAGE
+  ) {
+    throw new UnauthorizedError();
+  }
+  return response?.status === 204 ? { ok: true } : toFailure(response);
 }

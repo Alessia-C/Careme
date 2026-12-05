@@ -1,6 +1,6 @@
 # `DELETE /api/account`
 
-Permanently deletes the account of the authenticated user, together with their profile, their products and their Supabase Auth audit log entries. There is no soft delete and no undo. Meant for the account page of the frontend, which does not exist yet.
+Permanently deletes the account of the authenticated user, together with their profile, their products and their Supabase Auth audit log entries. There is no soft delete and no undo. Used by the [profile drawer](../features/delete-account.md).
 
 > **Applied.** The migration [`20261128100000_add_delete_own_account.sql`](../../supabase/migrations/20261128100000_add_delete_own_account.sql) is applied to the Supabase project since 2026-11-29. Before that the endpoint answered `500` to a user with role `user`.
 

@@ -4,7 +4,12 @@ import {
   isAuthSessionMissingError,
 } from '@supabase/supabase-js';
 import * as Sentry from '@sentry/node';
-import { isObject, isRole, type Role } from '../../shared/validation.js';
+import {
+  ACCOUNT_BLOCKED_MESSAGE,
+  isObject,
+  isRole,
+  type Role,
+} from '../../shared/validation.js';
 import { getCookie } from './cookies.js';
 import { sendTooManyRequests, withObjectBody, type Handler } from './http.js';
 import {
@@ -377,7 +382,7 @@ export function withAuth(handler: AuthHandler): Handler {
       data.user.id,
     );
     if (!account.isActive) {
-      return res.status(403).json({ message: 'Account blocked' });
+      return res.status(403).json({ message: ACCOUNT_BLOCKED_MESSAGE });
     }
 
     return handler(req, res, {

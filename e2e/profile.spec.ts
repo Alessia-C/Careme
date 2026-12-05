@@ -10,11 +10,20 @@ const SAME_PASSWORD_MESSAGE =
 // kept in memory, so a save shows in the next read. The password endpoint
 // accepts only OLD_PASSWORD as the current password. It records what the page
 // sent so a test can check it, and how many times the account was asked.
-async function mockApi(page: Page, { accountStatus = 200 } = {}) {
+// `deletionStatuses` are the answers to the DELETE, one per attempt.
+async function mockApi(
+  page: Page,
+  { accountStatus = 200, deletionStatuses = [204] } = {},
+) {
   const account = { first_name: 'Jane', last_name: 'Doe' };
   const accountUpdates: unknown[] = [];
   const passwordChanges: unknown[] = [];
-  const requests = { accountReads: 0, accountUpdates, passwordChanges };
+  const requests = {
+    accountReads: 0,
+    accountDeletions: 0,
+    accountUpdates,
+    passwordChanges,
+  };
   const accountBody = () => ({
     account: { ...account, email: 'jane@example.com' },
   });
@@ -24,6 +33,11 @@ async function mockApi(page: Page, { accountStatus = 200 } = {}) {
   await page.route(
     (url) => url.pathname === '/api/account',
     (route) => {
+      if (route.request().method() === 'DELETE') {
+        const status = deletionStatuses[requests.accountDeletions] ?? 204;
+        requests.accountDeletions += 1;
+        return route.fulfill({ status });
+      }
       if (route.request().method() === 'PUT') {
         const body = route.request().postDataJSON();
         requests.accountUpdates.push(body);
@@ -301,6 +315,96 @@ test('each password field has its own show/hide button', async ({ page }) => {
     'type',
     'text',
   );
+});
+
+const deletion = (page: Page) =>
+  page.getByRole('alertdialog', { name: 'Delete account' });
+
+// Opened from the keyboard, so the focus is on the button in every browser
+// (WebKit does not focus a button on click) and its return can be checked.
+async function askToDelete(page: Page) {
+  await openProfile(page);
+  await profile(page)
+    .getByRole('button', { name: 'Delete Account' })
+    .press('Enter');
+  await expect(deletion(page)).toHaveAccessibleDescription(/cannot be undone/);
+}
+
+test('deleting the account goes to the login with a confirmation', async ({
+  page,
+}) => {
+  const requests = await mockApi(page);
+  await askToDelete(page);
+
+  await deletion(page)
+    .getByRole('button', { name: 'Delete my account' })
+    .click();
+
+  await expect(page).toHaveURL('/login');
+  await expect(page.getByRole('status')).toContainText(
+    'Your account has been deleted',
+  );
+  expect(requests.accountDeletions).toBe(1);
+});
+
+test('cancelling the deletion changes nothing', async ({ page }) => {
+  const requests = await mockApi(page);
+  await askToDelete(page);
+
+  await deletion(page).getByRole('button', { name: 'Cancel' }).click();
+
+  await expect(deletion(page)).toBeHidden();
+  await expect(profile(page)).toBeVisible();
+  await expect(
+    profile(page).getByRole('button', { name: 'Delete Account' }),
+  ).toBeFocused();
+  expect(requests.accountDeletions).toBe(0);
+});
+
+test('Escape does not close the confirmation while deleting', async ({
+  page,
+}) => {
+  await mockApi(page);
+  // Never answered: the deletion stays in progress.
+  let deletions = 0;
+  await page.route(
+    (url) => url.pathname === '/api/account',
+    (route) => {
+      if (route.request().method() !== 'DELETE') return route.fallback();
+      deletions += 1;
+    },
+  );
+  await askToDelete(page);
+  await deletion(page)
+    .getByRole('button', { name: 'Delete my account' })
+    .click();
+  await expect.poll(() => deletions).toBe(1);
+
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  await expect(deletion(page)).toBeVisible();
+  await expect(
+    deletion(page).getByRole('button', { name: 'Deleting…' }),
+  ).toBeVisible();
+});
+
+test('a failed deletion can be tried again', async ({ page }) => {
+  const requests = await mockApi(page, { deletionStatuses: [500, 204] });
+  await askToDelete(page);
+  await deletion(page)
+    .getByRole('button', { name: 'Delete my account' })
+    .click();
+
+  await expect(deletion(page).getByRole('alert')).toContainText(
+    'We couldn’t delete your account. Please try again.',
+  );
+  await expect(page).toHaveURL('/');
+  await deletion(page).getByRole('button', { name: 'Try again' }).click();
+
+  await expect(page).toHaveURL('/login');
+  expect(requests.accountDeletions).toBe(2);
 });
 
 test.describe('on a phone', () => {

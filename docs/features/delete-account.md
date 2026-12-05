@@ -1,14 +1,14 @@
 # Delete account
 
-Lets a logged-in user permanently delete their own account and personal data, as required by the GDPR. Only the backend exists: the button and the confirmation modal belong to a separate issue ([#78](https://github.com/Alessia-C/Careme/issues/78)).
+Lets a logged-in user permanently delete their own account and personal data, as required by the GDPR. The flow starts from the danger zone of the [profile drawer](profile.md) and asks for a confirmation.
 
-|               |                                                      |
-| ------------- | ---------------------------------------------------- |
-| **Status**    | In progress                                          |
-| **Issue**     | [#75](https://github.com/Alessia-C/Careme/issues/75) |
-| **Users**     | Logged-in user                                       |
-| **Pages**     | None yet                                             |
-| **Endpoints** | [`DELETE /api/account`](../api/account-delete.md)    |
+|               |                                                                                                                             |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **Status**    | In progress                                                                                                                 |
+| **Issue**     | [#75](https://github.com/Alessia-C/Careme/issues/75) (backend), [#78](https://github.com/Alessia-C/Careme/issues/78) (page) |
+| **Users**     | Logged-in user                                                                                                              |
+| **Pages**     | Profile drawer, `/login`                                                                                                    |
+| **Endpoints** | [`DELETE /api/account`](../api/account-delete.md)                                                                           |
 
 ## Behavior
 
@@ -20,12 +20,18 @@ The migration is applied to the production Supabase project (2026-11-29). The st
 4. An admin gets `403 "Admins cannot delete their own account"`, a blocked account gets `403 "Account blocked"`, and nothing is deleted.
 5. If the database refuses the deletion, the answer is `403 "Account cannot be deleted"`. On this and every other failure the cookies are kept, so the user is still logged in.
 
-Loading, empty and error states of the page are not defined here. All error messages are listed in the [endpoint doc](../api/account-delete.md#error-cases).
+### In the app
 
-For the page (not built yet):
+1. In the profile drawer, "Delete Account" is enabled for a `user`. For an admin it is disabled, with "Admin accounts cannot be self-deleted." under it. It is also disabled while a form of the profile is open.
+2. It opens the "Delete account" modal, which says the action cannot be undone. No password is asked. "Cancel" and Esc close it and nothing is sent.
+3. "Delete my account" sends the request. Meanwhile the button reads "Deleting…", screen readers are told "Deleting your account…", the modal cannot be closed (not even with repeated Esc), the pending queries are cancelled and the session renewal is paused.
+4. On `204` the session and the cached data are dropped and `/login` shows "Your account has been deleted", which closes by itself after 8 seconds or with its button. The other tabs of the browser do the same.
+5. On a network error (offline too: the request is never held back to be sent later), a `500`, a `429` or a `403` that refuses the deletion, the modal stays open with "Something went wrong" and "Try again". The user stays signed in, the renewal resumes and the cancelled queries are asked again.
+6. A `401`, or a `403 "Account blocked"`, ends the session as an expired one.
 
-- the two `403` cases, admin and blocked account, have to be told apart;
-- a retry after a successful deletion whose response was lost gets `401`.
+The pause and the cancellation cover this tab only. If another tab of the browser renews its session or asks for data between the deletion and the `204`, its `401` can take every tab to `/login` with "Your session expired due to inactivity" instead of the confirmation. The account is deleted all the same. This limit is accepted.
+
+A retry after a successful deletion whose response was lost gets `401`, so `/login` says the session expired instead of confirming the deletion. All error messages of the API are listed in the [endpoint doc](../api/account-delete.md#error-cases).
 
 ## Business rules
 
@@ -34,7 +40,7 @@ For the page (not built yet):
 - An admin cannot delete their own account. An admin also cannot change their own role, so they cannot turn themselves into a `user` first ([`20261021054338_block_admin_self_privilege_change.sql`](../../supabase/migrations/20261021054338_block_admin_self_privilege_change.sql)).
 - A blocked account cannot delete itself. An admin path is planned in [#83](https://github.com/Alessia-C/Careme/issues/83) and does not exist yet.
 - The deletion is permanent: no soft delete, no recovery.
-- No password is asked. The confirmation step is left to the page.
+- No password is asked. The confirmation modal is the only step before deleting.
 
 ## Data
 
@@ -80,7 +86,8 @@ It is **not verified** whether other tables of the Supabase `auth` schema keep d
 - Unit tests: [`api/account/_routes/remove.test.ts`](../../api/account/_routes/remove.test.ts) (Supabase is faked)
 - Wiring over HTTP: [`api/account/_app.test.ts`](../../api/account/_app.test.ts)
 - Database function: no automated test
-- E2E tests: None (no UI yet)
+- Frontend: [`accountApi`](../../src/lib/accountApi.test.ts), [`useDeleteAccount`](../../src/hooks/useDeleteAccount/useDeleteAccount.test.tsx), [`DeleteAccountModal`](../../src/routes/AppLayout/components/ProfileDrawer/components/DeleteAccountModal/DeleteAccountModal.test.tsx), [`DangerZoneSection`](../../src/routes/AppLayout/components/ProfileDrawer/components/DangerZoneSection/DangerZoneSection.test.tsx), [`LoginPage`](../../src/pages/LoginPage/LoginPage.test.tsx)
+- E2E tests: [`e2e/profile.spec.ts`](../../e2e/profile.spec.ts), with a faked API: confirm, cancel, Escape while deleting, failure and retry
 - Manual checks against the production project: run on 2026-11-29 with two test accounts (see Open decisions)
 
 ## Open decisions
@@ -92,10 +99,11 @@ It is **not verified** whether other tables of the Supabase `auth` schema keep d
   - no other `auth` table keeps data of the deleted user (not checked).
 - **Data outside the database** (logs, backups, email provider, Sentry): how long it is kept, and whether that satisfies the GDPR requirement "users can delete all personal data", is not recorded (project owner).
 - **Blocked accounts** have no way to be deleted until [#83](https://github.com/Alessia-C/Careme/issues/83) is built.
-- **Page:** button, confirmation modal, messages and redirect are defined in [#78](https://github.com/Alessia-C/Careme/issues/78), not built.
+- **Page not tried against the real API:** its tests fake the endpoint.
 
 ## Changelog
 
 | Date       | Change                 | PR  |
 | ---------- | ---------------------- | --- |
 | 2026-11-28 | Initial implementation | TBD |
+| 2026-12-04 | Page flow (#78)        | TBD |
