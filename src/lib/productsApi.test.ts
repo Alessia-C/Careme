@@ -341,6 +341,14 @@ describe('updateProduct', () => {
     ['an HTML fallback', new Response('<html></html>', { status: 200 })],
     ['a body without the product', jsonResponse({})],
     ['a product without its name', jsonResponse({ product: { id: 'p1' } })],
+    [
+      'a note that is not text',
+      jsonResponse({ product: { ...product, note: 5 } }),
+    ],
+    [
+      'an unknown category',
+      jsonResponse({ product: { ...product, category: 'hair' } }),
+    ],
   ])('fails on %s', async (_label, response) => {
     mockFetch(response);
     expect(await updateProduct('p1', input)).toEqual({
