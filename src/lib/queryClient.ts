@@ -13,5 +13,11 @@ export const queryClient = new QueryClient({
       retry: (failureCount, error) =>
         !(error instanceof UnauthorizedError) && failureCount < DEFAULT_RETRIES,
     },
+    mutations: {
+      // By default React Query holds a mutation back while offline and sends it
+      // when the network returns. The actions of the user (delete, save, logout)
+      // must fail at once: sending them later, unseen, is worse than an error.
+      networkMode: 'always',
+    },
   },
 });

@@ -96,6 +96,8 @@ describe('DeleteProductModal', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
     const busy = await screen.findByRole('button', { name: 'Deleting…' });
+    // The new label of the button is not reliably announced.
+    expect(screen.getByRole('status')).toHaveTextContent('Deleting product…');
     await userEvent.click(busy);
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
 

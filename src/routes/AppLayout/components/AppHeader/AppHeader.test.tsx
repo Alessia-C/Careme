@@ -1,8 +1,13 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { queryClient as appQueryClient } from '@/lib/queryClient';
 import { logout } from '../../../../lib/authApi';
 import useAuthStore from '../../../../stores/authStore';
 import AppHeader from './AppHeader';
@@ -49,6 +54,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   useAuthStore.setState({ user: null, role: null });
@@ -177,6 +183,24 @@ describe('AppHeader - logout', () => {
       confirmed: false,
     });
     expect(postMessage).toHaveBeenCalledWith('logout-unconfirmed');
+  });
+
+  it('logs out at once when offline, flagging the logout as unconfirmed', async () => {
+    onlineManager.setOnline(false);
+    vi.mocked(logout).mockResolvedValue({ ok: false, reason: 'failed' });
+    const { router } = renderHeader(
+      new QueryClient({ defaultOptions: appQueryClient.getDefaultOptions() }),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Logout' }));
+
+    await waitFor(() => expect(useAuthStore.getState().user).toBeNull());
+    expect(await screen.findByText('Login page')).toBeInTheDocument();
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(router.state.location.state).toEqual({
+      signedOut: true,
+      confirmed: false,
+    });
   });
 });
 

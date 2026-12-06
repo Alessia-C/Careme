@@ -37,6 +37,20 @@ describe('queryClient', () => {
     unregister();
   });
 
+  // By default React Query holds a mutation back while offline and sends it
+  // when the network returns: an action must fail at once instead.
+  it('runs the mutations even when offline, so they fail at once', () => {
+    expect(queryClient.getDefaultOptions().mutations?.networkMode).toBe(
+      'always',
+    );
+  });
+
+  it('keeps the default network mode of the queries', () => {
+    expect(
+      queryClient.getDefaultOptions().queries?.networkMode,
+    ).toBeUndefined();
+  });
+
   it('does not retry a query that failed with 401', () => {
     const retry = queryClient.getDefaultOptions().queries?.retry;
     if (typeof retry !== 'function') {

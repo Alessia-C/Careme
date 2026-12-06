@@ -13,9 +13,6 @@ export function useDeleteAccount() {
   const setRefreshPaused = useAuthStore((state) => state.setRefreshPaused);
 
   const { mutate, isPending, data, reset } = useMutation({
-    // By default React Query holds a mutation back while offline and sends it
-    // when the network returns: an irreversible action must fail at once.
-    networkMode: 'always',
     mutationFn: async () => {
       // Once the account is gone, a request still on its way or a renewal of
       // the session is answered as an expired session, and the login page would
