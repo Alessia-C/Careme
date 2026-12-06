@@ -1,14 +1,14 @@
 import type { Ref } from 'react';
-import Select from '../../../../components/Select/Select';
-import Textarea from '../../../../components/Textarea/Textarea';
-import ValidatedInput from '../../../../components/ValidatedInput/ValidatedInput';
-import type { FieldBinding } from '../../../../hooks/useForm/useForm';
-import type { ProductFieldName } from '../../../../lib/productForm';
+import FormFields, {
+  type FieldDescriptor,
+} from '@/components/FormFields/FormFields';
+import type { FieldBinding } from '@/hooks/useForm/useForm';
+import type { ProductFieldName } from '@/lib/productForm';
 import {
   PRODUCT_BRAND_MAX_LENGTH,
   PRODUCT_NAME_MAX_LENGTH,
   PRODUCT_NOTE_MAX_LENGTH,
-} from '../../../../../shared/products';
+} from '@shared/products';
 
 interface ProductFieldsProps {
   // From `useForm().field`, with the rules of PRODUCT_FORM_RULES.
@@ -25,61 +25,78 @@ const ProductFields = ({
   nameRef,
   autoFocusName,
 }: ProductFieldsProps) => {
-  const category = field('category');
-  const status = field('status');
-  const note = field('note');
+  const fields: FieldDescriptor<ProductFieldName>[] = [
+    {
+      kind: 'input',
+      name: 'name',
+      props: {
+        ref: nameRef,
+        'data-autofocus': autoFocusName || undefined,
+        label: 'Name*',
+        placeholder: 'Enter product name',
+        autoComplete: 'off',
+        maxLength: PRODUCT_NAME_MAX_LENGTH,
+        required: true,
+      },
+    },
+    {
+      kind: 'input',
+      name: 'brand',
+      props: {
+        label: 'Brand*',
+        placeholder: 'Enter brand name',
+        autoComplete: 'off',
+        maxLength: PRODUCT_BRAND_MAX_LENGTH,
+        required: true,
+      },
+    },
+    {
+      kind: 'select',
+      name: 'category',
+      props: {
+        label: 'Category*',
+        required: true,
+        children: [
+          <option key="makeup" value="makeup">
+            Makeup
+          </option>,
+          <option key="skincare" value="skincare">
+            Skincare
+          </option>,
+        ],
+      },
+    },
+    {
+      kind: 'select',
+      name: 'status',
+      props: {
+        label: 'Status*',
+        required: true,
+        children: [
+          <option key="new" value="new">
+            New
+          </option>,
+          <option key="used" value="used">
+            Used
+          </option>,
+          <option key="finished" value="finished">
+            Finished
+          </option>,
+        ],
+      },
+    },
+    {
+      kind: 'textarea',
+      name: 'note',
+      props: {
+        label: 'Note',
+        placeholder: 'Enter notes…',
+        maxLength: PRODUCT_NOTE_MAX_LENGTH,
+      },
+    },
+  ];
 
-  return (
-    <>
-      <ValidatedInput
-        ref={nameRef}
-        data-autofocus={autoFocusName || undefined}
-        label="Name*"
-        placeholder="Enter product name"
-        autoComplete="off"
-        maxLength={PRODUCT_NAME_MAX_LENGTH}
-        required
-        field={field('name')}
-      />
-      <ValidatedInput
-        label="Brand*"
-        placeholder="Enter brand name"
-        autoComplete="off"
-        maxLength={PRODUCT_BRAND_MAX_LENGTH}
-        required
-        field={field('brand')}
-      />
-      <Select
-        label="Category*"
-        value={category.value}
-        onChange={category.onChange}
-        required
-      >
-        <option value="makeup">Makeup</option>
-        <option value="skincare">Skincare</option>
-      </Select>
-      <Select
-        label="Status*"
-        value={status.value}
-        onChange={status.onChange}
-        required
-      >
-        <option value="new">New</option>
-        <option value="used">Used</option>
-        <option value="finished">Finished</option>
-      </Select>
-      <Textarea
-        label="Note"
-        placeholder="Enter notes…"
-        maxLength={PRODUCT_NOTE_MAX_LENGTH}
-        value={note.value}
-        onChange={note.onChange}
-        onBlur={note.onBlur}
-        status={note.hasError ? 'error' : 'default'}
-        helperText={note.error}
-      />
-    </>
-  );
+  return <FormFields fields={fields} field={field} />;
 };
 
 export default ProductFields;

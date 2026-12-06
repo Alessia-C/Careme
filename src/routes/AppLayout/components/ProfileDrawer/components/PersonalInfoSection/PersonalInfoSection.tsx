@@ -1,22 +1,27 @@
 import { useId } from 'react';
-import Button from '../../../../../../components/Button/Button';
-import Feedback from '../../../../../../components/Feedback/Feedback';
-import FormActions from '../../../../../../components/FormActions/FormActions';
-import Input from '../../../../../../components/Input/Input';
-import ValidatedInput from '../../../../../../components/ValidatedInput/ValidatedInput';
-import VisuallyHidden from '../../../../../../components/VisuallyHidden/VisuallyHidden';
-import { useFocusAfterEdit } from '../../../../../../hooks/useFocusAfterEdit/useFocusAfterEdit';
-import type { ProfileEditor } from '../../../../../../hooks/useProfileEditor/useProfileEditor';
-import type { Account } from '../../../../../../lib/accountApi';
+import Button from '@/components/Button/Button';
+import Feedback from '@/components/Feedback/Feedback';
+import FormActions from '@/components/FormActions/FormActions';
+import FormFields, {
+  type FieldDescriptor,
+} from '@/components/FormFields/FormFields';
+import Input from '@/components/Input/Input';
+import VisuallyHidden from '@/components/VisuallyHidden/VisuallyHidden';
+import { useFocusAfterEdit } from '@/hooks/useFocusAfterEdit/useFocusAfterEdit';
+import type { ProfileEditor } from '@/hooks/useProfileEditor/useProfileEditor';
+import type { Account } from '@/lib/accountApi';
 import {
   RATE_LIMITED_FEEDBACK,
   SERVER_ERROR_TITLE,
 } from '@/lib/feedbackMessages';
-import { focusOnMount } from '../../../../../../lib/focusOnMount';
-import { PROFILE_UPDATED_MESSAGE } from '../../../../../../lib/profileForm';
-import { PROFILE_NAME_MAX_LENGTH } from '../../../../../../../shared/validation';
-import FieldValue from '../FieldValue/FieldValue';
-import ProfileSection from '../ProfileSection/ProfileSection';
+import { focusOnMount } from '@/lib/focusOnMount';
+import {
+  PROFILE_UPDATED_MESSAGE,
+  type ProfileFieldName,
+} from '@/lib/profileForm';
+import { PROFILE_NAME_MAX_LENGTH } from '@shared/validation';
+import FieldValue from '@/routes/AppLayout/components/ProfileDrawer/components/FieldValue/FieldValue';
+import ProfileSection from '@/routes/AppLayout/components/ProfileDrawer/components/ProfileSection/ProfileSection';
 
 const ERROR_FEEDBACK = {
   failed: {
@@ -26,6 +31,31 @@ const ERROR_FEEDBACK = {
   },
   'rate-limited': RATE_LIMITED_FEEDBACK,
 };
+
+// The first name takes the focus when the form opens: see focusOnMount.
+const NAME_FIELDS: FieldDescriptor<ProfileFieldName>[] = [
+  {
+    kind: 'input',
+    name: 'firstName',
+    props: {
+      ref: focusOnMount,
+      label: 'First Name*',
+      autoComplete: 'given-name',
+      maxLength: PROFILE_NAME_MAX_LENGTH,
+      required: true,
+    },
+  },
+  {
+    kind: 'input',
+    name: 'lastName',
+    props: {
+      label: 'Last Name*',
+      autoComplete: 'family-name',
+      maxLength: PROFILE_NAME_MAX_LENGTH,
+      required: true,
+    },
+  },
+];
 
 interface PersonalInfoSectionProps {
   account: Account;
@@ -54,21 +84,7 @@ const PersonalInfoSection = ({
           noValidate
           data-testid="personal-info-form"
         >
-          <ValidatedInput
-            ref={focusOnMount}
-            label="First Name*"
-            autoComplete="given-name"
-            maxLength={PROFILE_NAME_MAX_LENGTH}
-            required
-            field={editor.field('firstName')}
-          />
-          <ValidatedInput
-            label="Last Name*"
-            autoComplete="family-name"
-            maxLength={PROFILE_NAME_MAX_LENGTH}
-            required
-            field={editor.field('lastName')}
-          />
+          <FormFields fields={NAME_FIELDS} field={editor.field} />
           {/* The email cannot be changed: it is the login of the user. */}
           <Input label="Email" value={account.email} disabled readOnly />
           {(editor.hasValidationError || editor.isInvalidAttempt) && (
