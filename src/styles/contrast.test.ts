@@ -108,6 +108,16 @@ describe('non-text contrast (WCAG 1.4.11, 3:1)', () => {
       tokenHex('color-primary-900'),
       WHITE,
     ],
+    [
+      'grey-900 focus outline on white (secondary button)',
+      tokenHex('color-grey-900'),
+      WHITE,
+    ],
+    [
+      'red-900 focus outline on white (error button)',
+      tokenHex('color-red-900'),
+      WHITE,
+    ],
   ])('%s', (_label, foreground, background) => {
     expect(contrast(foreground, background)).toBeGreaterThanOrEqual(3);
   });
