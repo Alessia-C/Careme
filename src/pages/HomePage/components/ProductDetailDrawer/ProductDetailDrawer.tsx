@@ -134,7 +134,9 @@ const ProductDetailDrawer = ({
   const previousMode = useRef(mode);
   useEffect(() => {
     if (previousMode.current === 'edit' && mode === 'view') {
-      updateButtonRef.current?.focus();
+      // Without the product the button is not there: the content takes the
+      // focus, so it does not fall to the dialog.
+      (updateButtonRef.current ?? contentRef.current)?.focus();
     }
     previousMode.current = mode;
   }, [mode]);
@@ -225,7 +227,8 @@ const ProductDetailDrawer = ({
       <Drawer
         data-testid="product-detail-drawer"
         open={open}
-        title={isEditing ? 'Update Product' : (shown?.name ?? '')}
+        // A name that is missing still gives the dialog an accessible name.
+        title={isEditing ? 'Update Product' : shown?.name || 'Product'}
         subtitle={isEditing ? undefined : shown?.brand}
         onClose={handleDrawerClose}
         // No Cancel button here: on a phone the X is the only way to close it.

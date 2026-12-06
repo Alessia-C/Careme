@@ -100,9 +100,9 @@ describe('ResetPasswordPage with a valid link', () => {
     const user = userEvent.setup();
     renderAt(`/reset-password${LINK_HASH}`);
 
-    expect(resetButton()).toBeDisabled();
+    expect(resetButton()).toHaveAttribute('aria-disabled', 'true');
     await fillPasswords(user, 'weak', 'weak');
-    expect(resetButton()).toBeDisabled();
+    expect(resetButton()).toHaveAttribute('aria-disabled', 'true');
 
     await user.clear(screen.getByLabelText('New Password*'));
     await user.type(screen.getByLabelText('New Password*'), VALID_PASSWORD);
@@ -111,7 +111,7 @@ describe('ResetPasswordPage with a valid link', () => {
       screen.getByLabelText('Confirm Password*'),
       `${VALID_PASSWORD}x`,
     );
-    expect(resetButton()).toBeDisabled();
+    expect(resetButton()).toHaveAttribute('aria-disabled', 'true');
 
     await user.clear(screen.getByLabelText('Confirm Password*'));
     await user.type(screen.getByLabelText('Confirm Password*'), VALID_PASSWORD);

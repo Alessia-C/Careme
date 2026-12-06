@@ -61,7 +61,8 @@ const Modal = ({
         label={cancelLabel}
         variant="secondary"
         appearance="outline"
-        disabled={isConfirming}
+        // Not `disabled`, like Confirm: it keeps the focus while the action runs.
+        aria-disabled={isConfirming || undefined}
         onClick={onCancel}
       />
       <Button

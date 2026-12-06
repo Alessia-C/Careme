@@ -26,6 +26,19 @@ describe('VisuallyHidden', () => {
     expect(heading).toHaveAttribute('id', 'title');
   });
 
+  it('can be a polite live region that is not a status', () => {
+    render(
+      <VisuallyHidden as="p" ariaLive="polite">
+        Saving in progress
+      </VisuallyHidden>,
+    );
+    expect(screen.getByText('Saving in progress')).toHaveAttribute(
+      'aria-live',
+      'polite',
+    );
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('can be a status region', () => {
     render(
       <VisuallyHidden as="p" role="status">

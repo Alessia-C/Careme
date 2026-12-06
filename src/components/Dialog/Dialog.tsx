@@ -119,7 +119,8 @@ const Dialog = ({
     <dialog
       ref={ref}
       data-testid={testId}
-      role={role}
+      // A <dialog> is already a dialog: the role is set only when it differs.
+      role={role === 'dialog' ? undefined : role}
       aria-labelledby={titleId}
       aria-describedby={describedBy}
       onCancel={handleCancel}

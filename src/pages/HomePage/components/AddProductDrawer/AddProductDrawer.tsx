@@ -71,7 +71,7 @@ const AddProductDrawer = ({ open, onClose }: AddProductDrawerProps) => {
       isSubmitting={isSubmitting}
       feedback={feedback}
     >
-      <ProductFields field={field} />
+      <ProductFields field={field} autoFocusName />
     </FormDrawer>
   );
 };

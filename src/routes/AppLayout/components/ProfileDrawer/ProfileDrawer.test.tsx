@@ -303,7 +303,7 @@ describe('ProfileDrawer - personal information', () => {
     await userEvent.clear(firstName);
     await userEvent.tab();
 
-    expect(button('Save Changes')).toBeDisabled();
+    expect(button('Save Changes')).toHaveAttribute('aria-disabled', 'true');
     expect(
       screen.getByText(/First name is required \(max 50 characters\)/),
     ).toBeInTheDocument();
@@ -520,7 +520,7 @@ describe('ProfileDrawer - security', () => {
     await userEvent.click(button('Change Password'));
 
     await fillPasswords('OldPass1!', 'NewPass1!', 'Different1!');
-    expect(button('Save Changes')).toBeDisabled();
+    expect(button('Save Changes')).toHaveAttribute('aria-disabled', 'true');
 
     await userEvent.clear(screen.getByLabelText('Confirm Password*'));
     await userEvent.type(
@@ -545,7 +545,7 @@ describe('ProfileDrawer - security', () => {
       'aria-invalid',
       'true',
     );
-    expect(button('Save Changes')).toBeDisabled();
+    expect(button('Save Changes')).toHaveAttribute('aria-disabled', 'true');
     // No box above the buttons: the error is on the field.
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalledWith(

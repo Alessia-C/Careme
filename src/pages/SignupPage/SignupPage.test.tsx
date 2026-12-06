@@ -55,7 +55,7 @@ describe('SignupPage', () => {
 
   it('keeps the submit button disabled while the form is empty', () => {
     renderPage();
-    expect(submitButton()).toBeDisabled();
+    expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('enables the submit button when every field is valid', async () => {
@@ -130,7 +130,7 @@ describe('SignupPage', () => {
     await fillValidForm(user);
     await user.clear(screen.getByLabelText('Password*'));
     await user.type(screen.getByLabelText('Password*'), 'weakpass');
-    expect(submitButton()).toBeDisabled();
+    expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('blocks the button when the confirmation differs', async () => {
@@ -143,7 +143,7 @@ describe('SignupPage', () => {
       'aria-invalid',
       'true',
     );
-    expect(submitButton()).toBeDisabled();
+    expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('sends the form values to the API and shows the check-email message', async () => {
@@ -181,7 +181,7 @@ describe('SignupPage', () => {
 
     expect(
       await screen.findByRole('button', { name: 'Creating account…' }),
-    ).toBeDisabled();
+    ).toHaveAttribute('aria-disabled', 'true');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

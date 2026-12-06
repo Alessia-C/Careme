@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { SAVING_MESSAGE } from '@/lib/feedbackMessages';
 import FormActions from './FormActions';
 
 const renderActions = (
@@ -30,7 +31,9 @@ describe('FormActions', () => {
 
   it('disables the submit button for what the user must fix', () => {
     renderActions({ isSubmitDisabled: true });
-    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Save Changes' }),
+    ).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('keeps the submit button focusable while sending', () => {
@@ -39,6 +42,19 @@ describe('FormActions', () => {
     const submit = screen.getByRole('button', { name: 'Save Changes' });
     expect(submit).toBeEnabled();
     expect(submit).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('says that it is saving, politely, while sending', () => {
+    renderActions({ isSubmitting: true });
+    expect(screen.getByText(SAVING_MESSAGE)).toHaveAttribute(
+      'aria-live',
+      'polite',
+    );
+  });
+
+  it('says nothing while not sending', () => {
+    renderActions();
+    expect(screen.queryByText(SAVING_MESSAGE)).not.toBeInTheDocument();
   });
 
   it('leaves Cancel usable while sending unless it is told otherwise', () => {

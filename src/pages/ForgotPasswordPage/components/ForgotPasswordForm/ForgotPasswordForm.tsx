@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import Button from '../../../../components/Button/Button';
+import SubmitButton from '@/components/SubmitButton/SubmitButton';
 import Feedback from '../../../../components/Feedback/Feedback';
 import ValidatedInput from '../../../../components/ValidatedInput/ValidatedInput';
 import authFormStyles from '../../../../components/AuthLayout/AuthForm.module.css';
@@ -47,12 +47,10 @@ const ForgotPasswordForm = ({ onSuccess }: ForgotPasswordFormProps) => {
           field={field('email')}
         />
         <div className={authFormStyles.actions}>
-          <Button
-            type="submit"
+          <SubmitButton
             label={isSubmitting ? 'Sending…' : 'Send reset link'}
-            disabled={!isValid}
-            // Not `disabled` while sending: the focus must stay on the button.
-            aria-disabled={isSubmitting}
+            isDisabled={!isValid}
+            isSubmitting={isSubmitting}
           />
           <p className={authFormStyles.footerRow}>
             Remembered your password?{' '}

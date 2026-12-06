@@ -14,3 +14,11 @@ export const SERVER_ERROR_TITLE = 'Server Error';
 // How long a feedback that closes by itself stays on screen: long enough to
 // read it, short enough not to stay on the page. One value for every feedback.
 export const FEEDBACK_AUTO_CLOSE_MS = 8000;
+
+// Said by a submit button that cannot be pressed yet: it names the fix without
+// a message on screen for every field.
+export const SUBMIT_HINT_MESSAGE = 'Fill in the required fields to continue.';
+
+// Said when a form is being sent: a user who tries to leave then hears why
+// nothing happens.
+export const SAVING_MESSAGE = 'Saving in progress';

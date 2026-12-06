@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import Button from '../../../../components/Button/Button';
+import SubmitButton from '@/components/SubmitButton/SubmitButton';
 import Feedback from '../../../../components/Feedback/Feedback';
 import ValidatedInput from '../../../../components/ValidatedInput/ValidatedInput';
 import { useForm } from '../../../../hooks/useForm/useForm';
@@ -82,10 +82,10 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
           confirmPassword={field('confirmPassword')}
         />
         <div className={styles.actions}>
-          <Button
-            type="submit"
+          <SubmitButton
             label={isSubmitting ? 'Creating account…' : 'Create account'}
-            disabled={!isValid || isSubmitting}
+            isDisabled={!isValid}
+            isSubmitting={isSubmitting}
           />
           <p className={styles.loginRow}>
             Already have an account?{' '}

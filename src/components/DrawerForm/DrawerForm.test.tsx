@@ -84,7 +84,9 @@ describe('DrawerForm', () => {
 
   it('disables the submit button but not Cancel', () => {
     renderForm({ isSubmitDisabled: true });
-    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Save Changes' }),
+    ).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
   });
 });

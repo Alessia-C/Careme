@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router';
 import Button from '../../../../components/Button/Button';
+import SubmitButton from '@/components/SubmitButton/SubmitButton';
 import Feedback from '../../../../components/Feedback/Feedback';
 import PasswordFields from '../../../../components/PasswordFields/PasswordFields';
 import authFormStyles from '../../../../components/AuthLayout/AuthForm.module.css';
@@ -78,12 +79,10 @@ const ResetPasswordForm = ({ tokens }: ResetPasswordFormProps) => {
           confirmPlaceholder="Enter your password"
         />
         <div className={styles.actions}>
-          <Button
-            type="submit"
+          <SubmitButton
             label={isSubmitting ? 'Resetting…' : 'Reset password'}
-            disabled={!isValid}
-            // Not `disabled` while sending: the focus must stay on the button.
-            aria-disabled={isSubmitting}
+            isDisabled={!isValid}
+            isSubmitting={isSubmitting}
             fullWidth
           />
           <Button

@@ -60,9 +60,9 @@ describe('ForgotPasswordPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(sendButton()).toBeDisabled();
+    expect(sendButton()).toHaveAttribute('aria-disabled', 'true');
     await user.type(screen.getByLabelText('Email*'), 'jane@example');
-    expect(sendButton()).toBeDisabled();
+    expect(sendButton()).toHaveAttribute('aria-disabled', 'true');
     await user.type(screen.getByLabelText('Email*'), '.com');
     expect(sendButton()).toBeEnabled();
   });

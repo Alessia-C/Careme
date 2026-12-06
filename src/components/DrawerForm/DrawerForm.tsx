@@ -35,25 +35,37 @@ const DrawerForm = ({
   feedback,
   children,
   'data-testid': testId,
-}: DrawerFormProps) => (
-  <form
-    className={styles.form}
-    onSubmit={onSubmit}
-    noValidate
-    data-testid={testId}
-  >
-    <div className={styles.fields}>
-      {children}
-      {feedback}
-    </div>
-    <FormActions
-      submitLabel={submitLabel}
-      isSubmitDisabled={isSubmitDisabled}
-      isSubmitting={isSubmitting}
-      isCancelDisabled={isCancelDisabled}
-      onCancel={onCancel}
-    />
-  </form>
-);
+}: DrawerFormProps) => {
+  // The submit button is aria-disabled, not disabled, so a click or Enter still
+  // sends the form: the submit is ignored here while it is not allowed.
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    if (isSubmitDisabled || isSubmitting) {
+      event.preventDefault();
+      return;
+    }
+    onSubmit(event);
+  };
+
+  return (
+    <form
+      className={styles.form}
+      onSubmit={handleSubmit}
+      noValidate
+      data-testid={testId}
+    >
+      <div className={styles.fields}>
+        {children}
+        {feedback}
+      </div>
+      <FormActions
+        submitLabel={submitLabel}
+        isSubmitDisabled={isSubmitDisabled}
+        isSubmitting={isSubmitting}
+        isCancelDisabled={isCancelDisabled}
+        onCancel={onCancel}
+      />
+    </form>
+  );
+};
 
 export default DrawerForm;

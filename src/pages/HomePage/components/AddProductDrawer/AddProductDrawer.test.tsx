@@ -50,6 +50,11 @@ describe('AddProductDrawer', () => {
     expect(screen.getByTestId('add-product-drawer-form')).toBeInTheDocument();
   });
 
+  it('puts the focus on the name, the first field, when it opens', () => {
+    renderDrawer();
+    expect(screen.getByLabelText('Name*')).toHaveFocus();
+  });
+
   it('shows the fields with Makeup and New selected', () => {
     renderDrawer();
     expect(
@@ -92,10 +97,10 @@ describe('AddProductDrawer', () => {
   it('keeps the submit button disabled until name and brand are filled', async () => {
     const user = userEvent.setup();
     renderDrawer();
-    expect(submitButton()).toBeDisabled();
+    expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
 
     await user.type(screen.getByLabelText('Name*'), 'Eye Palette');
-    expect(submitButton()).toBeDisabled();
+    expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
 
     await user.type(screen.getByLabelText('Brand*'), 'MAC');
     expect(submitButton()).toBeEnabled();
@@ -129,7 +134,7 @@ describe('AddProductDrawer', () => {
     await user.type(screen.getByLabelText('Name*'), '   ');
     await user.type(screen.getByLabelText('Brand*'), 'MAC');
 
-    expect(submitButton()).toBeDisabled();
+    expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('limits the length of name, brand and note', async () => {
@@ -261,7 +266,7 @@ describe('AddProductDrawer', () => {
     await user.click(submitButton());
 
     const sending = await screen.findByRole('button', { name: 'Adding…' });
-    expect(sending).toBeDisabled();
+    expect(sending).toHaveAttribute('aria-disabled', 'true');
     await user.keyboard('{Enter}');
     expect(fetchMock).toHaveBeenCalledTimes(1);
 

@@ -362,7 +362,7 @@ describe('LoginPage', () => {
 
   it('keeps the submit button disabled while the form is empty', () => {
     renderPage();
-    expect(submitButton()).toBeDisabled();
+    expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('enables the button with a valid email and any non-empty password', async () => {
@@ -465,7 +465,7 @@ describe('LoginPage', () => {
 
     expect(
       await screen.findByRole('button', { name: 'Signing in…' }),
-    ).toBeDisabled();
+    ).toHaveAttribute('aria-disabled', 'true');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

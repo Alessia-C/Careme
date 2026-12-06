@@ -102,6 +102,12 @@ describe('ProductDetailDrawer', () => {
     expect(screen.getByTestId('product-edit-form')).toBeInTheDocument();
   });
 
+  it('keeps an accessible name for the dialog when the list has no name', () => {
+    mockFetch(() => jsonResponse({ product }));
+    renderDrawer({ selected: { ...selectedProduct, name: '' } });
+    expect(screen.getByRole('dialog', { name: 'Product' })).toBeInTheDocument();
+  });
+
   it('shows the name and the brand of the list while it loads', () => {
     mockFetch(() => jsonResponse({ product }));
     renderDrawer();
@@ -513,7 +519,7 @@ describe('ProductDetailDrawer: update', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Please fix the errors',
     );
-    expect(saveButton()).toBeDisabled();
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
     expect(putCalls(fetchMock)).toHaveLength(0);
   });
 
@@ -525,7 +531,7 @@ describe('ProductDetailDrawer: update', () => {
 
     await retype(user, 'Brand*', '   ');
 
-    expect(saveButton()).toBeDisabled();
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('shows a server error, keeping the form and what was typed', async () => {

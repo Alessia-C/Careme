@@ -1,5 +1,5 @@
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import Button from '../../../../components/Button/Button';
+import SubmitButton from '@/components/SubmitButton/SubmitButton';
 import Feedback from '../../../../components/Feedback/Feedback';
 import PasswordInput from '../../../../components/PasswordInput/PasswordInput';
 import ValidatedInput from '../../../../components/ValidatedInput/ValidatedInput';
@@ -75,10 +75,10 @@ const LoginForm = () => {
           </Link>
         </div>
         <div className={styles.actions}>
-          <Button
-            type="submit"
+          <SubmitButton
             label={isSubmitting ? 'Signing in…' : 'Sign in'}
-            disabled={!isValid || isSubmitting}
+            isDisabled={!isValid}
+            isSubmitting={isSubmitting}
           />
           <p className={styles.signupRow}>
             You don’t have an account?{' '}

@@ -15,10 +15,16 @@ interface ProductFieldsProps {
   field: (name: ProductFieldName) => FieldBinding;
   // To move the focus to the first field when the form appears.
   nameRef?: Ref<HTMLInputElement>;
+  // The dialog moves the focus to it when it opens: see Dialog.
+  autoFocusName?: boolean;
 }
 
 // The fields of a product, shared by the forms that add and update one.
-const ProductFields = ({ field, nameRef }: ProductFieldsProps) => {
+const ProductFields = ({
+  field,
+  nameRef,
+  autoFocusName,
+}: ProductFieldsProps) => {
   const category = field('category');
   const status = field('status');
   const note = field('note');
@@ -27,6 +33,7 @@ const ProductFields = ({ field, nameRef }: ProductFieldsProps) => {
     <>
       <ValidatedInput
         ref={nameRef}
+        data-autofocus={autoFocusName || undefined}
         label="Name*"
         placeholder="Enter product name"
         autoComplete="off"
