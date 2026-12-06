@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { refreshSession } from '../../lib/authApi';
 import { broadcastRefresh, listenForRefresh } from '../../lib/sessionChannel';
@@ -26,6 +27,9 @@ export function useSessionRefresh() {
   const setExpiresAt = useAuthStore((state) => state.setExpiresAt);
   const endSession = useEndSession();
   const expireSession = useExpireSession();
+  const { mutateAsync: refreshAsync } = useMutation({
+    mutationFn: refreshSession,
+  });
 
   useEffect(() => listenForRefresh(setExpiresAt), [setExpiresAt]);
 
@@ -51,7 +55,7 @@ export function useSessionRefresh() {
         return;
       }
       isRefreshing = true;
-      const result = await refreshSession();
+      const result = await refreshAsync();
       isRefreshing = false;
       if (isStopped) {
         return;
@@ -106,5 +110,12 @@ export function useSessionRefresh() {
         window.removeEventListener(name, onActivity, LISTENER_OPTIONS),
       );
     };
-  }, [expiresAt, isPaused, setExpiresAt, endSession, expireSession]);
+  }, [
+    expiresAt,
+    isPaused,
+    setExpiresAt,
+    endSession,
+    expireSession,
+    refreshAsync,
+  ]);
 }
