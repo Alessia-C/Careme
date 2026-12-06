@@ -1,7 +1,12 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { queryClient } from '@/lib/queryClient';
 import {
   productDetailKey,
   PRODUCTS_LIST_QUERY_KEY,
@@ -18,7 +23,10 @@ const mockFetch = (...responses: Response[]) => {
 };
 
 const renderDelete = (onDeleted = vi.fn()) => {
-  const client = new QueryClient();
+  // A client of its own, with the defaults of the app (network mode included).
+  const client = new QueryClient({
+    defaultOptions: queryClient.getDefaultOptions(),
+  });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -27,6 +35,7 @@ const renderDelete = (onDeleted = vi.fn()) => {
 };
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   vi.unstubAllGlobals();
 });
 
@@ -56,6 +65,20 @@ describe('useDeleteProduct', () => {
     act(() => result.current.remove('p1'));
 
     await waitFor(() => expect(result.current.errorReason).toBe('failed'));
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it('fails at once when offline and does not send the request later', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('offline'));
+    vi.stubGlobal('fetch', fetchMock);
+    onlineManager.setOnline(false);
+    const { result, onDeleted } = renderDelete();
+
+    act(() => result.current.remove('p1'));
+
+    await waitFor(() => expect(result.current.errorReason).toBe('failed'));
+    act(() => onlineManager.setOnline(true));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onDeleted).not.toHaveBeenCalled();
   });
 

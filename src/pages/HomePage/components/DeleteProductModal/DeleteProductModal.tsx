@@ -1,5 +1,6 @@
 import Feedback from '../../../../components/Feedback/Feedback';
 import Modal from '../../../../components/Modal/Modal';
+import VisuallyHiddenStatus from '../../../../components/VisuallyHiddenStatus/VisuallyHiddenStatus';
 import { useDeleteProduct } from '../../../../hooks/useDeleteProduct/useDeleteProduct';
 import type { ProductListItem } from '../../../../lib/productsApi';
 
@@ -42,13 +43,19 @@ const DeleteProductModal = ({
       variant="error"
       isConfirming={isDeleting}
       feedback={
-        errorReason && (
-          <Feedback
-            status="error"
-            title="Something went wrong"
-            description={ERROR_DESCRIPTIONS[errorReason]}
-          />
-        )
+        <>
+          {/* The new label of the button is not reliably announced. */}
+          <VisuallyHiddenStatus>
+            {isDeleting ? 'Deleting product…' : ''}
+          </VisuallyHiddenStatus>
+          {errorReason && (
+            <Feedback
+              status="error"
+              title="Something went wrong"
+              description={ERROR_DESCRIPTIONS[errorReason]}
+            />
+          )}
+        </>
       }
       onConfirm={() => {
         if (product) {
