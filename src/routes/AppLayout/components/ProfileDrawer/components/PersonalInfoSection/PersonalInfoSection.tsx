@@ -8,7 +8,10 @@ import VisuallyHidden from '../../../../../../components/VisuallyHidden/Visually
 import { useFocusAfterEdit } from '../../../../../../hooks/useFocusAfterEdit/useFocusAfterEdit';
 import type { ProfileEditor } from '../../../../../../hooks/useProfileEditor/useProfileEditor';
 import type { Account } from '../../../../../../lib/accountApi';
-import { RATE_LIMITED_FEEDBACK } from '../../../../../../lib/feedbackMessages';
+import {
+  RATE_LIMITED_FEEDBACK,
+  SERVER_ERROR_TITLE,
+} from '@/lib/feedbackMessages';
 import { focusOnMount } from '../../../../../../lib/focusOnMount';
 import { PROFILE_UPDATED_MESSAGE } from '../../../../../../lib/profileForm';
 import { PROFILE_NAME_MAX_LENGTH } from '../../../../../../../shared/validation';
@@ -17,7 +20,7 @@ import ProfileSection from '../ProfileSection/ProfileSection';
 
 const ERROR_FEEDBACK = {
   failed: {
-    title: 'Server Error',
+    title: SERVER_ERROR_TITLE,
     description:
       'Something went wrong — We couldn’t save your profile. Please try again.',
   },
