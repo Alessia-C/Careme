@@ -66,7 +66,7 @@ const AddProductDrawer = ({ open, onClose }: AddProductDrawerProps) => {
       onClose={onClose}
       onSubmit={handleSubmit}
       submitLabel={isSubmitting ? 'Adding…' : 'Add Product'}
-      isSubmitDisabled={!isValid || isSubmitting}
+      isSubmitDisabled={!isValid}
       isDirty={isDirty}
       isSubmitting={isSubmitting}
       feedback={feedback}

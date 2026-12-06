@@ -48,6 +48,9 @@ const ERROR_FEEDBACK = {
 // The fields that show an error of their own: the others are selects.
 const VALIDATED_FIELDS = ['name', 'brand', 'note'] as const;
 
+// Said, and shown, once the product is saved.
+const UPDATED_MESSAGE = 'Product updated successfully';
+
 // What asked to leave the edit with changes, so Discard knows where to go.
 type LeaveRequest = 'cancel' | 'close';
 
@@ -162,7 +165,10 @@ const ProductDetailDrawer = ({
   };
 
   const updateFeedback = isUpdated && (
-    <Feedback status="success" title="Product updated successfully" />
+    // Said by the live region of the drawer: this box appears already filled.
+    <div aria-hidden="true">
+      <Feedback status="success" title={UPDATED_MESSAGE} />
+    </div>
   );
 
   const hasValidationError = VALIDATED_FIELDS.some(
@@ -261,6 +267,12 @@ const ProductDetailDrawer = ({
             the error say themselves what they are, but the product appears
             without a word to a screen reader. */}
         <VisuallyHiddenStatus>{announcement}</VisuallyHiddenStatus>
+        {/* Its own region: the product's announcement is not repeated when the
+            view comes back after the update. Empty when the edit starts, so
+            clearing it says nothing. */}
+        <VisuallyHiddenStatus>
+          {isUpdated ? UPDATED_MESSAGE : ''}
+        </VisuallyHiddenStatus>
       </Drawer>
       <UnsavedChangesModal
         open={isAsking}

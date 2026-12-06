@@ -267,6 +267,8 @@ describe('AddProductDrawer', () => {
 
     const sending = await screen.findByRole('button', { name: 'Adding…' });
     expect(sending).toHaveAttribute('aria-disabled', 'true');
+    // The form is valid and being sent: no hint about missing fields.
+    expect(sending).not.toHaveAttribute('aria-describedby');
     await user.keyboard('{Enter}');
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
