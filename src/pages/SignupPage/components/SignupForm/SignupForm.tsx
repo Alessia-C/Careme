@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import SubmitButton from '@/components/SubmitButton/SubmitButton';
+import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
 import Feedback from '../../../../components/Feedback/Feedback';
 import ValidatedInput from '../../../../components/ValidatedInput/ValidatedInput';
 import { useForm } from '../../../../hooks/useForm/useForm';
@@ -28,20 +29,24 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
       validate: (confirm, current) => confirm === current.password,
     },
   });
-  const { isSubmitting, errorReason, handleSubmit } = useSubmit({
-    isValid,
-    action: () =>
-      signup({
-        firstName: values.firstName,
-        lastName: values.lastName,
-        email: values.email,
-        password: values.password,
-      }),
-    onSuccess,
-  });
+  const { isSubmitting, errorReason, isInvalidAttempt, handleSubmit } =
+    useSubmit({
+      isValid,
+      action: () =>
+        signup({
+          firstName: values.firstName,
+          lastName: values.lastName,
+          email: values.email,
+          password: values.password,
+        }),
+      onSuccess,
+    });
 
   return (
     <>
+      {isInvalidAttempt && (
+        <Feedback status="error" {...INVALID_FORM_FEEDBACK} />
+      )}
       {errorReason && (
         <Feedback
           status="error"

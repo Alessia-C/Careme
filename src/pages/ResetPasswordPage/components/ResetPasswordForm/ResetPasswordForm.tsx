@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router';
 import Button from '../../../../components/Button/Button';
 import SubmitButton from '@/components/SubmitButton/SubmitButton';
+import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
 import Feedback from '../../../../components/Feedback/Feedback';
 import PasswordFields from '../../../../components/PasswordFields/PasswordFields';
 import authFormStyles from '../../../../components/AuthLayout/AuthForm.module.css';
@@ -36,20 +37,21 @@ const ResetPasswordForm = ({ tokens }: ResetPasswordFormProps) => {
       validate: (confirm, current) => confirm === current.password,
     },
   });
-  const { isSubmitting, errorReason, handleSubmit } = useSubmit({
-    isValid,
-    action: () =>
-      resetPassword({
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-        password: values.password,
-      }),
-    onSuccess: () => {
-      // The reset does not sign the user in: the login page confirms the change
-      // and the user signs in with the new password.
-      navigate('/login', { replace: true, state: PASSWORD_RESET_STATE });
-    },
-  });
+  const { isSubmitting, errorReason, isInvalidAttempt, handleSubmit } =
+    useSubmit({
+      isValid,
+      action: () =>
+        resetPassword({
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+          password: values.password,
+        }),
+      onSuccess: () => {
+        // The reset does not sign the user in: the login page confirms the change
+        // and the user signs in with the new password.
+        navigate('/login', { replace: true, state: PASSWORD_RESET_STATE });
+      },
+    });
 
   // The link is spent or was never valid: a new password cannot be set with it.
   if (errorReason === 'invalid-link') {
@@ -58,6 +60,9 @@ const ResetPasswordForm = ({ tokens }: ResetPasswordFormProps) => {
 
   return (
     <>
+      {isInvalidAttempt && (
+        <Feedback status="error" {...INVALID_FORM_FEEDBACK} />
+      )}
       {errorReason && (
         <Feedback
           status="error"

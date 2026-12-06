@@ -1,5 +1,6 @@
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import SubmitButton from '@/components/SubmitButton/SubmitButton';
+import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
 import Feedback from '../../../../components/Feedback/Feedback';
 import PasswordInput from '../../../../components/PasswordInput/PasswordInput';
 import ValidatedInput from '../../../../components/ValidatedInput/ValidatedInput';
@@ -26,17 +27,21 @@ const LoginForm = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const passwordField = field('password');
-  const { isSubmitting, errorReason, handleSubmit } = useSubmit({
-    isValid,
-    action: () => login({ email: values.email, password: values.password }),
-    onSuccess: (result) => {
-      setSession(result.user, result.role, result.expiresAt);
-      navigate(getSafeNextPath(searchParams.get('next')), { replace: true });
-    },
-  });
+  const { isSubmitting, errorReason, isInvalidAttempt, handleSubmit } =
+    useSubmit({
+      isValid,
+      action: () => login({ email: values.email, password: values.password }),
+      onSuccess: (result) => {
+        setSession(result.user, result.role, result.expiresAt);
+        navigate(getSafeNextPath(searchParams.get('next')), { replace: true });
+      },
+    });
 
   return (
     <>
+      {isInvalidAttempt && (
+        <Feedback status="error" {...INVALID_FORM_FEEDBACK} />
+      )}
       {errorReason && (
         <Feedback
           status="error"

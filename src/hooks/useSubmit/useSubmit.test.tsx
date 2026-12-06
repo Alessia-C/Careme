@@ -96,6 +96,48 @@ describe('useSubmit', () => {
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
+  it('says that a submit was refused because the form is not valid', () => {
+    const { result } = renderSubmit(
+      () => Promise.resolve<Result>({ ok: true }),
+      { isValid: false },
+    );
+
+    act(() => result.current.handleSubmit(submitEvent()));
+
+    expect(result.current.isInvalidAttempt).toBe(true);
+  });
+
+  it('stops saying it once the form is valid, and when a submit goes through', async () => {
+    const action = vi.fn(() => Promise.resolve<Result>({ ok: true }));
+    const { result, rerender } = renderHook(
+      ({ isValid }: { isValid: boolean }) =>
+        useSubmit({ isValid, action, onSuccess: vi.fn() }),
+      { wrapper, initialProps: { isValid: false } },
+    );
+    act(() => result.current.handleSubmit(submitEvent()));
+
+    rerender({ isValid: true });
+    expect(result.current.isInvalidAttempt).toBe(false);
+
+    rerender({ isValid: false });
+    act(() => result.current.handleSubmit(submitEvent()));
+    rerender({ isValid: true });
+    act(() => result.current.handleSubmit(submitEvent()));
+    expect(result.current.isInvalidAttempt).toBe(false);
+  });
+
+  it('forgets the refused submit on reset', () => {
+    const { result } = renderSubmit(
+      () => Promise.resolve<Result>({ ok: true }),
+      { isValid: false },
+    );
+    act(() => result.current.handleSubmit(submitEvent()));
+
+    act(() => result.current.reset());
+
+    expect(result.current.isInvalidAttempt).toBe(false);
+  });
+
   it('forgets the last failure on reset', async () => {
     const { result } = renderSubmit(() =>
       Promise.resolve<Result>({ ok: false, reason: 'failed' }),

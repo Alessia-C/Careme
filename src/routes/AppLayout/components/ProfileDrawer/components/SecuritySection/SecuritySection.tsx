@@ -9,6 +9,7 @@ import { useFocusAfterEdit } from '../../../../../../hooks/useFocusAfterEdit/use
 import type { PasswordEditor } from '../../../../../../hooks/usePasswordEditor/usePasswordEditor';
 import { WRONG_PASSWORD_MESSAGE } from '../../../../../../lib/accountApi';
 import {
+  INVALID_FORM_FEEDBACK,
   RATE_LIMITED_FEEDBACK,
   SERVER_ERROR_TITLE,
 } from '@/lib/feedbackMessages';
@@ -90,7 +91,11 @@ const SecuritySection = ({
             passwordPlaceholder="Enter your new password"
             confirmPlaceholder="Confirm your new password"
           />
-          {feedback && <Feedback status="error" {...feedback} />}
+          {editor.isInvalidAttempt ? (
+            <Feedback status="error" {...INVALID_FORM_FEEDBACK} />
+          ) : (
+            feedback && <Feedback status="error" {...feedback} />
+          )}
           <FormActions
             submitLabel={editor.isSubmitting ? 'Saving…' : 'Save Changes'}
             isSubmitDisabled={!editor.isValid}

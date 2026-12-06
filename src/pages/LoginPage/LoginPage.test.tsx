@@ -365,6 +365,16 @@ describe('LoginPage', () => {
     expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('says why nothing was sent when the empty form is submitted', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(submitButton());
+
+    expect(screen.getByText('Validation Error')).toBeInTheDocument();
+    expect(screen.getByText('Please fix the errors')).toBeInTheDocument();
+  });
+
   it('enables the button with a valid email and any non-empty password', async () => {
     const user = userEvent.setup();
     renderPage();

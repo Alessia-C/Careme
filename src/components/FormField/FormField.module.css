@@ -33,6 +33,12 @@
   }
 }
 
+/* With an error the red border is the only ring: while focused it is also the
+   focus indicator, so the green focus ring is left out and there is one border. */
+.field[data-status='error'] .box:focus-within {
+  outline: none;
+}
+
 .helper {
   font: var(--text-caption);
   letter-spacing: var(--tracking-caption);

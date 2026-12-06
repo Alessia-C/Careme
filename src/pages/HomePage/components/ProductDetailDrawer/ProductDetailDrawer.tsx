@@ -98,6 +98,7 @@ const ProductDetailDrawer = ({
   const {
     isSubmitting,
     errorReason,
+    isInvalidAttempt,
     handleSubmit,
     reset: resetSubmit,
   } = useSubmit({
@@ -175,7 +176,8 @@ const ProductDetailDrawer = ({
     (name) => field(name).hasError,
   );
   let editFeedback;
-  if (hasValidationError) {
+  // A refused save says it too, even when no field has been touched yet.
+  if (hasValidationError || isInvalidAttempt) {
     editFeedback = (
       <Feedback
         status="error"

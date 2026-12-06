@@ -71,7 +71,7 @@ const PersonalInfoSection = ({
           />
           {/* The email cannot be changed: it is the login of the user. */}
           <Input label="Email" value={account.email} disabled readOnly />
-          {editor.hasValidationError && (
+          {(editor.hasValidationError || editor.isInvalidAttempt) && (
             <Feedback
               status="error"
               title="Validation Error"

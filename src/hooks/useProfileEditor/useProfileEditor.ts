@@ -34,6 +34,7 @@ export function useProfileEditor(account: Account | undefined) {
   const {
     isSubmitting,
     errorReason,
+    isInvalidAttempt,
     handleSubmit,
     reset: resetSubmit,
   } = useSubmit({
@@ -67,6 +68,7 @@ export function useProfileEditor(account: Account | undefined) {
     isUpdated,
     isSubmitting,
     errorReason,
+    isInvalidAttempt,
     hasValidationError,
     field,
     handleSubmit,

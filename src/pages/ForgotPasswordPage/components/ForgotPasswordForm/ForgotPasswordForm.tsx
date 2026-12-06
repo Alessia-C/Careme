@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import SubmitButton from '@/components/SubmitButton/SubmitButton';
+import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
 import Feedback from '../../../../components/Feedback/Feedback';
 import ValidatedInput from '../../../../components/ValidatedInput/ValidatedInput';
 import authFormStyles from '../../../../components/AuthLayout/AuthForm.module.css';
@@ -17,14 +18,18 @@ const ForgotPasswordForm = ({ onSuccess }: ForgotPasswordFormProps) => {
   const { values, isValid, field } = useForm({
     email: { validate: validateEmail, error: 'Enter a valid email address' },
   });
-  const { isSubmitting, errorReason, handleSubmit } = useSubmit({
-    isValid,
-    action: () => requestPasswordReset(values.email),
-    onSuccess,
-  });
+  const { isSubmitting, errorReason, isInvalidAttempt, handleSubmit } =
+    useSubmit({
+      isValid,
+      action: () => requestPasswordReset(values.email),
+      onSuccess,
+    });
 
   return (
     <>
+      {isInvalidAttempt && (
+        <Feedback status="error" {...INVALID_FORM_FEEDBACK} />
+      )}
       {errorReason && (
         <Feedback
           status="error"
