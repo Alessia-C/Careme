@@ -2,14 +2,3 @@
   margin: var(--space-16) 0 0;
   font: var(--text-body-small);
 }
-
-.link {
-  font: var(--text-h6);
-  font-weight: 700;
-  color: var(--color-primary-900);
-
-  &:focus-visible {
-    outline: 2px solid var(--color-primary-900);
-    outline-offset: 2px;
-  }
-}

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
+import authFormStyles from '@/components/AuthLayout/AuthForm.module.css';
 import Feedback from '../../../../components/Feedback/Feedback';
 import styles from './InvalidLinkMessage.module.css';
 
@@ -31,7 +32,11 @@ const InvalidLinkMessage = ({
         description="It may have expired or already been used. Request a new password reset email to continue."
       />
       <p className={styles.linkRow}>
-        <Link ref={linkRef} to="/forgot-password" className={styles.link}>
+        <Link
+          ref={linkRef}
+          to="/forgot-password"
+          className={authFormStyles.footerLink}
+        >
           Request a new link
         </Link>
       </p>

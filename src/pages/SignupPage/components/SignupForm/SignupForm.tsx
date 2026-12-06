@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import authFormStyles from '@/components/AuthLayout/AuthForm.module.css';
 import SubmitButton from '@/components/SubmitButton/SubmitButton';
 import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
 import Feedback from '../../../../components/Feedback/Feedback';
@@ -13,7 +14,6 @@ import {
   validatePassword,
 } from '../../../../../shared/validation';
 import PasswordFields from '../../../../components/PasswordFields/PasswordFields';
-import styles from './SignupForm.module.css';
 
 interface SignupFormProps {
   onSuccess: () => void;
@@ -55,7 +55,7 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
         />
       )}
       <form
-        className={styles.form}
+        className={authFormStyles.form}
         onSubmit={handleSubmit}
         noValidate
         data-testid="signup-form"
@@ -86,15 +86,15 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
           password={field('password')}
           confirmPassword={field('confirmPassword')}
         />
-        <div className={styles.actions}>
+        <div className={authFormStyles.actions}>
           <SubmitButton
             label={isSubmitting ? 'Creating account…' : 'Create account'}
             isDisabled={!isValid}
             isSubmitting={isSubmitting}
           />
-          <p className={styles.loginRow}>
+          <p className={authFormStyles.footerRow}>
             Already have an account?{' '}
-            <Link to="/login" className={styles.loginLink}>
+            <Link to="/login" className={authFormStyles.footerLink}>
               Log in
             </Link>
           </p>

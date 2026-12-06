@@ -1,3 +1,4 @@
+import closeStyles from '@/components/CloseButton/CloseButton.module.css';
 import styles from './Feedback.module.css';
 
 export type FeedbackStatus = 'success' | 'error' | 'info';
@@ -38,10 +39,10 @@ const Feedback = ({
         <button
           type="button"
           aria-label="Close message"
-          className={styles.close}
+          className={closeStyles.close}
           onClick={onClose}
         >
-          <span aria-hidden="true" className={styles.closeIcon} />
+          <span aria-hidden="true" className={closeStyles.closeIcon} />
         </button>
       )}
     </div>
