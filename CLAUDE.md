@@ -8,7 +8,7 @@ Careme: a web app for tracking personal skincare/makeup products (name, brand, c
 
 Requires Node 22.13+ (`.nvmrc`); ESLint 10 fails on older Node.
 
-Approved stack: React 19 + Vite + TypeScript, React Router (`react-router`, Data mode with `createBrowserRouter`), Zustand (global state), React Query (data fetching), CSS Modules, Supabase (Postgres + Auth), Node.js + Express on Vercel serverless functions, Vitest, Playwright, Sentry, UptimeRobot. Form libraries are not chosen yet: ask, do not pick one.
+Approved stack: React 19 + Vite + TypeScript, React Router (`react-router`, Data mode with `createBrowserRouter`), Zustand (global state), React Query (data fetching), CSS Modules, Supabase (Postgres + Auth), Node.js + Express on Vercel serverless functions, Vitest, Playwright, Sentry, UptimeRobot. Form libraries are not chosen yet: ask, do not pick one. Forms are built with our own `FormFields` component (`src/components/FormFields/`) on top of `useForm`, with no form library (decision from issue #204, details in `docs/architecture/frontend.md`).
 
 ## Commands
 
