@@ -23,6 +23,12 @@
   --color-primary-800: #779d77;
   --color-primary-900: #5f825f;
 
+  /* Solid primary buttons: darker than the brand greens so white text passes
+     4.5:1 (5.05:1 base, 6.08:1 hover, 7.46:1 press). Pending design sign-off. */
+  --color-primary-action: #557755;
+  --color-primary-action-hover: #4a6a4a;
+  --color-primary-action-press: #3f5c3f;
+
   /* Colors: grey */
   --color-grey-100: #f4f4f4;
   --color-grey-200: #e2e2e3;
