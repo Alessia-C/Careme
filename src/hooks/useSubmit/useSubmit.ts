@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
 type SubmitResult = { ok: true } | { ok: false; reason: string };
@@ -27,11 +28,20 @@ export function useSubmit<Result extends SubmitResult>({
     },
   });
 
+  // A submit refused because the form is not valid: the form says why, so the
+  // user is not left wondering why nothing happened.
+  const [wasRefused, setWasRefused] = useState(false);
+
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!isValid || isPending) {
+    if (isPending) {
       return;
     }
+    if (!isValid) {
+      setWasRefused(true);
+      return;
+    }
+    setWasRefused(false);
     mutate();
   };
 
@@ -42,6 +52,19 @@ export function useSubmit<Result extends SubmitResult>({
       ? (data.reason as Extract<Result, { ok: false }>['reason'])
       : null;
 
-  // `reset` forgets the last failure, for a form that is shown again.
-  return { isSubmitting: isPending, errorReason, handleSubmit, reset };
+  // `reset` forgets the last failure and the refused submit, for a form that is
+  // shown again.
+  const resetSubmit = () => {
+    reset();
+    setWasRefused(false);
+  };
+
+  return {
+    isSubmitting: isPending,
+    errorReason,
+    // Cleared as soon as the form is valid: then the refusal is no longer true.
+    isInvalidAttempt: wasRefused && !isValid,
+    handleSubmit,
+    reset: resetSubmit,
+  };
 }

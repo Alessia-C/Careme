@@ -22,6 +22,8 @@ interface DialogProps {
   showCloseOnMobile?: boolean;
   // Esc is ignored: an action that cannot be abandoned is running.
   preventClose?: boolean;
+  // Names the dialog in tests and when debugging.
+  'data-testid'?: string;
 }
 
 const Dialog = ({
@@ -37,6 +39,7 @@ const Dialog = ({
   subtitle,
   showCloseOnMobile = false,
   preventClose = false,
+  'data-testid': testId,
 }: DialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -115,7 +118,9 @@ const Dialog = ({
   return (
     <dialog
       ref={ref}
-      role={role}
+      data-testid={testId}
+      // A <dialog> is already a dialog: the role is set only when it differs.
+      role={role === 'dialog' ? undefined : role}
       aria-labelledby={titleId}
       aria-describedby={describedBy}
       onCancel={handleCancel}

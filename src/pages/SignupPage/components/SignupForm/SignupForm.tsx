@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import Button from '../../../../components/Button/Button';
+import SubmitButton from '@/components/SubmitButton/SubmitButton';
+import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
 import Feedback from '../../../../components/Feedback/Feedback';
 import ValidatedInput from '../../../../components/ValidatedInput/ValidatedInput';
 import { useForm } from '../../../../hooks/useForm/useForm';
@@ -28,20 +29,24 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
       validate: (confirm, current) => confirm === current.password,
     },
   });
-  const { isSubmitting, errorReason, handleSubmit } = useSubmit({
-    isValid,
-    action: () =>
-      signup({
-        firstName: values.firstName,
-        lastName: values.lastName,
-        email: values.email,
-        password: values.password,
-      }),
-    onSuccess,
-  });
+  const { isSubmitting, errorReason, isInvalidAttempt, handleSubmit } =
+    useSubmit({
+      isValid,
+      action: () =>
+        signup({
+          firstName: values.firstName,
+          lastName: values.lastName,
+          email: values.email,
+          password: values.password,
+        }),
+      onSuccess,
+    });
 
   return (
     <>
+      {isInvalidAttempt && (
+        <Feedback status="error" {...INVALID_FORM_FEEDBACK} />
+      )}
       {errorReason && (
         <Feedback
           status="error"
@@ -49,7 +54,12 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
           description={COMMON_AUTH_ERROR_DESCRIPTIONS[errorReason]}
         />
       )}
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
+      <form
+        className={styles.form}
+        onSubmit={handleSubmit}
+        noValidate
+        data-testid="signup-form"
+      >
         <ValidatedInput
           label="First Name*"
           placeholder="John"
@@ -77,10 +87,10 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
           confirmPassword={field('confirmPassword')}
         />
         <div className={styles.actions}>
-          <Button
-            type="submit"
+          <SubmitButton
             label={isSubmitting ? 'Creating account…' : 'Create account'}
-            disabled={!isValid || isSubmitting}
+            isDisabled={!isValid}
+            isSubmitting={isSubmitting}
           />
           <p className={styles.loginRow}>
             Already have an account?{' '}

@@ -1,4 +1,7 @@
+import { SAVING_MESSAGE } from '@/lib/feedbackMessages';
 import Button from '../Button/Button';
+import SubmitButton from '../SubmitButton/SubmitButton';
+import VisuallyHidden from '../VisuallyHidden/VisuallyHidden';
 import styles from './FormActions.module.css';
 
 interface FormActionsProps {
@@ -26,11 +29,10 @@ const FormActions = ({
   onCancel,
 }: FormActionsProps) => (
   <div className={styles.actions}>
-    <Button
-      type="submit"
+    <SubmitButton
       label={submitLabel}
-      disabled={isSubmitDisabled}
-      aria-disabled={isSubmitting || undefined}
+      isDisabled={isSubmitDisabled}
+      isSubmitting={isSubmitting}
     />
     <Button
       label="Cancel"
@@ -39,6 +41,11 @@ const FormActions = ({
       aria-disabled={isCancelDisabled || undefined}
       onClick={onCancel}
     />
+    {/* Always here, so the change is announced: a user who tries to leave
+        while sending hears why nothing happens. */}
+    <VisuallyHidden as="p" ariaLive="polite">
+      {isSubmitting ? SAVING_MESSAGE : ''}
+    </VisuallyHidden>
   </div>
 );
 

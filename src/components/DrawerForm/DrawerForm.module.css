@@ -6,12 +6,17 @@
   min-height: 0;
 }
 
+/* The scroll box clips what goes past its edge, and the focus ring of a field
+   is drawn 4px outside it: the padding gives the ring room, and the negative
+   margin keeps the fields where they were. */
 .fields {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: var(--space-20);
   min-height: 0;
+  margin: calc(var(--space-4) * -1);
+  padding: var(--space-4);
   overflow-y: auto;
 }
 

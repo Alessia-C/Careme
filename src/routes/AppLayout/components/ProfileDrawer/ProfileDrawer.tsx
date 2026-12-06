@@ -4,9 +4,9 @@ import Drawer from '../../../../components/Drawer/Drawer';
 import UnsavedChangesModal from '../../../../components/UnsavedChangesModal/UnsavedChangesModal';
 import VisuallyHiddenStatus from '../../../../components/VisuallyHiddenStatus/VisuallyHiddenStatus';
 import { useAccount } from '../../../../hooks/useAccount/useAccount';
+import { useLeaveConfirmation } from '@/hooks/useLeaveConfirmation/useLeaveConfirmation';
 import { usePasswordEditor } from '../../../../hooks/usePasswordEditor/usePasswordEditor';
 import { useProfileEditor } from '../../../../hooks/useProfileEditor/useProfileEditor';
-import { useUnsavedChangesGuard } from '../../../../hooks/useUnsavedChangesGuard/useUnsavedChangesGuard';
 import {
   PASSWORD_CHANGED_MESSAGE,
   PROFILE_UPDATED_MESSAGE,
@@ -36,15 +36,12 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
   const isAdmin = useAuthStore((state) => state.role === 'admin');
   const profile = useProfileEditor(account);
   const password = usePasswordEditor();
-  const [leaveRequest, setLeaveRequest] = useState<LeaveRequest | null>(null);
   const [isConfirmingDeletion, setIsConfirmingDeletion] = useState(false);
 
   const hasChanges =
     (profile.isEditing && profile.isDirty) ||
     (password.isEditing && password.isDirty);
   const isSubmitting = profile.isSubmitting || password.isSubmitting;
-  // The drawer is in every page, closed: it must not hold the user back then.
-  const guard = useUnsavedChangesGuard(open && hasChanges);
 
   // The drawer stays in the page when it is closed: ending the forms first
   // empties the passwords that were typed, so they do not wait there for the
@@ -55,39 +52,21 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
     onClose();
   };
 
-  // While it is being saved the answer is on its way, so leaving waits.
-  const requestLeave = (request: LeaveRequest, isDirty: boolean) => {
-    if (isSubmitting) return;
-    if (isDirty) {
-      setLeaveRequest(request);
-    } else if (request === 'cancel-profile') {
-      profile.cancel();
-    } else if (request === 'cancel-password') {
-      password.cancel();
-    } else {
-      closeDrawer();
-    }
-  };
-
-  const keepEditing = () => {
-    if (guard.isBlocked) guard.stay();
-    setLeaveRequest(null);
-  };
-
-  const discardChanges = () => {
-    const request = leaveRequest;
-    setLeaveRequest(null);
-    if (guard.isBlocked) {
-      // The user leaves the page: the header, and so this drawer, stays on the
-      // next one, so it must not keep the forms open with what was typed.
-      closeDrawer();
-      guard.proceed();
-      return;
-    }
-    if (request === 'cancel-profile') profile.cancel();
-    if (request === 'cancel-password') password.cancel();
-    if (request === 'close') closeDrawer();
-  };
+  // The drawer is in every page, closed: it must not hold the user back then.
+  // A navigation that is let through closes the drawer too, because the header,
+  // and so this drawer, stays on the next page: it must not keep the forms open
+  // with what was typed.
+  const { isAsking, requestLeave, keepEditing, discardChanges } =
+    useLeaveConfirmation<LeaveRequest>({
+      isGuarded: open && hasChanges,
+      isSubmitting,
+      onLeave: (request) => {
+        if (request === 'cancel-profile') profile.cancel();
+        else if (request === 'cancel-password') password.cancel();
+        else closeDrawer();
+      },
+      onLeaveNavigation: closeDrawer,
+    });
 
   // Always in the drawer, and only its text changes: the confirmation boxes
   // appear already filled, which many screen readers do not announce, and they
@@ -145,7 +124,7 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
           to the badge that opened it. The other way round, the modal would take
           it back to a button that is already gone (see FormDrawer). */}
       <UnsavedChangesModal
-        open={leaveRequest !== null || guard.isBlocked}
+        open={isAsking}
         onDiscard={discardChanges}
         onContinue={keepEditing}
       />
@@ -156,6 +135,7 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
         onCancel={() => setIsConfirmingDeletion(false)}
       />
       <Drawer
+        data-testid="profile-drawer"
         open={open}
         title="Your Profile"
         onClose={() => requestLeave('close', hasChanges)}

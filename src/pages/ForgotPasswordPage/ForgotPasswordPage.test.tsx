@@ -53,15 +53,16 @@ describe('ForgotPasswordPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Email*')).toBeInTheDocument();
     expect(screen.queryByLabelText(/password\*/i)).toBeNull();
+    expect(screen.getByTestId('forgot-password-form')).toBeInTheDocument();
   });
 
   it('keeps the button disabled until the email is valid', async () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(sendButton()).toBeDisabled();
+    expect(sendButton()).toHaveAttribute('aria-disabled', 'true');
     await user.type(screen.getByLabelText('Email*'), 'jane@example');
-    expect(sendButton()).toBeDisabled();
+    expect(sendButton()).toHaveAttribute('aria-disabled', 'true');
     await user.type(screen.getByLabelText('Email*'), '.com');
     expect(sendButton()).toBeEnabled();
   });

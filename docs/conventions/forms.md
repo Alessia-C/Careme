@@ -11,3 +11,4 @@ Moved from CLAUDE.md. Read it when building or changing any form with user input
   - A form with no changes, or one just submitted successfully, leaves without asking.
   - Reuse the one shared confirmation component and the dirty tracking of `useForm`: do not reimplement them per form.
   - Every form issue lists these cases in its acceptance criteria.
+- Identifiers: the main components of a form carry a `data-testid` in kebab-case, so they can be found in tests and when debugging. The `<form>` gets `<name>-form` (e.g. `login-form`), its drawer or modal gets `<name>` (e.g. `add-product-drawer`, whose form is `add-product-drawer-form`). The shared `Drawer`, `Dialog`, `Modal`, `DrawerForm` and `FormDrawer` take it as a `data-testid` prop.

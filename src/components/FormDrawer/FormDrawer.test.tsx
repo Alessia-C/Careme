@@ -28,6 +28,7 @@ const renderDrawer = ({
         <>
           <Link to="/other">Go elsewhere</Link>
           <FormDrawer
+            data-testid="test-drawer"
             open
             title="Add Product"
             onClose={onClose}
@@ -55,6 +56,12 @@ const renderDrawer = ({
 };
 
 describe('FormDrawer', () => {
+  it('names the drawer and its form for tests and debugging', () => {
+    renderDrawer();
+    expect(screen.getByTestId('test-drawer')).toBeInTheDocument();
+    expect(screen.getByTestId('test-drawer-form')).toBeInTheDocument();
+  });
+
   it('shows the title, the fields and the buttons', () => {
     renderDrawer();
     expect(
@@ -94,7 +101,10 @@ describe('FormDrawer', () => {
 
   it('disables the submit button but not Cancel', () => {
     renderDrawer({ isSubmitDisabled: true });
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
   });
 

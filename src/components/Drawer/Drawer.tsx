@@ -15,6 +15,8 @@ interface DrawerProps {
   // Set to false when a click outside must not close it (e.g. it holds a form
   // or a product being read): the X and Esc still ask to close.
   closeOnBackdropClick?: boolean;
+  // Names the drawer in tests and when debugging.
+  'data-testid'?: string;
   children: ReactNode;
 }
 
@@ -29,6 +31,7 @@ const Drawer = ({
   footer,
   showCloseOnMobile,
   closeOnBackdropClick,
+  'data-testid': testId,
   children,
 }: DrawerProps) => (
   <Dialog
@@ -39,6 +42,7 @@ const Drawer = ({
     showCloseOnMobile={showCloseOnMobile}
     closeOnBackdropClick={closeOnBackdropClick}
     layout="side"
+    data-testid={testId}
   >
     <div className={styles.body}>
       {children}

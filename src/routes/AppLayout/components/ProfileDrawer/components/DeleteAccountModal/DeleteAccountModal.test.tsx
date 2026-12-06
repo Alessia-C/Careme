@@ -72,7 +72,7 @@ describe('DeleteAccountModal', () => {
     expect(
       await screen.findByRole('button', { name: 'Deleting…' }),
     ).toHaveAttribute('aria-disabled', 'true');
-    expect(button('Cancel')).toBeDisabled();
+    expect(button('Cancel')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it.each([

@@ -27,6 +27,7 @@ const ProductEditForm = ({
   feedback,
 }: ProductEditFormProps) => (
   <DrawerForm
+    data-testid="product-edit-form"
     onSubmit={onSubmit}
     onCancel={onCancel}
     submitLabel={isSubmitting ? 'Saving…' : 'Save Changes'}

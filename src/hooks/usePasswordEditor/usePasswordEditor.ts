@@ -30,6 +30,7 @@ export function usePasswordEditor() {
   const {
     isSubmitting,
     errorReason,
+    isInvalidAttempt,
     handleSubmit,
     reset: resetSubmit,
   } = useSubmit({
@@ -100,6 +101,7 @@ export function usePasswordEditor() {
     isChanged,
     isSubmitting,
     errorReason,
+    isInvalidAttempt,
     newPasswordError,
     field,
     handleSubmit,
