@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
 import { logout } from '../../lib/authApi';
 import { broadcastLogout } from '../../lib/logoutChannel';
@@ -10,6 +11,7 @@ import { useEndSession } from '../useEndSession/useEndSession';
 // instead of saying the session simply expired.
 export function useExpireSession() {
   const endSession = useEndSession();
+  const { mutateAsync: logoutAsync } = useMutation({ mutationFn: logout });
   // Several requests can fail with 401 together: end the session only once.
   const isExpiring = useRef(false);
 
@@ -19,12 +21,12 @@ export function useExpireSession() {
     }
     isExpiring.current = true;
     try {
-      const { ok } = await logout();
+      const { ok } = await logoutAsync();
       const reason = ok ? 'expired' : 'unconfirmed';
       endSession(reason);
       broadcastLogout(reason);
     } finally {
       isExpiring.current = false;
     }
-  }, [endSession]);
+  }, [endSession, logoutAsync]);
 }
