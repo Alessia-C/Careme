@@ -44,7 +44,12 @@ const LoginForm = () => {
           description={LOGIN_ERROR_DESCRIPTIONS[errorReason]}
         />
       )}
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
+      <form
+        className={styles.form}
+        onSubmit={handleSubmit}
+        noValidate
+        data-testid="login-form"
+      >
         <ValidatedInput
           label="Email*"
           type="email"

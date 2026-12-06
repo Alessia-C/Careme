@@ -60,6 +60,7 @@ const AddProductDrawer = ({ open, onClose }: AddProductDrawerProps) => {
 
   return (
     <FormDrawer
+      data-testid="add-product-drawer"
       open={open}
       title="Add Product"
       onClose={onClose}

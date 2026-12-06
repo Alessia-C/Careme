@@ -19,6 +19,8 @@ interface DrawerFormProps {
   feedback?: ReactNode;
   // The fields.
   children: ReactNode;
+  // Names the form in tests and when debugging.
+  'data-testid'?: string;
 }
 
 // The form inside a drawer: the fields scroll on their own, the messages
@@ -32,8 +34,14 @@ const DrawerForm = ({
   isCancelDisabled = false,
   feedback,
   children,
+  'data-testid': testId,
 }: DrawerFormProps) => (
-  <form className={styles.form} onSubmit={onSubmit} noValidate>
+  <form
+    className={styles.form}
+    onSubmit={onSubmit}
+    noValidate
+    data-testid={testId}
+  >
     <div className={styles.fields}>
       {children}
       {feedback}

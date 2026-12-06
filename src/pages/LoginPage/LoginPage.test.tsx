@@ -72,6 +72,7 @@ describe('LoginPage - after the session expired', () => {
       'Your session expired due to inactivity',
     );
     expect(screen.queryByText('You have been signed out')).toBeNull();
+    expect(screen.getByTestId('login-form')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Sign in to your account' }),
     ).toHaveFocus();

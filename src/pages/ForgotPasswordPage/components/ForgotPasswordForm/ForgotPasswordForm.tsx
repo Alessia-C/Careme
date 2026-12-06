@@ -32,7 +32,12 @@ const ForgotPasswordForm = ({ onSuccess }: ForgotPasswordFormProps) => {
           description={COMMON_AUTH_ERROR_DESCRIPTIONS[errorReason]}
         />
       )}
-      <form className={authFormStyles.form} onSubmit={handleSubmit} noValidate>
+      <form
+        className={authFormStyles.form}
+        onSubmit={handleSubmit}
+        noValidate
+        data-testid="forgot-password-form"
+      >
         <ValidatedInput
           label="Email*"
           type="email"

@@ -82,6 +82,7 @@ describe('ResetPasswordPage with a valid link', () => {
     expect(screen.getByLabelText('New Password*')).toBeInTheDocument();
     expect(screen.getByLabelText('Confirm Password*')).toBeInTheDocument();
     expect(screen.queryByLabelText('Email*')).toBeNull();
+    expect(screen.getByTestId('reset-password-form')).toBeInTheDocument();
   });
 
   it('removes the tokens from the address bar and keeps them out of the DOM', async () => {

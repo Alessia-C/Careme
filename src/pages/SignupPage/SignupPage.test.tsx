@@ -46,6 +46,7 @@ describe('SignupPage', () => {
     expect(
       screen.getByRole('heading', { name: 'Create your account' }),
     ).toBeInTheDocument();
+    expect(screen.getByTestId('signup-form')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute(
       'href',
       '/login',

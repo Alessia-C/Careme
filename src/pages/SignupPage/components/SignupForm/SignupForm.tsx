@@ -49,7 +49,12 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
           description={COMMON_AUTH_ERROR_DESCRIPTIONS[errorReason]}
         />
       )}
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
+      <form
+        className={styles.form}
+        onSubmit={handleSubmit}
+        noValidate
+        data-testid="signup-form"
+      >
         <ValidatedInput
           label="First Name*"
           placeholder="John"

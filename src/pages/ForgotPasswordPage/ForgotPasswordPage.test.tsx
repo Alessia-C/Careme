@@ -53,6 +53,7 @@ describe('ForgotPasswordPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Email*')).toBeInTheDocument();
     expect(screen.queryByLabelText(/password\*/i)).toBeNull();
+    expect(screen.getByTestId('forgot-password-form')).toBeInTheDocument();
   });
 
   it('keeps the button disabled until the email is valid', async () => {

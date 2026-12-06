@@ -44,6 +44,12 @@ describe('AddProductDrawer', () => {
     vi.unstubAllGlobals();
   });
 
+  it('names the drawer and its form for tests and debugging', () => {
+    renderDrawer();
+    expect(screen.getByTestId('add-product-drawer')).toBeInTheDocument();
+    expect(screen.getByTestId('add-product-drawer-form')).toBeInTheDocument();
+  });
+
   it('shows the fields with Makeup and New selected', () => {
     renderDrawer();
     expect(

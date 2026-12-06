@@ -64,7 +64,12 @@ const ResetPasswordForm = ({ tokens }: ResetPasswordFormProps) => {
           description={RESET_ERROR_DESCRIPTIONS[errorReason]}
         />
       )}
-      <form className={authFormStyles.form} onSubmit={handleSubmit} noValidate>
+      <form
+        className={authFormStyles.form}
+        onSubmit={handleSubmit}
+        noValidate
+        data-testid="reset-password-form"
+      >
         <PasswordFields
           password={field('password')}
           confirmPassword={field('confirmPassword')}
