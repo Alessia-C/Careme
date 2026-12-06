@@ -49,7 +49,11 @@ const PersonalInfoSection = ({
   if (editor.isEditing) {
     return (
       <ProfileSection title="Personal Information">
-        <form onSubmit={editor.handleSubmit} noValidate>
+        <form
+          onSubmit={editor.handleSubmit}
+          noValidate
+          data-testid="personal-info-form"
+        >
           <ValidatedInput
             ref={focusOnMount}
             label="First Name*"

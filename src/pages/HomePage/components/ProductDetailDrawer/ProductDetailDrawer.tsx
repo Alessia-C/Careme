@@ -9,7 +9,7 @@ import VisuallyHiddenStatus from '../../../../components/VisuallyHiddenStatus/Vi
 import { useForm } from '../../../../hooks/useForm/useForm';
 import { useProduct } from '../../../../hooks/useProduct/useProduct';
 import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
-import { useUnsavedChangesGuard } from '../../../../hooks/useUnsavedChangesGuard/useUnsavedChangesGuard';
+import { useLeaveConfirmation } from '@/hooks/useLeaveConfirmation/useLeaveConfirmation';
 import {
   RATE_LIMITED_FEEDBACK,
   SERVER_ERROR_TITLE,
@@ -78,7 +78,6 @@ const ProductDetailDrawer = ({
 
   const [mode, setMode] = useState<'view' | 'edit'>('view');
   const [isUpdated, setIsUpdated] = useState(false);
-  const [leaveRequest, setLeaveRequest] = useState<LeaveRequest | null>(null);
   // Without the product there is nothing to edit, even if the form is open.
   const isEditing = mode === 'edit' && product !== undefined;
   // A failed request wins over the cached product: if it was removed from
@@ -119,7 +118,16 @@ const ProductDetailDrawer = ({
       endEdit();
     },
   });
-  const guard = useUnsavedChangesGuard(isEditing && isDirty);
+  // Only the edit has changes to lose: the view is always left at once.
+  const { isAsking, requestLeave, keepEditing, discardChanges } =
+    useLeaveConfirmation<LeaveRequest>({
+      isGuarded: isEditing && isDirty,
+      isSubmitting,
+      onLeave: (request) => {
+        endEdit();
+        if (request === 'close') onClose();
+      },
+    });
 
   // The button the user pressed is gone when the form closes, and the focus
   // would fall to the dialog: it goes to the button that took its place.
@@ -139,40 +147,10 @@ const ProductDetailDrawer = ({
     setMode('edit');
   };
 
-  const handleCancel = () => {
-    if (isDirty) {
-      setLeaveRequest('cancel');
-    } else {
-      endEdit();
-    }
-  };
+  const handleCancel = () => requestLeave('cancel', isDirty);
 
-  // Esc, the X and the backdrop. While it is being saved the answer is on its
-  // way, so it waits.
-  const handleDrawerClose = () => {
-    if (isEditing && isSubmitting) return;
-    if (isEditing && isDirty) {
-      setLeaveRequest('close');
-    } else {
-      onClose();
-    }
-  };
-
-  const keepEditing = () => {
-    if (guard.isBlocked) guard.stay();
-    setLeaveRequest(null);
-  };
-
-  const discardChanges = () => {
-    const request = leaveRequest;
-    setLeaveRequest(null);
-    if (guard.isBlocked) {
-      guard.proceed();
-      return;
-    }
-    endEdit();
-    if (request === 'close') onClose();
-  };
+  // Esc, the X and the backdrop.
+  const handleDrawerClose = () => requestLeave('close', isEditing && isDirty);
 
   // "Try again" is replaced by the loader as soon as the request starts, and
   // the focus would fall to the page. It goes to the content, which stays.
@@ -245,6 +223,7 @@ const ProductDetailDrawer = ({
   return (
     <>
       <Drawer
+        data-testid="product-detail-drawer"
         open={open}
         title={isEditing ? 'Update Product' : (shown?.name ?? '')}
         subtitle={isEditing ? undefined : shown?.brand}
@@ -281,7 +260,7 @@ const ProductDetailDrawer = ({
         <VisuallyHiddenStatus>{announcement}</VisuallyHiddenStatus>
       </Drawer>
       <UnsavedChangesModal
-        open={leaveRequest !== null || guard.isBlocked}
+        open={isAsking}
         onDiscard={discardChanges}
         onContinue={keepEditing}
       />

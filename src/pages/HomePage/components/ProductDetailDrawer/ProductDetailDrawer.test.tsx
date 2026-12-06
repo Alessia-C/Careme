@@ -91,6 +91,17 @@ afterEach(() => {
 });
 
 describe('ProductDetailDrawer', () => {
+  it('names the drawer and its edit form for tests and debugging', async () => {
+    mockFetch(() => jsonResponse({ product }));
+    const user = userEvent.setup();
+    renderDrawer();
+
+    await user.click(await screen.findByRole('button', { name: 'Update' }));
+
+    expect(screen.getByTestId('product-detail-drawer')).toBeInTheDocument();
+    expect(screen.getByTestId('product-edit-form')).toBeInTheDocument();
+  });
+
   it('shows the name and the brand of the list while it loads', () => {
     mockFetch(() => jsonResponse({ product }));
     renderDrawer();

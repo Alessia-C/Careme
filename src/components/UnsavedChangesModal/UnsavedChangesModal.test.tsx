@@ -16,6 +16,11 @@ const renderModal = (open = true) => {
 };
 
 describe('UnsavedChangesModal', () => {
+  it('names the modal for tests and debugging', () => {
+    renderModal();
+    expect(screen.getByTestId('unsaved-changes-modal')).toBeInTheDocument();
+  });
+
   it('warns that the changes will be lost', () => {
     renderModal();
     const dialog = screen.getByRole('alertdialog', {

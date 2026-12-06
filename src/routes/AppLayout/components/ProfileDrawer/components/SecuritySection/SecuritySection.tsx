@@ -63,7 +63,11 @@ const SecuritySection = ({
 
     return (
       <ProfileSection title="Security">
-        <form onSubmit={editor.handleSubmit} noValidate>
+        <form
+          onSubmit={editor.handleSubmit}
+          noValidate
+          data-testid="password-form"
+        >
           <PasswordInput
             ref={focusOnMount}
             label="Current Password*"

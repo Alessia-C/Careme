@@ -25,6 +25,8 @@ interface ModalProps {
   // Esc: by default it is the same as Cancel, but a modal whose safe answer is
   // the confirm button (e.g. "Continue editing") sends it there.
   onDismiss?: () => void;
+  // Names the modal in tests and when debugging.
+  'data-testid'?: string;
 }
 
 const Modal = ({
@@ -40,6 +42,7 @@ const Modal = ({
   onCancel,
   focusConfirm = false,
   onDismiss = onCancel,
+  'data-testid': testId,
 }: ModalProps) => (
   <Dialog
     open={open}
@@ -50,6 +53,7 @@ const Modal = ({
     closeOnBackdropClick={false}
     preventClose={isConfirming}
     className={styles.modal}
+    data-testid={testId}
   >
     {feedback}
     <div className={styles.actions}>

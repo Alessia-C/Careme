@@ -109,6 +109,7 @@ describe('ProfileDrawer - loading', () => {
     expect(screen.getByText('Loading profile…')).toBeInTheDocument();
     expect(await screen.findByText('jane@example.com')).toBeInTheDocument();
     expect(screen.queryByText('Loading profile…')).not.toBeInTheDocument();
+    expect(screen.getByTestId('profile-drawer')).toBeInTheDocument();
   });
 
   it('shows the error state when the profile cannot be loaded', async () => {
@@ -228,6 +229,17 @@ describe('ProfileDrawer - delete account', () => {
   });
 });
 
+describe('ProfileDrawer - password', () => {
+  it('names the password form for tests and debugging', async () => {
+    mockApi(loaded);
+    await openLoadedDrawer();
+
+    await userEvent.click(button('Change Password'));
+
+    expect(screen.getByTestId('password-form')).toBeInTheDocument();
+  });
+});
+
 describe('ProfileDrawer - personal information', () => {
   it('opens the form with the names and a disabled email', async () => {
     mockApi(loaded);
@@ -239,6 +251,7 @@ describe('ProfileDrawer - personal information', () => {
     expect(screen.getByLabelText('Last Name*')).toHaveValue('Doe');
     expect(screen.getByLabelText('Email')).toBeDisabled();
     expect(screen.getByLabelText('First Name*')).toHaveFocus();
+    expect(screen.getByTestId('personal-info-form')).toBeInTheDocument();
   });
 
   it('disables the password and the delete buttons while it is open', async () => {
