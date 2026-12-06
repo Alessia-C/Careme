@@ -11,6 +11,11 @@
   gap: var(--space-16);
   align-items: stretch;
   margin-top: var(--space-24);
+
+  /* The submit button fills the form width, like in the design. */
+  & button {
+    justify-content: center;
+  }
 }
 
 .footerRow {

@@ -1,4 +1,5 @@
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import authFormStyles from '@/components/AuthLayout/AuthForm.module.css';
 import SubmitButton from '@/components/SubmitButton/SubmitButton';
 import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
 import Feedback from '../../../../components/Feedback/Feedback';
@@ -50,7 +51,7 @@ const LoginForm = () => {
         />
       )}
       <form
-        className={styles.form}
+        className={authFormStyles.form}
         onSubmit={handleSubmit}
         noValidate
         data-testid="login-form"
@@ -79,15 +80,15 @@ const LoginForm = () => {
             Forgot password?
           </Link>
         </div>
-        <div className={styles.actions}>
+        <div className={authFormStyles.actions}>
           <SubmitButton
             label={isSubmitting ? 'Signing in…' : 'Sign in'}
             isDisabled={!isValid}
             isSubmitting={isSubmitting}
           />
-          <p className={styles.signupRow}>
+          <p className={authFormStyles.footerRow}>
             You don’t have an account?{' '}
-            <Link to="/signup" className={styles.signupLink}>
+            <Link to="/signup" className={authFormStyles.footerLink}>
               Go to the registration
             </Link>
           </p>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import type { MouseEvent, ReactNode, SyntheticEvent } from 'react';
+import closeStyles from '@/components/CloseButton/CloseButton.module.css';
 import styles from './Dialog.module.css';
 
 interface DialogProps {
@@ -149,6 +150,7 @@ const Dialog = ({
               type="button"
               aria-label="Close"
               className={[
+                closeStyles.close,
                 styles.close,
                 showCloseOnMobile && styles.closeOnMobile,
               ]
@@ -156,7 +158,7 @@ const Dialog = ({
                 .join(' ')}
               onClick={onClose}
             >
-              <span aria-hidden="true" className={styles.closeIcon} />
+              <span aria-hidden="true" className={closeStyles.closeIcon} />
             </button>
           </div>
         ) : (

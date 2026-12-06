@@ -146,40 +146,6 @@ body:has(dialog[open]) {
   margin-block-start: var(--space-4);
 }
 
-/* 24px is the minimum target size (WCAG 2.5.8): base.css resets the padding,
-   so the size is set here and the 14px icon is centered in it. */
-.close {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  min-height: 24px;
-  background: transparent;
-  color: var(--color-black-100);
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 1px;
-  }
-}
-
-.closeIcon {
-  display: block;
-  width: 14px;
-  height: 14px;
-  background-color: currentColor;
-  mask: url('../../assets/icons/close.svg') no-repeat center / contain;
-}
-
-/* Forced colors ignore background-color, which would hide the masked icon. */
-@media (forced-colors: active) {
-  .closeIcon {
-    background-color: ButtonText;
-  }
-}
-
 /* Phones: the panel takes the whole width under the header, flat on the grey
    page background, with a bigger title. There is no close button unless the
    panel asks for it: a form has its own Cancel, and nothing is left to tap
