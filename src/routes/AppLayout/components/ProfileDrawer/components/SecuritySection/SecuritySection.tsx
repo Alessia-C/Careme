@@ -8,7 +8,10 @@ import VisuallyHidden from '../../../../../../components/VisuallyHidden/Visually
 import { useFocusAfterEdit } from '../../../../../../hooks/useFocusAfterEdit/useFocusAfterEdit';
 import type { PasswordEditor } from '../../../../../../hooks/usePasswordEditor/usePasswordEditor';
 import { WRONG_PASSWORD_MESSAGE } from '../../../../../../lib/accountApi';
-import { RATE_LIMITED_FEEDBACK } from '../../../../../../lib/feedbackMessages';
+import {
+  RATE_LIMITED_FEEDBACK,
+  SERVER_ERROR_TITLE,
+} from '@/lib/feedbackMessages';
 import { focusOnMount } from '../../../../../../lib/focusOnMount';
 import { PASSWORD_CHANGED_MESSAGE } from '../../../../../../lib/profileForm';
 import FieldValue from '../FieldValue/FieldValue';
@@ -17,7 +20,7 @@ import ProfileSection from '../ProfileSection/ProfileSection';
 // The wrong current password is shown on its field, not here.
 const ERROR_FEEDBACK = {
   failed: {
-    title: 'Server Error',
+    title: SERVER_ERROR_TITLE,
     description:
       'Something went wrong — We couldn’t change your password. Please try again.',
   },

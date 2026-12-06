@@ -3,6 +3,7 @@ import Feedback from '../../../../components/Feedback/Feedback';
 import FormDrawer from '../../../../components/FormDrawer/FormDrawer';
 import { useForm } from '../../../../hooks/useForm/useForm';
 import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
+import { RATE_LIMITED_MESSAGE } from '@/lib/feedbackMessages';
 import {
   PRODUCT_FORM_RULES,
   toProductInput,
@@ -16,7 +17,7 @@ import ProductFields from '../ProductFields/ProductFields';
 
 const ERROR_DESCRIPTIONS = {
   failed: 'We couldn’t add the product. Please try again.',
-  'rate-limited': 'Too many attempts. Please wait a moment and try again.',
+  'rate-limited': RATE_LIMITED_MESSAGE,
 };
 
 interface AddProductDrawerProps {

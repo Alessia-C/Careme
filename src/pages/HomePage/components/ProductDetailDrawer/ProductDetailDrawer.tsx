@@ -10,7 +10,10 @@ import { useForm } from '../../../../hooks/useForm/useForm';
 import { useProduct } from '../../../../hooks/useProduct/useProduct';
 import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
 import { useUnsavedChangesGuard } from '../../../../hooks/useUnsavedChangesGuard/useUnsavedChangesGuard';
-import { RATE_LIMITED_FEEDBACK } from '../../../../lib/feedbackMessages';
+import {
+  RATE_LIMITED_FEEDBACK,
+  SERVER_ERROR_TITLE,
+} from '@/lib/feedbackMessages';
 import { focusOnMount } from '../../../../lib/focusOnMount';
 import {
   PRODUCT_FORM_RULES,
@@ -29,7 +32,7 @@ import ProductEditForm from './components/ProductEditForm/ProductEditForm';
 import styles from './ProductDetailDrawer.module.css';
 
 const SERVER_ERROR = {
-  title: 'Server Error',
+  title: SERVER_ERROR_TITLE,
   description:
     'Something went wrong — We couldn’t save your product. Please try again.',
 };

@@ -2,11 +2,12 @@ import Feedback from '../../../../components/Feedback/Feedback';
 import Modal from '../../../../components/Modal/Modal';
 import VisuallyHiddenStatus from '../../../../components/VisuallyHiddenStatus/VisuallyHiddenStatus';
 import { useDeleteProduct } from '../../../../hooks/useDeleteProduct/useDeleteProduct';
+import { RATE_LIMITED_MESSAGE } from '@/lib/feedbackMessages';
 import type { ProductListItem } from '../../../../lib/productsApi';
 
 const ERROR_DESCRIPTIONS = {
   failed: 'We couldn’t delete the product. Please try again.',
-  'rate-limited': 'Too many attempts. Please wait a moment and try again.',
+  'rate-limited': RATE_LIMITED_MESSAGE,
 };
 
 interface DeleteProductModalProps {
