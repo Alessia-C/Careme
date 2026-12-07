@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { UnauthorizedError } from './apiFetch';
+import { UnauthorizedError } from '@/lib/api/apiFetch';
 import {
   ACCOUNT_QUERY_KEY,
   cacheUpdatedAccount,
@@ -14,7 +14,7 @@ import {
 import {
   ACCOUNT_BLOCKED_MESSAGE,
   SAME_PASSWORD_MESSAGE,
-} from '../../shared/validation';
+} from '@shared/validation';
 
 const account: Account = {
   firstName: 'John',

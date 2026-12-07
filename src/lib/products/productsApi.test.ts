@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { UnauthorizedError } from './apiFetch';
+import { UnauthorizedError } from '@/lib/api/apiFetch';
 import {
   cacheUpdatedProduct,
   createProduct,

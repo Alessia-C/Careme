@@ -41,13 +41,13 @@ Lets an existing user sign in to Careme with email and password. The session is 
 
 - Wrong credentials (`400`) and blocked or unconfirmed accounts (`403`) show the same generic message, so the UI never reveals whether an email is registered or what state the account is in.
 - The only errors with their own message are the rate limit (`429`) and the generic "try again" message for network or server failures.
-- After login the user is sent to `next` only if it is an internal path: it must start with `/` and must not start with `//` or `/\`. Anything else (another origin, protocol-relative URL) is ignored and the user goes to `/`. This avoids an open redirect. The rule lives in [`src/lib/redirect.ts`](../../src/lib/redirect.ts) (`getSafeNextPath`).
+- After login the user is sent to `next` only if it is an internal path: it must start with `/` and must not start with `//` or `/\`. Anything else (another origin, protocol-relative URL) is ignored and the user goes to `/`. This avoids an open redirect. The rule lives in [`src/lib/auth/redirect.ts`](../../src/lib/auth/redirect.ts) (`getSafeNextPath`).
 - The role returned by the API is only a hint for the UI. Authorization is always enforced by the API and RLS.
 - After a page reload the session is restored from the cookie before the page renders: see [Session restore](session-restore.md). If that check fails, `/login` shows an error message.
 
 ## Data
 
-The page reads and writes no table directly. The API authenticates through Supabase Auth, checks the profile status with `is_active()` and reads `profiles.role` (see [`docs/api/auth-login.md`](../api/auth-login.md)). The frontend never talks to Supabase directly: the request goes through [`src/lib/authApi.ts`](../../src/lib/authApi.ts), whose `login()` returns `{ ok: true, user: { id, email }, role }` or `{ ok: false, reason: 'invalid-credentials' | 'rate-limited' | 'failed' }`.
+The page reads and writes no table directly. The API authenticates through Supabase Auth, checks the profile status with `is_active()` and reads `profiles.role` (see [`docs/api/auth-login.md`](../api/auth-login.md)). The frontend never talks to Supabase directly: the request goes through [`src/lib/auth/authApi.ts`](../../src/lib/auth/authApi.ts), whose `login()` returns `{ ok: true, user: { id, email }, role }` or `{ ok: false, reason: 'invalid-credentials' | 'rate-limited' | 'failed' }`.
 
 The access token is stored by the browser in the `__Host-sb-access-token` cookie (`HttpOnly`, `Secure` except under `vercel dev`, `SameSite=Strict`, `Path=/`, `Max-Age` equal to the token's `expires_in`). The refresh token is stored in the `__Secure-sb-refresh-token` cookie (`HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, no `Max-Age`: a session cookie) and never exposed to scripts; see [Session renewal](session-renewal.md). The login response also returns `expires_at`, kept in the store. The in-memory auth store ([`src/stores/authStore.ts`](../../src/stores/authStore.ts)) keeps only the user and the role.
 
@@ -63,8 +63,8 @@ The access token is stored by the browser in the `__Host-sb-access-token` cookie
 
 - Unit tests:
   - [`src/pages/LoginPage/LoginPage.test.tsx`](../../src/pages/LoginPage/LoginPage.test.tsx): form and signup link, "Forgot password?" link, button disabled/enabled, no signup password policy, inline errors after blur, request and session stored, `next` honored, external `next` ignored, redirect when already authenticated, signed-out message and focus after a logout (and none on a normal visit), close button, `aria-describedby`, unconfirmed alert without timer, password reset notice, progress state, rate-limit message, network failure and retry.
-  - [`src/lib/redirect.test.ts`](../../src/lib/redirect.test.ts): `getSafeNextPath` with internal and unsafe paths.
-  - [`src/lib/authApi.test.ts`](../../src/lib/authApi.test.ts): `login()` status mapping and response validation.
+  - [`src/lib/auth/redirect.test.ts`](../../src/lib/auth/redirect.test.ts): `getSafeNextPath` with internal and unsafe paths.
+  - [`src/lib/auth/authApi.test.ts`](../../src/lib/auth/authApi.test.ts): `login()` status mapping and response validation.
   - [`src/router.test.tsx`](../../src/router.test.tsx): unauthenticated access to a protected page redirects to `/login?next=...`.
   - [`api/auth/login.test.ts`](../../api/auth/login.test.ts) and [`api/_lib/auth.test.ts`](../../api/_lib/auth.test.ts): the cookie, the body without tokens, and `withAuth` accepting the cookie.
 - E2E tests: None.

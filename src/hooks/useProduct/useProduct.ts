@@ -1,6 +1,6 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
-import { UnauthorizedError } from '../../lib/apiFetch';
-import { getProduct, productDetailKey } from '../../lib/productsApi';
+import { UnauthorizedError } from '@/lib/api/apiFetch';
+import { getProduct, productDetailKey } from '@/lib/products/productsApi';
 
 // Same reason as the list: the default is 3 retries with backoff, which would
 // keep the user waiting before the error and its "Try again" button appear.

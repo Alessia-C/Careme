@@ -10,9 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PASSWORD_POLICY_MESSAGE,
   SAME_PASSWORD_MESSAGE,
-} from '../../../shared/validation';
-import useAuthStore from '../../stores/authStore';
-import { PASSWORD_RESET_STATE } from '../../lib/passwordResetState';
+} from '@shared/validation';
+import useAuthStore from '@/stores/authStore';
+import { PASSWORD_RESET_STATE } from '@/lib/auth/passwordResetState';
 import ResetPasswordPage from './ResetPasswordPage';
 
 const VALID_PASSWORD = 'NewValid123!';

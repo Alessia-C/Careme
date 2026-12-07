@@ -27,7 +27,7 @@ Lets a logged-in user see and change their first and last name and their passwor
 
 ## Business rules
 
-- The names follow the API: required, 1–50 characters after trimming, no NUL character ([`profileForm.ts`](../../src/lib/profileForm.ts) mirrors [`shared/validation.ts`](../../shared/validation.ts)).
+- The names follow the API: required, 1–50 characters after trimming, no NUL character ([`profileForm.ts`](../../src/lib/account/profileForm.ts) mirrors [`shared/validation.ts`](../../shared/validation.ts)).
 - The new password must differ from the current one. The form checks it before sending (the API checks it too, with the same message); a password that also breaks the policy gets the checklist first.
 - The new password follows the signup policy: 8–20 characters with an uppercase letter, a lowercase letter, a number and a special character. The current password is not held to it.
 - Passwords are never trimmed and are emptied from the page after a successful change.
@@ -49,7 +49,7 @@ No new table or migration. See [Account](account.md) and [Change password](chang
 ## Tests
 
 - Unit tests:
-  - [`src/lib/accountApi.test.ts`](../../src/lib/accountApi.test.ts), [`src/lib/profileForm.test.ts`](../../src/lib/profileForm.test.ts), [`src/stores/authStore.test.ts`](../../src/stores/authStore.test.ts)
+  - [`src/lib/account/accountApi.test.ts`](../../src/lib/account/accountApi.test.ts), [`src/lib/account/profileForm.test.ts`](../../src/lib/account/profileForm.test.ts), [`src/stores/authStore.test.ts`](../../src/stores/authStore.test.ts)
   - Hooks: [`useAccount`](../../src/hooks/useAccount/useAccount.test.tsx), [`useProfileEditor`](../../src/hooks/useProfileEditor/useProfileEditor.test.tsx), [`usePasswordEditor`](../../src/hooks/usePasswordEditor/usePasswordEditor.test.tsx), [`useFocusAfterEdit`](../../src/hooks/useFocusAfterEdit/useFocusAfterEdit.test.tsx), [`useTimedFlag`](../../src/hooks/useTimedFlag/useTimedFlag.test.ts), [`focusOnMount`](../../src/lib/focusOnMount.test.ts)
   - Components: [`ProfileDrawer`](../../src/routes/AppLayout/components/ProfileDrawer/ProfileDrawer.test.tsx), its [`DangerZoneSection`](../../src/routes/AppLayout/components/ProfileDrawer/components/DangerZoneSection/DangerZoneSection.test.tsx) and [`FormActions`](../../src/components/FormActions/FormActions.test.tsx) (shared with `DrawerForm`), [`PasswordFields`](../../src/components/PasswordFields/PasswordFields.test.tsx), [`UserBadge`](../../src/routes/AppLayout/components/UserBadge/UserBadge.test.tsx), [`AppHeader`](../../src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx)
 - E2E tests: [`e2e/profile.spec.ts`](../../e2e/profile.spec.ts): the profile is asked only when opened, load error, name saved and badge updated, empty name refused, password button reason, Unsaved changes with focus back on the badge, password changed, wrong current password, new password equal to the current one, show/hide buttons, account deletion (confirm, cancel, Escape while deleting, failure and retry), and the badge initials on a phone (375px).

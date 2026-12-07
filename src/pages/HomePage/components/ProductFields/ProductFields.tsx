@@ -3,7 +3,7 @@ import FormFields, {
   type FieldDescriptor,
 } from '@/components/FormFields/FormFields';
 import type { FieldBinding } from '@/hooks/useForm/useForm';
-import type { ProductFieldName } from '@/lib/productForm';
+import type { ProductFieldName } from '@/lib/products/productForm';
 import {
   PRODUCT_BRAND_MAX_LENGTH,
   PRODUCT_NAME_MAX_LENGTH,

@@ -3,10 +3,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import useAuthStore from '../../stores/authStore';
+import useAuthStore from '@/stores/authStore';
 import LoginPage from './LoginPage';
-import { FEEDBACK_AUTO_CLOSE_MS } from '../../lib/feedbackMessages';
-import { PASSWORD_RESET_STATE } from '../../lib/passwordResetState';
+import { FEEDBACK_AUTO_CLOSE_MS } from '@/lib/feedbackMessages';
+import { PASSWORD_RESET_STATE } from '@/lib/auth/passwordResetState';
 
 const loginResponse = () =>
   Response.json({

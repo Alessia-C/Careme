@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent, type SubmitEvent } from 'react';
-import SearchInput from '../../../../components/SearchInput/SearchInput';
-import { getSearchError } from '../../../../lib/productSearch';
+import SearchInput from '@/components/SearchInput/SearchInput';
+import { getSearchError } from '@/lib/products/productSearch';
 import styles from './ProductSearch.module.css';
 
 interface ProductSearchProps {

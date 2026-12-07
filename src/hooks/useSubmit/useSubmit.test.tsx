@@ -6,7 +6,7 @@ import {
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode, SubmitEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { queryClient } from '@/lib/queryClient';
+import { queryClient } from '@/lib/api/queryClient';
 import { useSubmit } from './useSubmit';
 
 type Result = { ok: true } | { ok: false; reason: 'failed' };

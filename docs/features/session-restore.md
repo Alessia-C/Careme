@@ -12,7 +12,7 @@ Keeps the user logged in across a page reload. The auth store lives in memory an
 
 ## Behavior
 
-1. On every page load of `/login`, `/forgot-password`, `/reset-password` and of the protected pages `SessionRestore` calls `GET /api/auth/me` through `fetchSession()` in [`src/lib/authApi.ts`](../../src/lib/authApi.ts), using React Query (`useQuery`, no retries). The browser sends the HttpOnly cookie by itself.
+1. On every page load of `/login`, `/forgot-password`, `/reset-password` and of the protected pages `SessionRestore` calls `GET /api/auth/me` through `fetchSession()` in [`src/lib/auth/authApi.ts`](../../src/lib/auth/authApi.ts), using React Query (`useQuery`, no retries). The browser sends the HttpOnly cookie by itself.
 2. While it waits, the page shows only the spinner ([`Loader`](../../src/components/Loader/Loader.tsx), from the Figma "Loader" component, size Giant, drawn with HTML and CSS only, no image) inside a `<main>`. The spinner is decorative (`aria-hidden`) and stops rotating with `prefers-reduced-motion`; a visually hidden `role="status"` text "Loading" ([`VisuallyHiddenStatus`](../../src/components/VisuallyHiddenStatus/VisuallyHiddenStatus.tsx)) announces the state. Nothing else is rendered, so `ProtectedRoute` does not redirect a logged-in user to `/login`.
 3. Outcome:
    - **`200`**: user, role and `expires_at` go into the store and the requested page is rendered. A logged-in user opening `/login`, `/forgot-password` or `/reset-password` is sent to `/`.
@@ -41,7 +41,7 @@ None. It reads `profiles.role` through `withAuth`. Nothing is written.
 
 - [`api/auth/me.test.ts`](../../api/auth/me.test.ts): `405`, `401`, `403`, `200` with header and cookie, no token in the response.
 - [`api/_lib/auth.test.ts`](../../api/_lib/auth.test.ts): `withAuth` now passes `email`; `500` when the user has none.
-- [`src/lib/authApi.test.ts`](../../src/lib/authApi.test.ts): `fetchSession()` for `200`, `401`/`403`, `429`/`5xx`, invalid body, network error.
+- [`src/lib/auth/authApi.test.ts`](../../src/lib/auth/authApi.test.ts): `fetchSession()` for `200`, `401`/`403`, `429`/`5xx`, invalid body, network error.
 - [`src/stores/authStore.test.ts`](../../src/stores/authStore.test.ts): `restoreStatus` starts `pending` and survives `clearSession()`.
 - [`src/routes/SessionRestore/SessionRestore.test.tsx`](../../src/routes/SessionRestore/SessionRestore.test.tsx): loading without redirect, session restored, one request only, redirect without message, `/login` redirects a logged-in user, error message on failure (protected page and `/login`), shown once.
 - [`e2e/session-restore.spec.ts`](../../e2e/session-restore.spec.ts): reload keeps the session, `/login` redirects a logged-in user, logout then reload shows no message, no session leads to `/login`, server failure shows the error. The other E2E specs mock `/api/auth/me` through [`e2e/helpers.ts`](../../e2e/helpers.ts).

@@ -34,7 +34,7 @@ Lets a logged-in user open one of their own products from the [product list](pro
 
 ### API contract
 
-The client calls `GET /api/products/:id` with the id encoded in the path (`getProduct` in [`src/lib/productsApi.ts`](../../src/lib/productsApi.ts)). It accepts a `200` whose `product` has the list fields and a `note` that is a string or `null`; any other body is a failure. Details of the endpoint are in [`docs/api/products-detail.md`](../api/products-detail.md).
+The client calls `GET /api/products/:id` with the id encoded in the path (`getProduct` in [`src/lib/products/productsApi.ts`](../../src/lib/products/productsApi.ts)). It accepts a `200` whose `product` has the list fields and a `note` that is a string or `null`; any other body is a failure. Details of the endpoint are in [`docs/api/products-detail.md`](../api/products-detail.md).
 
 ## Business rules
 
@@ -63,7 +63,7 @@ Reads one row of `products` by `id` ([migration](../../supabase/migrations/20260
   - [`src/pages/HomePage/HomePage.test.tsx`](../../src/pages/HomePage/HomePage.test.tsx)
   - [`src/pages/HomePage/components/DeleteProductModal/DeleteProductModal.test.tsx`](../../src/pages/HomePage/components/DeleteProductModal/DeleteProductModal.test.tsx) (delete from the drawer)
   - [`src/hooks/useProduct/useProduct.test.tsx`](../../src/hooks/useProduct/useProduct.test.tsx)
-  - [`src/lib/productsApi.test.ts`](../../src/lib/productsApi.test.ts)
+  - [`src/lib/products/productsApi.test.ts`](../../src/lib/products/productsApi.test.ts)
   - [`src/components/Drawer/Drawer.test.tsx`](../../src/components/Drawer/Drawer.test.tsx) (`subtitle`, `footer`, `showCloseOnMobile`)
   - [`src/components/Dialog/Dialog.test.tsx`](../../src/components/Dialog/Dialog.test.tsx)
   - Edit mode: see the tests listed in [Product update](product-update.md)

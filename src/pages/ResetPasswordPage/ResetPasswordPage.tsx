@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
-import AuthLayout from '../../components/AuthLayout/AuthLayout';
-import { isAuthenticated } from '../../lib/auth';
-import { parseRecoveryFragment } from '../../lib/resetFragment';
+import AuthLayout from '@/components/AuthLayout/AuthLayout';
+import { isAuthenticated } from '@/lib/auth/auth';
+import { parseRecoveryFragment } from '@/lib/auth/resetFragment';
 import InvalidLinkMessage from './components/InvalidLinkMessage/InvalidLinkMessage';
 import ResetPasswordForm from './components/ResetPasswordForm/ResetPasswordForm';
 import styles from './ResetPasswordPage.module.css';

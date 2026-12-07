@@ -21,14 +21,14 @@ Lets a logged-in user edit one of their own products from the [product detail](p
 
 ### Validation
 
-- Validation is inline, next to each field, with the same rules as the API ([`shared/products.ts`](../../shared/products.ts), applied by [`src/lib/productForm.ts`](../../src/lib/productForm.ts)): a blank Name (empty or only spaces) shows "Name is required", a blank Brand shows "Brand is required", a Note over 500 characters shows "Note must be at most 500 characters".
+- Validation is inline, next to each field, with the same rules as the API ([`shared/products.ts`](../../shared/products.ts), applied by [`src/lib/products/productForm.ts`](../../src/lib/products/productForm.ts)): a blank Name (empty or only spaces) shows "Name is required", a blank Brand shows "Brand is required", a Note over 500 characters shows "Note must be at most 500 characters".
 - While a field has an error, a red `Feedback` "Validation Error" with "Please fix the errors" is also shown under the fields.
 - "Save Changes" is disabled only while the form is invalid or being sent. It is **not** disabled when nothing changed: saving the same values is allowed and the API answers `200`.
 
 ### Saving
 
 1. The button changes to its sending state and is disabled; "Cancel" is disabled too.
-2. The app sends `PUT /api/products/:id` with the five fields (`updateProduct` in [`src/lib/productsApi.ts`](../../src/lib/productsApi.ts)). `name`, `brand` and `note` are trimmed by the API.
+2. The app sends `PUT /api/products/:id` with the five fields (`updateProduct` in [`src/lib/products/productsApi.ts`](../../src/lib/products/productsApi.ts)). `name`, `brand` and `note` are trimmed by the API.
 3. On success the drawer goes back to view mode: the title, the subtitle and the fields show the updated product, a success `Feedback` "Product updated successfully" with no close button is shown, and the focus goes to "Update". The `Feedback` is the only message that speaks: the hidden live region of the drawer says "<name>, <brand>, loaded" once, when the product is first there, and does not repeat it.
 4. The updated product is written in the detail cache (`['products', 'detail', <id>]`), after cancelling a detail request still in flight so an old answer cannot overwrite it. Only the list queries (`['products', 'list']`) are invalidated, so the list shows the new name, brand and the rest of the product.
 
@@ -72,7 +72,7 @@ A change is any difference from the loaded product **after trimming** (`useForm.
 
 ## Data
 
-Updates one row of `products` by `id` ([migration](../../supabase/migrations/20260926094137_create_products.sql)): `name`, `brand`, `category`, `status` and `note`. `products.category` is `skincare | makeup` and `products.status` is `new | used | finished`. The frontend only talks to the API. After a save, the detail is written in the React Query cache and the lists are invalidated (`cacheUpdatedProduct` in [`src/lib/productsApi.ts`](../../src/lib/productsApi.ts)).
+Updates one row of `products` by `id` ([migration](../../supabase/migrations/20260926094137_create_products.sql)): `name`, `brand`, `category`, `status` and `note`. `products.category` is `skincare | makeup` and `products.status` is `new | used | finished`. The frontend only talks to the API. After a save, the detail is written in the React Query cache and the lists are invalidated (`cacheUpdatedProduct` in [`src/lib/products/productsApi.ts`](../../src/lib/products/productsApi.ts)).
 
 ## Security and access
 
@@ -90,8 +90,8 @@ Updates one row of `products` by `id` ([migration](../../supabase/migrations/202
   - [`src/pages/HomePage/components/ProductDetailDrawer/ProductDetailDrawer.test.tsx`](../../src/pages/HomePage/components/ProductDetailDrawer/ProductDetailDrawer.test.tsx)
   - [`src/pages/HomePage/components/ProductDetailDrawer/components/ProductEditForm/ProductEditForm.test.tsx`](../../src/pages/HomePage/components/ProductDetailDrawer/components/ProductEditForm/ProductEditForm.test.tsx)
   - [`src/pages/HomePage/HomePage.test.tsx`](../../src/pages/HomePage/HomePage.test.tsx)
-  - [`src/lib/productsApi.test.ts`](../../src/lib/productsApi.test.ts) (`updateProduct`, `cacheUpdatedProduct`)
-  - [`src/lib/productForm.test.ts`](../../src/lib/productForm.test.ts)
+  - [`src/lib/products/productsApi.test.ts`](../../src/lib/products/productsApi.test.ts) (`updateProduct`, `cacheUpdatedProduct`)
+  - [`src/lib/products/productForm.test.ts`](../../src/lib/products/productForm.test.ts)
   - [`src/hooks/useForm/useForm.test.ts`](../../src/hooks/useForm/useForm.test.ts) (`isDirty`, `reset`)
   - [`src/hooks/useUnsavedChangesGuard/useUnsavedChangesGuard.test.tsx`](../../src/hooks/useUnsavedChangesGuard/useUnsavedChangesGuard.test.tsx)
   - [`src/components/UnsavedChangesModal/UnsavedChangesModal.test.tsx`](../../src/components/UnsavedChangesModal/UnsavedChangesModal.test.tsx)

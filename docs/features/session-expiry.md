@@ -22,8 +22,8 @@ When the session ends because the user was idle, or because a protected endpoint
 
 ## Business rules
 
-- `apiFetch` ([`src/lib/apiFetch.ts`](../../src/lib/apiFetch.ts)) throws `UnauthorizedError` on `401`. It is for protected endpoints only: `/api/auth/*` keep their own handling.
-- The global `onError` of the `QueryCache` and `MutationCache` ([`src/lib/queryClient.ts`](../../src/lib/queryClient.ts)) forwards that error to the handler registered by `useUnauthorizedHandler`, mounted in `AppLayout`. A `401` is never retried.
+- `apiFetch` ([`src/lib/api/apiFetch.ts`](../../src/lib/api/apiFetch.ts)) throws `UnauthorizedError` on `401`. It is for protected endpoints only: `/api/auth/*` keep their own handling.
+- The global `onError` of the `QueryCache` and `MutationCache` ([`src/lib/api/queryClient.ts`](../../src/lib/api/queryClient.ts)) forwards that error to the handler registered by `useUnauthorizedHandler`, mounted in `AppLayout`. A `401` is never retried.
 - Several requests failing together end the session once (one `logout()`, one navigation, one broadcast).
 - A `403` is not handled here: it keeps its current behavior.
 - The navigation state is `{ signedOut: true, expired: true }`; it is cleared by the login page after it is read.
@@ -40,7 +40,7 @@ None.
 
 ## Tests
 
-- Unit tests: [`src/lib/apiFetch.test.ts`](../../src/lib/apiFetch.test.ts), [`src/lib/unauthorized.test.ts`](../../src/lib/unauthorized.test.ts), [`src/lib/queryClient.test.ts`](../../src/lib/queryClient.test.ts), [`src/hooks/useUnauthorizedHandler/useUnauthorizedHandler.test.tsx`](../../src/hooks/useUnauthorizedHandler/useUnauthorizedHandler.test.tsx), [`src/hooks/useExpireSession/useExpireSession.test.tsx`](../../src/hooks/useExpireSession/useExpireSession.test.tsx), [`src/hooks/useSessionRefresh/useSessionRefresh.test.tsx`](../../src/hooks/useSessionRefresh/useSessionRefresh.test.tsx), [`src/hooks/useLogoutSync/useLogoutSync.test.tsx`](../../src/hooks/useLogoutSync/useLogoutSync.test.tsx), [`src/lib/logoutChannel.test.ts`](../../src/lib/logoutChannel.test.ts), [`src/lib/signedOut.test.ts`](../../src/lib/signedOut.test.ts), [`src/pages/LoginPage/LoginPage.test.tsx`](../../src/pages/LoginPage/LoginPage.test.tsx), [`src/routes/AppLayout/AppLayout.test.tsx`](../../src/routes/AppLayout/AppLayout.test.tsx)
+- Unit tests: [`src/lib/api/apiFetch.test.ts`](../../src/lib/api/apiFetch.test.ts), [`src/lib/api/unauthorized.test.ts`](../../src/lib/api/unauthorized.test.ts), [`src/lib/api/queryClient.test.ts`](../../src/lib/api/queryClient.test.ts), [`src/hooks/useUnauthorizedHandler/useUnauthorizedHandler.test.tsx`](../../src/hooks/useUnauthorizedHandler/useUnauthorizedHandler.test.tsx), [`src/hooks/useExpireSession/useExpireSession.test.tsx`](../../src/hooks/useExpireSession/useExpireSession.test.tsx), [`src/hooks/useSessionRefresh/useSessionRefresh.test.tsx`](../../src/hooks/useSessionRefresh/useSessionRefresh.test.tsx), [`src/hooks/useLogoutSync/useLogoutSync.test.tsx`](../../src/hooks/useLogoutSync/useLogoutSync.test.tsx), [`src/lib/auth/logoutChannel.test.ts`](../../src/lib/auth/logoutChannel.test.ts), [`src/lib/auth/signedOut.test.ts`](../../src/lib/auth/signedOut.test.ts), [`src/pages/LoginPage/LoginPage.test.tsx`](../../src/pages/LoginPage/LoginPage.test.tsx), [`src/routes/AppLayout/AppLayout.test.tsx`](../../src/routes/AppLayout/AppLayout.test.tsx)
 - E2E tests: None (no protected endpoint exists yet to call)
 
 ## Open decisions

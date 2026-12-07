@@ -1,6 +1,6 @@
 import { memo } from 'react';
-import type { ProductListItem } from '../../../../lib/productsApi';
-import ProductCard from '../ProductCard/ProductCard';
+import type { ProductListItem } from '@/lib/products/productsApi';
+import ProductCard from '@/pages/HomePage/components/ProductCard/ProductCard';
 import styles from './ProductList.module.css';
 
 interface ProductListProps {

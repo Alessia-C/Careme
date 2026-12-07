@@ -10,8 +10,8 @@ const { logout, broadcastLogout } = vi.hoisted(() => ({
   broadcastLogout: vi.fn(),
 }));
 
-vi.mock('../../lib/authApi', () => ({ logout }));
-vi.mock('../../lib/logoutChannel', () => ({ broadcastLogout }));
+vi.mock('@/lib/auth/authApi', () => ({ logout }));
+vi.mock('@/lib/auth/logoutChannel', () => ({ broadcastLogout }));
 
 function renderExpireSession() {
   const queryClient = new QueryClient();

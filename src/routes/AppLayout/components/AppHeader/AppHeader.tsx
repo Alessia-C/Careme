@@ -1,13 +1,13 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import VisuallyHiddenStatus from '../../../../components/VisuallyHiddenStatus/VisuallyHiddenStatus';
-import Button from '../../../../components/Button/Button';
-import { useEndSession } from '../../../../hooks/useEndSession/useEndSession';
-import { logout } from '../../../../lib/authApi';
-import { broadcastLogout } from '../../../../lib/logoutChannel';
-import useAuthStore from '../../../../stores/authStore';
-import ProfileDrawer from '../ProfileDrawer/ProfileDrawer';
-import UserBadge from '../UserBadge/UserBadge';
+import VisuallyHiddenStatus from '@/components/VisuallyHiddenStatus/VisuallyHiddenStatus';
+import Button from '@/components/Button/Button';
+import { useEndSession } from '@/hooks/useEndSession/useEndSession';
+import { logout } from '@/lib/auth/authApi';
+import { broadcastLogout } from '@/lib/auth/logoutChannel';
+import useAuthStore from '@/stores/authStore';
+import ProfileDrawer from '@/routes/AppLayout/components/ProfileDrawer/ProfileDrawer';
+import UserBadge from '@/routes/AppLayout/components/UserBadge/UserBadge';
 import styles from './AppHeader.module.css';
 
 // Logo and logout icon are CSS masks, so they take their color from the

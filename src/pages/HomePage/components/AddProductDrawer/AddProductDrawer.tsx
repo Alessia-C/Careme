@@ -1,22 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query';
-import Feedback from '../../../../components/Feedback/Feedback';
-import FormDrawer from '../../../../components/FormDrawer/FormDrawer';
-import { useForm } from '../../../../hooks/useForm/useForm';
-import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
+import Feedback from '@/components/Feedback/Feedback';
+import FormDrawer from '@/components/FormDrawer/FormDrawer';
+import { useForm } from '@/hooks/useForm/useForm';
+import { useSubmit } from '@/hooks/useSubmit/useSubmit';
 import {
   INVALID_FORM_FEEDBACK,
   RATE_LIMITED_MESSAGE,
 } from '@/lib/feedbackMessages';
-import {
-  PRODUCT_FORM_RULES,
-  toProductInput,
-} from '../../../../lib/productForm';
+import { PRODUCT_FORM_RULES, toProductInput } from '@/lib/products/productForm';
 import {
   createProduct,
   PRODUCTS_LIST_QUERY_KEY,
   type CreateProductResult,
-} from '../../../../lib/productsApi';
-import ProductFields from '../ProductFields/ProductFields';
+} from '@/lib/products/productsApi';
+import ProductFields from '@/pages/HomePage/components/ProductFields/ProductFields';
 
 const ERROR_DESCRIPTIONS = {
   failed: 'We couldn’t add the product. Please try again.',

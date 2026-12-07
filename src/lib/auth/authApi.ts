@@ -3,8 +3,8 @@ import {
   PASSWORD_POLICY_MESSAGE,
   SAME_PASSWORD_MESSAGE,
   type Role,
-} from '../../shared/validation';
-import { readMessage } from './readMessage';
+} from '@shared/validation';
+import { readMessage } from '@/lib/api/readMessage';
 
 // Sends a JSON POST to the auth API. Resolves to null when no answer arrives
 // (offline, DNS, CORS): the callers report that as a failure.

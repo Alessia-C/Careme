@@ -2,16 +2,16 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import authFormStyles from '@/components/AuthLayout/AuthForm.module.css';
 import SubmitButton from '@/components/SubmitButton/SubmitButton';
 import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
-import Feedback from '../../../../components/Feedback/Feedback';
-import PasswordInput from '../../../../components/PasswordInput/PasswordInput';
-import ValidatedInput from '../../../../components/ValidatedInput/ValidatedInput';
-import { useForm } from '../../../../hooks/useForm/useForm';
-import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
-import { login } from '../../../../lib/authApi';
-import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '../../../../lib/authErrors';
-import { getSafeNextPath } from '../../../../lib/redirect';
-import useAuthStore from '../../../../stores/authStore';
-import { validateEmail } from '../../../../../shared/validation';
+import Feedback from '@/components/Feedback/Feedback';
+import PasswordInput from '@/components/PasswordInput/PasswordInput';
+import ValidatedInput from '@/components/ValidatedInput/ValidatedInput';
+import { useForm } from '@/hooks/useForm/useForm';
+import { useSubmit } from '@/hooks/useSubmit/useSubmit';
+import { login } from '@/lib/auth/authApi';
+import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '@/lib/auth/authErrors';
+import { getSafeNextPath } from '@/lib/auth/redirect';
+import useAuthStore from '@/stores/authStore';
+import { validateEmail } from '@shared/validation';
 import styles from './LoginForm.module.css';
 
 const LOGIN_ERROR_DESCRIPTIONS = {

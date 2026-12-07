@@ -11,7 +11,7 @@ import {
 import {
   PASSWORD_POLICY_MESSAGE,
   SAME_PASSWORD_MESSAGE,
-} from '../../shared/validation';
+} from '@shared/validation';
 
 const input = {
   firstName: 'Jane',
