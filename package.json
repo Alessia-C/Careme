@@ -65,7 +65,7 @@
     "globals": "^17.15.0",
     "happy-dom": "^20.14.6",
     "husky": "^9.1.7",
-    "lint-staged": "^16.4.0",
+    "lint-staged": "^17.6.3",
     "prettier": "^3.10.2",
     "swagger-ui-dist": "^5.36.0",
     "typescript": "<6.1.0",
