@@ -6,11 +6,11 @@ import {
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { queryClient } from '@/lib/queryClient';
+import { queryClient } from '@/lib/api/queryClient';
 import {
   productDetailKey,
   PRODUCTS_LIST_QUERY_KEY,
-} from '../../lib/productsApi';
+} from '@/lib/products/productsApi';
 import { useDeleteProduct } from './useDeleteProduct';
 
 const mockFetch = (...responses: Response[]) => {

@@ -8,13 +8,13 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { queryClient } from '@/lib/queryClient';
-import { broadcastLogout } from '../../lib/logoutChannel';
-import { ACCOUNT_DELETED_STATE } from '../../lib/signedOut';
-import useAuthStore from '../../stores/authStore';
+import { queryClient } from '@/lib/api/queryClient';
+import { broadcastLogout } from '@/lib/auth/logoutChannel';
+import { ACCOUNT_DELETED_STATE } from '@/lib/auth/signedOut';
+import useAuthStore from '@/stores/authStore';
 import { useDeleteAccount } from './useDeleteAccount';
 
-vi.mock('../../lib/logoutChannel', () => ({ broadcastLogout: vi.fn() }));
+vi.mock('@/lib/auth/logoutChannel', () => ({ broadcastLogout: vi.fn() }));
 
 const renderDelete = () => {
   // A client of its own, with the defaults of the app (network mode included).

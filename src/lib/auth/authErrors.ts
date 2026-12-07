@@ -1,4 +1,4 @@
-import { RATE_LIMITED_MESSAGE } from './feedbackMessages';
+import { RATE_LIMITED_MESSAGE } from '@/lib/feedbackMessages';
 
 // Messages for the failure reasons every auth endpoint can return.
 // Forms spread this and add the reasons specific to their endpoint.

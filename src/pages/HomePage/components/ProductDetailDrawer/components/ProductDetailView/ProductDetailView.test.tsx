@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { Product } from '../../../../../../lib/productsApi';
+import type { Product } from '@/lib/products/productsApi';
 import ProductDetailView from './ProductDetailView';
 
 const product: Product = {

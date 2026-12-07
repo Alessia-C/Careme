@@ -18,7 +18,7 @@ Lets a logged-in user end their session from the header of any protected page. T
 4. When the request ends, whatever the outcome (success, `401`, other error, network failure), the app:
    - empties the in-memory auth store (user and role);
    - clears the whole React Query cache, so the next user never sees cached data;
-   - navigates to `/login` with the history entry replaced, so Back does not return to the protected page, passing a navigation state ([`src/lib/signedOut.ts`](../../src/lib/signedOut.ts)): `SIGNED_OUT_STATE` (`{ signedOut: true, confirmed: true }`) when the API answered `200` or `401`, `SIGN_OUT_UNCONFIRMED_STATE` (`{ signedOut: true, confirmed: false }`) when the request failed (network error, `429`, `500`...);
+   - navigates to `/login` with the history entry replaced, so Back does not return to the protected page, passing a navigation state ([`src/lib/auth/signedOut.ts`](../../src/lib/auth/signedOut.ts)): `SIGNED_OUT_STATE` (`{ signedOut: true, confirmed: true }`) when the API answered `200` or `401`, `SIGN_OUT_UNCONFIRMED_STATE` (`{ signedOut: true, confirmed: false }`) when the request failed (network error, `429`, `500`...);
    - sends `logout` (confirmed) or `logout-unconfirmed` to the other tabs.
 5. The user always lands on `/login`. A failed request is not shown in the header, but the login page warns about it (next step).
 6. Because the Logout button no longer exists on `/login`, the [login page](login.md) reads the state through `getSignOutNotice()` and moves the keyboard focus to the `h1`, so keyboard and screen reader users do not start from `<body>`. It shows one of two messages:
@@ -27,7 +27,7 @@ Lets a logged-in user end their session from the header of any protected page. T
 
    Both messages have a close button (`aria-label="Close message"`). Closing a message (or the timer closing it while the focus is on it) moves the focus to the `h1`, so it does not fall back to `<body>`. The message is after the form in the DOM, because it is shown at the bottom of the page: the tab order matches what is seen. The close button is at least 24x24px and its icon stays visible in forced-colors mode. The `h1` has `aria-describedby` pointing at the message, so a screen reader reads it together with the title; without a message the attribute is not present. On a normal visit to `/login` there is no message and the focus is not moved. A state without `confirmed` is treated as confirmed.
 
-7. Other tabs of the same browser: [`useLogoutSync`](../../src/hooks/useLogoutSync/useLogoutSync.ts), mounted in `AppLayout`, listens through `listenForLogout()` in [`src/lib/logoutChannel.ts`](../../src/lib/logoutChannel.ts) on the `BroadcastChannel` named `careme-auth`. It handles four messages, `logout`, `logout-unconfirmed`, `session-expired` and `account-deleted`, and calls `onLogout(reason)`. It then runs the same cleanup as step 4 (store, cache, redirect to `/login` with replace and the matching state, so the same message appears there) through [`useEndSession`](../../src/hooks/useEndSession/useEndSession.ts), whose `endSession(reason = 'signed-out')` picks the state, and does not call the API again. The sending tab uses `broadcastLogout(reason = 'signed-out')` from the same file. The messages carry no data and a tab never receives its own message. Any other message is ignored.
+7. Other tabs of the same browser: [`useLogoutSync`](../../src/hooks/useLogoutSync/useLogoutSync.ts), mounted in `AppLayout`, listens through `listenForLogout()` in [`src/lib/auth/logoutChannel.ts`](../../src/lib/auth/logoutChannel.ts) on the `BroadcastChannel` named `careme-auth`. It handles four messages, `logout`, `logout-unconfirmed`, `session-expired` and `account-deleted`, and calls `onLogout(reason)`. It then runs the same cleanup as step 4 (store, cache, redirect to `/login` with replace and the matching state, so the same message appears there) through [`useEndSession`](../../src/hooks/useEndSession/useEndSession.ts), whose `endSession(reason = 'signed-out')` picks the state, and does not call the API again. The sending tab uses `broadcastLogout(reason = 'signed-out')` from the same file. The messages carry no data and a tab never receives its own message. Any other message is ignored.
 
 ## Business rules
 
@@ -40,7 +40,7 @@ Lets a logged-in user end their session from the header of any protected page. T
 
 ## Data
 
-None. The feature reads and writes no table. The API revokes the session in Supabase Auth and deletes the cookies `__Host-sb-access-token` and `__Secure-sb-refresh-token` (`sb-access-token` and `sb-refresh-token` under `vercel dev`) by sending them again with `Max-Age=0`; see [`docs/api/auth-logout.md`](../api/auth-logout.md). The frontend goes through `logout()` in [`src/lib/authApi.ts`](../../src/lib/authApi.ts), which never throws and returns `{ ok: true }` or `{ ok: false, reason: 'failed' }`.
+None. The feature reads and writes no table. The API revokes the session in Supabase Auth and deletes the cookies `__Host-sb-access-token` and `__Secure-sb-refresh-token` (`sb-access-token` and `sb-refresh-token` under `vercel dev`) by sending them again with `Max-Age=0`; see [`docs/api/auth-logout.md`](../api/auth-logout.md). The frontend goes through `logout()` in [`src/lib/auth/authApi.ts`](../../src/lib/auth/authApi.ts), which never throws and returns `{ ok: true }` or `{ ok: false, reason: 'failed' }`.
 
 ## Security and access
 
@@ -57,9 +57,9 @@ None. The feature reads and writes no table. The API revokes the session in Supa
 - Unit tests:
   - [`api/auth/logout.test.ts`](../../api/auth/logout.test.ts): `405`, `415` and `400` (CSRF defence), token from header or cookie (header wins), `Set-Cookie` deletion on `200`, `401`, `429` and `500`, blocked user not checked (profile status is never read).
   - [`api/_lib/auth.test.ts`](../../api/_lib/auth.test.ts): `getAccessToken` (header, cookie, priority, empty cookie) and `buildClearedSessionCookie`.
-  - [`src/lib/authApi.test.ts`](../../src/lib/authApi.test.ts): `logout()` status mapping and the JSON request.
-  - [`src/lib/signedOut.test.ts`](../../src/lib/signedOut.test.ts): `getSignOutNotice()` for confirmed, unconfirmed and missing `confirmed`, and invalid states.
-  - [`src/lib/logoutChannel.test.ts`](../../src/lib/logoutChannel.test.ts): both messages, no delivery to the sender, own channel and no data, other messages ignored, channels closed, no effect without `BroadcastChannel`.
+  - [`src/lib/auth/authApi.test.ts`](../../src/lib/auth/authApi.test.ts): `logout()` status mapping and the JSON request.
+  - [`src/lib/auth/signedOut.test.ts`](../../src/lib/auth/signedOut.test.ts): `getSignOutNotice()` for confirmed, unconfirmed and missing `confirmed`, and invalid states.
+  - [`src/lib/auth/logoutChannel.test.ts`](../../src/lib/auth/logoutChannel.test.ts): both messages, no delivery to the sender, own channel and no data, other messages ignored, channels closed, no effect without `BroadcastChannel`.
   - [`src/components/Feedback/Feedback.test.tsx`](../../src/components/Feedback/Feedback.test.tsx): close button only with `onClose`, mouse and keyboard close, `id`.
   - [`src/pages/LoginPage/LoginPage.test.tsx`](../../src/pages/LoginPage/LoginPage.test.tsx) (block "after a logout"): signed-out message and focus on the heading; nothing on a normal visit; close button; `aria-describedby` on the heading (absent without message); unconfirmed alert that stays with no timer; navigation state cleared in both cases.
   - [`src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx`](../../src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx): API call, store emptied, redirect to `/login`, cache cleared, other tabs notified, button `aria-disabled` (still focusable, click ignored) while in flight and not otherwise, empty status region until a logout is in progress, redirect with the confirmed navigation state, and with the unconfirmed state when the request fails.

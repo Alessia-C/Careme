@@ -36,7 +36,7 @@ Lets a new visitor create a Careme account with first name, last name, email and
 
 ## Data
 
-The page reads and writes no table directly. The API creates the Supabase Auth user, and the `handle_new_user` trigger creates the matching `profiles` row from `first_name` and `last_name` (see [`docs/api/auth-signup.md`](../api/auth-signup.md)). The frontend never talks to Supabase directly: the request goes through [`src/lib/authApi.ts`](../../src/lib/authApi.ts), whose `signup()` returns `{ ok: true }` or `{ ok: false, reason: 'rate-limited' | 'failed' }`.
+The page reads and writes no table directly. The API creates the Supabase Auth user, and the `handle_new_user` trigger creates the matching `profiles` row from `first_name` and `last_name` (see [`docs/api/auth-signup.md`](../api/auth-signup.md)). The frontend never talks to Supabase directly: the request goes through [`src/lib/auth/authApi.ts`](../../src/lib/auth/authApi.ts), whose `signup()` returns `{ ok: true }` or `{ ok: false, reason: 'rate-limited' | 'failed' }`.
 
 ## Security and access
 
@@ -51,7 +51,7 @@ The page reads and writes no table directly. The API creates the Supabase Auth u
   - [`src/pages/SignupPage/SignupPage.test.tsx`](../../src/pages/SignupPage/SignupPage.test.tsx): form and login link, button disabled/enabled, inline errors after blur, checklist shown only after focus, weak password and mismatched confirmation block the button, request payload and check-email screen with focus on the heading, progress state, generic error, rate-limit message, network failure and retry.
   - [`src/hooks/useForm/useForm.test.ts`](../../src/hooks/useForm/useForm.test.ts) and [`src/components/ValidatedInput/ValidatedInput.test.tsx`](../../src/components/ValidatedInput/ValidatedInput.test.tsx): the generic form hook (errors only after blur, validators that depend on other fields, overall validity) and the input bound to it.
   - [`src/components/AuthLayout/AuthLayout.test.tsx`](../../src/components/AuthLayout/AuthLayout.test.tsx): children, decorative photo, logo/heading/description/title from `info`, and `headingRef` receiving focus.
-  - [`src/lib/authApi.test.ts`](../../src/lib/authApi.test.ts): sends only the four fields as JSON, maps `201` to ok, `429` to `rate-limited`, network error to `failed`.
+  - [`src/lib/auth/authApi.test.ts`](../../src/lib/auth/authApi.test.ts): sends only the four fields as JSON, maps `201` to ok, `429` to `rate-limited`, network error to `failed`.
   - [`src/router.test.tsx`](../../src/router.test.tsx): `/signup` is served without authentication and shows "Create your account".
 - E2E tests: [`e2e/signup.spec.ts`](../../e2e/signup.spec.ts) with the API mocked via `page.route`: successful signup shows the check-email screen, a `400` shows the generic error. These tests have not been run locally because the Playwright browsers are not installed; they run in CI.
 

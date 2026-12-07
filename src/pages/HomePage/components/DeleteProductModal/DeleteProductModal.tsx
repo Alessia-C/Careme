@@ -1,9 +1,9 @@
-import Feedback from '../../../../components/Feedback/Feedback';
-import Modal from '../../../../components/Modal/Modal';
-import VisuallyHiddenStatus from '../../../../components/VisuallyHiddenStatus/VisuallyHiddenStatus';
-import { useDeleteProduct } from '../../../../hooks/useDeleteProduct/useDeleteProduct';
+import Feedback from '@/components/Feedback/Feedback';
+import Modal from '@/components/Modal/Modal';
+import VisuallyHiddenStatus from '@/components/VisuallyHiddenStatus/VisuallyHiddenStatus';
+import { useDeleteProduct } from '@/hooks/useDeleteProduct/useDeleteProduct';
 import { RATE_LIMITED_MESSAGE } from '@/lib/feedbackMessages';
-import type { ProductListItem } from '../../../../lib/productsApi';
+import type { ProductListItem } from '@/lib/products/productsApi';
 
 const ERROR_DESCRIPTIONS = {
   failed: 'We couldn’t delete the product. Please try again.',

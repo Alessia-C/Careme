@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMMON_AUTH_ERROR_DESCRIPTIONS } from './authErrors';
+import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '@/lib/auth/authErrors';
 import {
   RATE_LIMITED_FEEDBACK,
   RATE_LIMITED_MESSAGE,

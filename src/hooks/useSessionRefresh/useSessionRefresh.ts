@@ -1,10 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { refreshSession } from '../../lib/authApi';
-import { broadcastRefresh, listenForRefresh } from '../../lib/sessionChannel';
-import useAuthStore from '../../stores/authStore';
-import { useEndSession } from '../useEndSession/useEndSession';
-import { useExpireSession } from '../useExpireSession/useExpireSession';
+import { refreshSession } from '@/lib/auth/authApi';
+import { broadcastRefresh, listenForRefresh } from '@/lib/auth/sessionChannel';
+import useAuthStore from '@/stores/authStore';
+import { useEndSession } from '@/hooks/useEndSession/useEndSession';
+import { useExpireSession } from '@/hooks/useExpireSession/useExpireSession';
 
 // Renew this long before the access token expires, so a slow request does not
 // let it lapse.

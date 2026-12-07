@@ -86,7 +86,7 @@ It is **not verified** whether other tables of the Supabase `auth` schema keep d
 - Unit tests: [`api/account/_routes/remove.test.ts`](../../api/account/_routes/remove.test.ts) (Supabase is faked)
 - Wiring over HTTP: [`api/account/_app.test.ts`](../../api/account/_app.test.ts)
 - Database function: no automated test
-- Frontend: [`accountApi`](../../src/lib/accountApi.test.ts), [`useDeleteAccount`](../../src/hooks/useDeleteAccount/useDeleteAccount.test.tsx), [`DeleteAccountModal`](../../src/routes/AppLayout/components/ProfileDrawer/components/DeleteAccountModal/DeleteAccountModal.test.tsx), [`DangerZoneSection`](../../src/routes/AppLayout/components/ProfileDrawer/components/DangerZoneSection/DangerZoneSection.test.tsx), [`LoginPage`](../../src/pages/LoginPage/LoginPage.test.tsx)
+- Frontend: [`accountApi`](../../src/lib/account/accountApi.test.ts), [`useDeleteAccount`](../../src/hooks/useDeleteAccount/useDeleteAccount.test.tsx), [`DeleteAccountModal`](../../src/routes/AppLayout/components/ProfileDrawer/components/DeleteAccountModal/DeleteAccountModal.test.tsx), [`DangerZoneSection`](../../src/routes/AppLayout/components/ProfileDrawer/components/DangerZoneSection/DangerZoneSection.test.tsx), [`LoginPage`](../../src/pages/LoginPage/LoginPage.test.tsx)
 - E2E tests: [`e2e/profile.spec.ts`](../../e2e/profile.spec.ts), with a faked API: confirm, cancel, Escape while deleting, failure and retry
 - Manual checks against the production project: run on 2026-11-29 with two test accounts (see Open decisions)
 

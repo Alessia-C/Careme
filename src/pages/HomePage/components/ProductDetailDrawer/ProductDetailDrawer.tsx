@@ -1,32 +1,32 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import Button from '../../../../components/Button/Button';
-import ContentState from '../../../../components/ContentState/ContentState';
-import Drawer from '../../../../components/Drawer/Drawer';
-import Feedback from '../../../../components/Feedback/Feedback';
-import UnsavedChangesModal from '../../../../components/UnsavedChangesModal/UnsavedChangesModal';
-import VisuallyHiddenStatus from '../../../../components/VisuallyHiddenStatus/VisuallyHiddenStatus';
-import { useForm } from '../../../../hooks/useForm/useForm';
-import { useProduct } from '../../../../hooks/useProduct/useProduct';
-import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
+import Button from '@/components/Button/Button';
+import ContentState from '@/components/ContentState/ContentState';
+import Drawer from '@/components/Drawer/Drawer';
+import Feedback from '@/components/Feedback/Feedback';
+import UnsavedChangesModal from '@/components/UnsavedChangesModal/UnsavedChangesModal';
+import VisuallyHiddenStatus from '@/components/VisuallyHiddenStatus/VisuallyHiddenStatus';
+import { useForm } from '@/hooks/useForm/useForm';
+import { useProduct } from '@/hooks/useProduct/useProduct';
+import { useSubmit } from '@/hooks/useSubmit/useSubmit';
 import { useLeaveConfirmation } from '@/hooks/useLeaveConfirmation/useLeaveConfirmation';
 import {
   RATE_LIMITED_FEEDBACK,
   SERVER_ERROR_TITLE,
 } from '@/lib/feedbackMessages';
-import { focusOnMount } from '../../../../lib/focusOnMount';
+import { focusOnMount } from '@/lib/focusOnMount';
 import {
   PRODUCT_FORM_RULES,
   productToFormValues,
   toProductInput,
-} from '../../../../lib/productForm';
+} from '@/lib/products/productForm';
 import {
   cacheUpdatedProduct,
   PRODUCTS_QUERY_KEY,
   updateProduct,
   type ProductListItem,
   type UpdateProductResult,
-} from '../../../../lib/productsApi';
+} from '@/lib/products/productsApi';
 import ProductDetailView from './components/ProductDetailView/ProductDetailView';
 import ProductEditForm from './components/ProductEditForm/ProductEditForm';
 import styles from './ProductDetailDrawer.module.css';

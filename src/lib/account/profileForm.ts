@@ -1,10 +1,10 @@
-import type { FieldRule } from '../hooks/useForm/useForm';
+import type { FieldRule } from '@/hooks/useForm/useForm';
 import {
   PROFILE_NAME_MAX_LENGTH,
   profileNameError,
   readText,
   validatePassword,
-} from '../../shared/validation';
+} from '@shared/validation';
 import type { Account, AccountInput, PasswordInput } from './accountApi';
 
 // The confirmations of the profile drawer: shown in a box and said by a live

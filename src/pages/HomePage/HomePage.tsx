@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Feedback from '../../components/Feedback/Feedback';
-import PageHeader from '../../components/PageHeader/PageHeader';
-import VisuallyHiddenStatus from '../../components/VisuallyHiddenStatus/VisuallyHiddenStatus';
-import { useProducts } from '../../hooks/useProducts/useProducts';
-import type { ProductListItem } from '../../lib/productsApi';
+import Feedback from '@/components/Feedback/Feedback';
+import PageHeader from '@/components/PageHeader/PageHeader';
+import VisuallyHiddenStatus from '@/components/VisuallyHiddenStatus/VisuallyHiddenStatus';
+import { useProducts } from '@/hooks/useProducts/useProducts';
+import type { ProductListItem } from '@/lib/products/productsApi';
 import {
   getProductListAnnouncement,
   getProductListView,
-} from '../../lib/productListView';
+} from '@/lib/products/productListView';
 import AddProductDrawer from './components/AddProductDrawer/AddProductDrawer';
 import DeleteProductModal from './components/DeleteProductModal/DeleteProductModal';
 import ProductDetailDrawer from './components/ProductDetailDrawer/ProductDetailDrawer';
 import ProductListSection from './components/ProductListSection/ProductListSection';
 import ProductSearch from './components/ProductSearch/ProductSearch';
 import ProductsEmptyState from './components/ProductsEmptyState/ProductsEmptyState';
-import { FEEDBACK_AUTO_CLOSE_MS } from '../../lib/feedbackMessages';
+import { FEEDBACK_AUTO_CLOSE_MS } from '@/lib/feedbackMessages';
 import styles from './HomePage.module.css';
 
 function HomePage() {

@@ -1,5 +1,5 @@
-import type { FeedbackStatus } from '../../components/Feedback/Feedback';
-import type { SignOutNotice } from '../../lib/signedOut';
+import type { FeedbackStatus } from '@/components/Feedback/Feedback';
+import type { SignOutNotice } from '@/lib/auth/signedOut';
 
 export type LoginNotice = SignOutNotice | 'restore-failed' | 'password-reset';
 

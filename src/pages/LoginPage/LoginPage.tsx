@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
-import AuthLayout from '../../components/AuthLayout/AuthLayout';
-import Feedback from '../../components/Feedback/Feedback';
-import { isAuthenticated } from '../../lib/auth';
-import { getSignOutNotice } from '../../lib/signedOut';
-import { FEEDBACK_AUTO_CLOSE_MS } from '../../lib/feedbackMessages';
-import useAuthStore from '../../stores/authStore';
+import AuthLayout from '@/components/AuthLayout/AuthLayout';
+import Feedback from '@/components/Feedback/Feedback';
+import { isAuthenticated } from '@/lib/auth/auth';
+import { getSignOutNotice } from '@/lib/auth/signedOut';
+import { FEEDBACK_AUTO_CLOSE_MS } from '@/lib/feedbackMessages';
+import useAuthStore from '@/stores/authStore';
 import LoginForm from './components/LoginForm/LoginForm';
 import styles from './LoginPage.module.css';
 import {
@@ -14,7 +14,7 @@ import {
   NOTICE_ID,
   type LoginNotice,
 } from './loginNotices';
-import { isPasswordResetState } from '../../lib/passwordResetState';
+import { isPasswordResetState } from '@/lib/auth/passwordResetState';
 
 const PAGE_INFO = {
   title: 'Login – Careme',

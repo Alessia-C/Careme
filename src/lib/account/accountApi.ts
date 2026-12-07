@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { UnauthorizedError } from './apiFetch';
-import { request, toFailure, type ApiFailure } from './apiRequest';
-import { readMessage } from './readMessage';
+import { UnauthorizedError } from '@/lib/api/apiFetch';
+import { request, toFailure, type ApiFailure } from '@/lib/api/apiRequest';
+import { readMessage } from '@/lib/api/readMessage';
 import {
   ACCOUNT_BLOCKED_MESSAGE,
   isObject,

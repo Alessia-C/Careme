@@ -1,7 +1,7 @@
 import { useId } from 'react';
-import Button from '../../../../components/Button/Button';
-import type { ProductListItem } from '../../../../lib/productsApi';
-import type { Category, ProductStatus } from '../../../../../shared/products';
+import Button from '@/components/Button/Button';
+import type { ProductListItem } from '@/lib/products/productsApi';
+import type { Category, ProductStatus } from '@shared/products';
 import styles from './ProductCard.module.css';
 
 const CATEGORY_LABELS: Record<Category, string> = {

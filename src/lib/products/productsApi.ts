@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { UnauthorizedError } from './apiFetch';
-import { request, toFailure, type ApiFailure } from './apiRequest';
+import { UnauthorizedError } from '@/lib/api/apiFetch';
+import { request, toFailure, type ApiFailure } from '@/lib/api/apiRequest';
 import {
   isCategory,
   isProductStatus,

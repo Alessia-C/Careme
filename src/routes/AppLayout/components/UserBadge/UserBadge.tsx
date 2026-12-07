@@ -2,7 +2,7 @@ import {
   getUserFullName,
   getUserInitials,
   type UserNames,
-} from '../../../../lib/userInitials';
+} from '@/lib/account/userInitials';
 import styles from './UserBadge.module.css';
 
 interface UserBadgeProps extends UserNames {
