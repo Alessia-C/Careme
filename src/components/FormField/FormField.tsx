@@ -12,6 +12,19 @@ interface FormFieldProps {
   children: ReactNode;
 }
 
+// A required field's label ends with "*". Screen readers would read it as
+// "star": the `required` attribute of the control already says it, so the
+// mark is hidden from them and kept on screen.
+const labelContent = (text: string) =>
+  text.endsWith('*') ? (
+    <>
+      {text.slice(0, -1)}
+      <span aria-hidden="true">*</span>
+    </>
+  ) : (
+    text
+  );
+
 // Shared frame for every form control: label, bordered box, helper text.
 // The control itself (input, select, textarea) is passed as children and
 // receives `id` and `aria-describedby` from the component that uses it.
@@ -30,7 +43,7 @@ const FormField = ({
   >
     {label && (
       <label htmlFor={id} className={styles.label}>
-        {label}
+        {labelContent(label)}
       </label>
     )}
     <div className={styles.box}>{children}</div>

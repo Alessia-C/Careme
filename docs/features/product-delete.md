@@ -17,7 +17,7 @@ Lets a logged-in user permanently delete one of their own products, from the [pr
 - The "Delete" button of a product card and the "Delete" button in the footer of the detail drawer (shown once the product is loaded) both ask the home page to delete that product. The page keeps it in `productToDelete`; the confirmation modal is open while there is one.
 - [`DeleteProductModal`](../../src/pages/HomePage/components/DeleteProductModal/DeleteProductModal.tsx) uses the shared `Modal` (an `alertdialog`) with the title "Delete product", the text "Are you sure you want to remove this product?" and the buttons "Cancel" and "Delete" (error variant). It opens on top of the detail drawer when the drawer is open. A click on the backdrop does not close it.
 - Cancel (also Esc) closes the modal and changes nothing; the drawer, if it was open, stays as it was. The last error is cleared, so it does not show the next time the modal opens.
-- Confirm calls `DELETE /api/products/:id` (`deleteProduct` in [`src/lib/productsApi.ts`](../../src/lib/productsApi.ts)) through the [`useDeleteProduct`](../../src/hooks/useDeleteProduct/useDeleteProduct.ts) hook.
+- Confirm calls `DELETE /api/products/:id` (`deleteProduct` in [`src/lib/products/productsApi.ts`](../../src/lib/products/productsApi.ts)) through the [`useDeleteProduct`](../../src/hooks/useDeleteProduct/useDeleteProduct.ts) hook.
 - While the request runs the confirm button reads "Deleting…" and is `aria-disabled` (not `disabled`, so it keeps the focus); a second click is ignored.
 - On success the modal closes, the detail drawer closes if it was open, the list is asked again and the message "Product deleted successfully" appears. The focus moves to the page (`tabIndex={-1}`), because the card or the drawer that had it is gone.
 - The message is a `Feedback` (success) fixed at the bottom left of the screen, inside an always-present `aria-live="polite"` region (only its content changes, so screen readers announce it). It disappears after 8 seconds; a second deletion restarts the timer.
@@ -63,7 +63,7 @@ Deletes one row of `products` by `id` ([migration](../../supabase/migrations/202
 - Unit tests (UI):
   - [`src/pages/HomePage/components/DeleteProductModal/DeleteProductModal.test.tsx`](../../src/pages/HomePage/components/DeleteProductModal/DeleteProductModal.test.tsx)
   - [`src/hooks/useDeleteProduct/useDeleteProduct.test.tsx`](../../src/hooks/useDeleteProduct/useDeleteProduct.test.tsx)
-  - [`src/lib/productsApi.test.ts`](../../src/lib/productsApi.test.ts)
+  - [`src/lib/products/productsApi.test.ts`](../../src/lib/products/productsApi.test.ts)
   - [`src/components/Modal/Modal.test.tsx`](../../src/components/Modal/Modal.test.tsx) (`feedback`, `isConfirming`)
   - [`src/pages/HomePage/HomePage.test.tsx`](../../src/pages/HomePage/HomePage.test.tsx)
   - [`src/pages/HomePage/components/ProductCard/ProductCard.test.tsx`](../../src/pages/HomePage/components/ProductCard/ProductCard.test.tsx)

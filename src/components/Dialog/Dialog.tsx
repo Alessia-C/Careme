@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import type { MouseEvent, ReactNode, SyntheticEvent } from 'react';
+import closeStyles from '@/components/CloseButton/CloseButton.module.css';
 import styles from './Dialog.module.css';
 
 interface DialogProps {
@@ -22,6 +23,8 @@ interface DialogProps {
   showCloseOnMobile?: boolean;
   // Esc is ignored: an action that cannot be abandoned is running.
   preventClose?: boolean;
+  // Names the dialog in tests and when debugging.
+  'data-testid'?: string;
 }
 
 const Dialog = ({
@@ -37,6 +40,7 @@ const Dialog = ({
   subtitle,
   showCloseOnMobile = false,
   preventClose = false,
+  'data-testid': testId,
 }: DialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -115,7 +119,9 @@ const Dialog = ({
   return (
     <dialog
       ref={ref}
-      role={role}
+      data-testid={testId}
+      // A <dialog> is already a dialog: the role is set only when it differs.
+      role={role === 'dialog' ? undefined : role}
       aria-labelledby={titleId}
       aria-describedby={describedBy}
       onCancel={handleCancel}
@@ -144,6 +150,7 @@ const Dialog = ({
               type="button"
               aria-label="Close"
               className={[
+                closeStyles.close,
                 styles.close,
                 showCloseOnMobile && styles.closeOnMobile,
               ]
@@ -151,7 +158,7 @@ const Dialog = ({
                 .join(' ')}
               onClick={onClose}
             >
-              <span aria-hidden="true" className={styles.closeIcon} />
+              <span aria-hidden="true" className={closeStyles.closeIcon} />
             </button>
           </div>
         ) : (

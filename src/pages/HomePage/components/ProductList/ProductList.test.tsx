@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { ProductListItem } from '../../../../lib/productsApi';
+import type { ProductListItem } from '@/lib/products/productsApi';
 import ProductList from './ProductList';
 
 const products: ProductListItem[] = [

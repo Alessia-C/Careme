@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ProductListItem } from '../../../../lib/productsApi';
+import type { ProductListItem } from '@/lib/products/productsApi';
 import DeleteProductModal from './DeleteProductModal';
 
 const product: ProductListItem = {
@@ -96,8 +96,13 @@ describe('DeleteProductModal', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
     const busy = await screen.findByRole('button', { name: 'Deleting…' });
+    // The new label of the button is not reliably announced.
+    expect(screen.getByRole('status')).toHaveTextContent('Deleting product…');
     await userEvent.click(busy);
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     finish(new Response(null, { status: 204 }));

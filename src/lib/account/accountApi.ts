@@ -1,11 +1,12 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { apiFetch, UnauthorizedError } from './apiFetch';
-import { readMessage } from './readMessage';
+import { UnauthorizedError } from '@/lib/api/apiFetch';
+import { request, toFailure, type ApiFailure } from '@/lib/api/apiRequest';
+import { readMessage } from '@/lib/api/readMessage';
 import {
   ACCOUNT_BLOCKED_MESSAGE,
   isObject,
   SAME_PASSWORD_MESSAGE,
-} from '../../shared/validation';
+} from '@shared/validation';
 
 // The profile of the logged-in user: one query, nothing is keyed by id because
 // the account is always the one of the session.
@@ -29,34 +30,11 @@ export interface PasswordInput {
   confirmPassword: string;
 }
 
-type ApiFailure = { ok: false; reason: 'rate-limited' | 'failed' };
-
 // The 400s of the password endpoint that get their own message: the other ones
 // are already prevented by the validation of the form. The API sends no error
 // code, so the text is what tells them apart (the same-password one is shared
 // with it, see shared/validation.ts).
 export const WRONG_PASSWORD_MESSAGE = 'Current password is incorrect';
-
-// Network errors become a failure the form can show. A 401 is not one of
-// them: apiFetch throws UnauthorizedError and it is left to propagate, so the
-// QueryCache / MutationCache send the user back to /login (see queryClient.ts).
-async function request(path: string, init?: RequestInit) {
-  try {
-    return await apiFetch(path, init);
-  } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      throw error;
-    }
-    return null;
-  }
-}
-
-function toFailure(response: Response | null): ApiFailure {
-  return {
-    ok: false,
-    reason: response?.status === 429 ? 'rate-limited' : 'failed',
-  };
-}
 
 // A 403 means the account was blocked after the session started: retrying
 // cannot help, so it ends the session like a 401, as deleteProduct does.

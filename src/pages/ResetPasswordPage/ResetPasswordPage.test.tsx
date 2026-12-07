@@ -10,9 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PASSWORD_POLICY_MESSAGE,
   SAME_PASSWORD_MESSAGE,
-} from '../../../shared/validation';
-import useAuthStore from '../../stores/authStore';
-import { PASSWORD_RESET_STATE } from '../../lib/passwordResetState';
+} from '@shared/validation';
+import useAuthStore from '@/stores/authStore';
+import { PASSWORD_RESET_STATE } from '@/lib/auth/passwordResetState';
 import ResetPasswordPage from './ResetPasswordPage';
 
 const VALID_PASSWORD = 'NewValid123!';
@@ -82,6 +82,7 @@ describe('ResetPasswordPage with a valid link', () => {
     expect(screen.getByLabelText('New Password*')).toBeInTheDocument();
     expect(screen.getByLabelText('Confirm Password*')).toBeInTheDocument();
     expect(screen.queryByLabelText('Email*')).toBeNull();
+    expect(screen.getByTestId('reset-password-form')).toBeInTheDocument();
   });
 
   it('removes the tokens from the address bar and keeps them out of the DOM', async () => {
@@ -99,9 +100,9 @@ describe('ResetPasswordPage with a valid link', () => {
     const user = userEvent.setup();
     renderAt(`/reset-password${LINK_HASH}`);
 
-    expect(resetButton()).toBeDisabled();
+    expect(resetButton()).toHaveAttribute('aria-disabled', 'true');
     await fillPasswords(user, 'weak', 'weak');
-    expect(resetButton()).toBeDisabled();
+    expect(resetButton()).toHaveAttribute('aria-disabled', 'true');
 
     await user.clear(screen.getByLabelText('New Password*'));
     await user.type(screen.getByLabelText('New Password*'), VALID_PASSWORD);
@@ -110,7 +111,7 @@ describe('ResetPasswordPage with a valid link', () => {
       screen.getByLabelText('Confirm Password*'),
       `${VALID_PASSWORD}x`,
     );
-    expect(resetButton()).toBeDisabled();
+    expect(resetButton()).toHaveAttribute('aria-disabled', 'true');
 
     await user.clear(screen.getByLabelText('Confirm Password*'));
     await user.type(screen.getByLabelText('Confirm Password*'), VALID_PASSWORD);

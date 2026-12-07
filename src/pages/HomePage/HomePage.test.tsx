@@ -179,13 +179,11 @@ describe('HomePage: product list', () => {
     const list = await screen.findByRole('list', { name: 'Products' });
     const [first, second] = within(list).getAllByRole('article');
     expect(within(first).getByText('Eye Palette')).toBeInTheDocument();
-    expect(within(first).getByText('Makeup')).toBeInTheDocument();
+    expect(within(first).getByText('MAC - Makeup')).toBeInTheDocument();
     expect(within(first).getByText('New')).toBeInTheDocument();
-    expect(within(first).getByText('MAC')).toBeInTheDocument();
     expect(within(second).getByText('Serum')).toBeInTheDocument();
-    expect(within(second).getByText('Skincare')).toBeInTheDocument();
+    expect(within(second).getByText('Cerave - Skincare')).toBeInTheDocument();
     expect(within(second).getByText('Used')).toBeInTheDocument();
-    expect(within(second).getByText('Cerave')).toBeInTheDocument();
   });
 
   it('shows the title, the search and the Add product button', async () => {

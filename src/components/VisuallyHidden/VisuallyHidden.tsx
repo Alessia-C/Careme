@@ -7,6 +7,9 @@ interface VisuallyHiddenProps {
   as?: 'span' | 'p' | 'h3';
   id?: string;
   role?: 'status';
+  // A polite live region that is not a status: for a second one on the page,
+  // so `getByRole('status')` still finds the drawer's own.
+  ariaLive?: 'polite';
   children?: ReactNode;
 }
 
@@ -16,9 +19,10 @@ const VisuallyHidden = ({
   as: Tag = 'span',
   id,
   role,
+  ariaLive,
   children,
 }: VisuallyHiddenProps) => (
-  <Tag id={id} role={role} className={styles.hidden}>
+  <Tag id={id} role={role} aria-live={ariaLive} className={styles.hidden}>
     {children}
   </Tag>
 );

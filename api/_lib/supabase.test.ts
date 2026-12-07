@@ -3,14 +3,25 @@ import {
   createAnonClient,
   createUserClient,
   isRateLimitError,
+  sendQueryError,
 } from './supabase.js';
-import { stubSupabaseEnv } from './test-helpers.js';
+import { makeRes, stubSupabaseEnv } from './test-helpers.js';
 
 // vi.mock is hoisted above the imports, so the fake must be created with
 // vi.hoisted to already exist when the mock factory runs.
 const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
 
 vi.mock('@supabase/supabase-js', () => ({ createClient }));
+
+// The module is mocked above: the real error class is needed to build the same
+// object a query returns.
+const { PostgrestError } = await vi.importActual<
+  typeof import('@supabase/supabase-js')
+>('@supabase/supabase-js');
+
+function makeQueryError(code: string) {
+  return new PostgrestError({ message: 'failed', details: '', hint: '', code });
+}
 
 beforeEach(() => {
   stubSupabaseEnv();
@@ -84,5 +95,38 @@ describe('isRateLimitError', () => {
     ['another error code', { code: 'invalid_credentials' }],
   ])('should return false for %s', (_label, error) => {
     expect(isRateLimitError(error)).toBe(false);
+  });
+});
+
+describe('sendQueryError', () => {
+  it.each(['over_email_send_rate_limit', 'over_request_rate_limit'])(
+    'should answer 429 for %s',
+    (code) => {
+      const { res, asExpress } = makeRes();
+
+      sendQueryError(asExpress, makeQueryError(code));
+
+      expect(res.status).toHaveBeenCalledWith(429);
+      expect(res.json).toHaveBeenCalledWith({
+        message: 'Too many requests, please try again later',
+      });
+    },
+  );
+
+  // The same object, not a copy or a wrapper: Sentry scrubs the row data only
+  // from the original database error.
+  it('should rethrow any other error unchanged, without answering', () => {
+    const { res, asExpress } = makeRes();
+    const error = makeQueryError('23505');
+    let thrown: unknown;
+
+    try {
+      sendQueryError(asExpress, error);
+    } catch (caught) {
+      thrown = caught;
+    }
+
+    expect(thrown).toBe(error);
+    expect(res.status).not.toHaveBeenCalled();
   });
 });

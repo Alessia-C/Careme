@@ -15,6 +15,11 @@ describe('FormField', () => {
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
   });
 
+  it('hides the asterisk of a required label from assistive technology', () => {
+    renderField({ label: 'Email*' });
+    expect(screen.getByLabelText('Email*')).toHaveAccessibleName('Email');
+  });
+
   it('renders the children inside the field', () => {
     renderField();
     expect(screen.getByRole('textbox')).toBeInTheDocument();

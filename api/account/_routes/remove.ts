@@ -5,8 +5,8 @@ import {
   withAuth,
   type AuthContext,
 } from '../../_lib/auth.js';
-import { sendTooManyRequests, withMethod } from '../../_lib/http.js';
-import { createUserClient, isRateLimitError } from '../../_lib/supabase.js';
+import { withMethod } from '../../_lib/http.js';
+import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
 
 const ADMIN_MESSAGE = 'Admins cannot delete their own account';
 const REFUSED_MESSAGE = 'Account cannot be deleted';
@@ -29,11 +29,8 @@ async function removeAccount(req: Request, res: Response, auth: AuthContext) {
   const { data: deleted, error } = await supabase.rpc(
     'delete_own_account' as never,
   );
-  if (isRateLimitError(error)) {
-    return sendTooManyRequests(res);
-  }
   if (error) {
-    throw error;
+    return sendQueryError(res, error);
   }
   // The role or the status changed after withAuth read them.
   if (deleted !== true) {

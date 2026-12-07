@@ -3,10 +3,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import useAuthStore from '../../stores/authStore';
+import useAuthStore from '@/stores/authStore';
 import LoginPage from './LoginPage';
-import { FEEDBACK_AUTO_CLOSE_MS } from '../../lib/feedbackMessages';
-import { PASSWORD_RESET_STATE } from '../../lib/passwordResetState';
+import { FEEDBACK_AUTO_CLOSE_MS } from '@/lib/feedbackMessages';
+import { PASSWORD_RESET_STATE } from '@/lib/auth/passwordResetState';
 
 const loginResponse = () =>
   Response.json({
@@ -72,6 +72,7 @@ describe('LoginPage - after the session expired', () => {
       'Your session expired due to inactivity',
     );
     expect(screen.queryByText('You have been signed out')).toBeNull();
+    expect(screen.getByTestId('login-form')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Sign in to your account' }),
     ).toHaveFocus();
@@ -361,7 +362,17 @@ describe('LoginPage', () => {
 
   it('keeps the submit button disabled while the form is empty', () => {
     renderPage();
-    expect(submitButton()).toBeDisabled();
+    expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('says why nothing was sent when the empty form is submitted', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(submitButton());
+
+    expect(screen.getByText('Validation Error')).toBeInTheDocument();
+    expect(screen.getByText('Please fix the errors')).toBeInTheDocument();
   });
 
   it('enables the button with a valid email and any non-empty password', async () => {
@@ -464,7 +475,7 @@ describe('LoginPage', () => {
 
     expect(
       await screen.findByRole('button', { name: 'Signing in…' }),
-    ).toBeDisabled();
+    ).toHaveAttribute('aria-disabled', 'true');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

@@ -1,15 +1,17 @@
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import Button from '../../../../components/Button/Button';
-import Feedback from '../../../../components/Feedback/Feedback';
-import PasswordInput from '../../../../components/PasswordInput/PasswordInput';
-import ValidatedInput from '../../../../components/ValidatedInput/ValidatedInput';
-import { useForm } from '../../../../hooks/useForm/useForm';
-import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
-import { login } from '../../../../lib/authApi';
-import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '../../../../lib/authErrors';
-import { getSafeNextPath } from '../../../../lib/redirect';
-import useAuthStore from '../../../../stores/authStore';
-import { validateEmail } from '../../../../../shared/validation';
+import authFormStyles from '@/components/AuthLayout/AuthForm.module.css';
+import SubmitButton from '@/components/SubmitButton/SubmitButton';
+import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
+import Feedback from '@/components/Feedback/Feedback';
+import PasswordInput from '@/components/PasswordInput/PasswordInput';
+import ValidatedInput from '@/components/ValidatedInput/ValidatedInput';
+import { useForm } from '@/hooks/useForm/useForm';
+import { useSubmit } from '@/hooks/useSubmit/useSubmit';
+import { login } from '@/lib/auth/authApi';
+import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '@/lib/auth/authErrors';
+import { getSafeNextPath } from '@/lib/auth/redirect';
+import useAuthStore from '@/stores/authStore';
+import { validateEmail } from '@shared/validation';
 import styles from './LoginForm.module.css';
 
 const LOGIN_ERROR_DESCRIPTIONS = {
@@ -26,17 +28,21 @@ const LoginForm = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const passwordField = field('password');
-  const { isSubmitting, errorReason, handleSubmit } = useSubmit({
-    isValid,
-    action: () => login({ email: values.email, password: values.password }),
-    onSuccess: (result) => {
-      setSession(result.user, result.role, result.expiresAt);
-      navigate(getSafeNextPath(searchParams.get('next')), { replace: true });
-    },
-  });
+  const { isSubmitting, errorReason, isInvalidAttempt, handleSubmit } =
+    useSubmit({
+      isValid,
+      action: () => login({ email: values.email, password: values.password }),
+      onSuccess: (result) => {
+        setSession(result.user, result.role, result.expiresAt);
+        navigate(getSafeNextPath(searchParams.get('next')), { replace: true });
+      },
+    });
 
   return (
     <>
+      {isInvalidAttempt && (
+        <Feedback status="error" {...INVALID_FORM_FEEDBACK} />
+      )}
       {errorReason && (
         <Feedback
           status="error"
@@ -44,7 +50,12 @@ const LoginForm = () => {
           description={LOGIN_ERROR_DESCRIPTIONS[errorReason]}
         />
       )}
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
+      <form
+        className={authFormStyles.form}
+        onSubmit={handleSubmit}
+        noValidate
+        data-testid="login-form"
+      >
         <ValidatedInput
           label="Email*"
           type="email"
@@ -69,15 +80,15 @@ const LoginForm = () => {
             Forgot password?
           </Link>
         </div>
-        <div className={styles.actions}>
-          <Button
-            type="submit"
+        <div className={authFormStyles.actions}>
+          <SubmitButton
             label={isSubmitting ? 'Signing in…' : 'Sign in'}
-            disabled={!isValid || isSubmitting}
+            isDisabled={!isValid}
+            isSubmitting={isSubmitting}
           />
-          <p className={styles.signupRow}>
+          <p className={authFormStyles.footerRow}>
             You don’t have an account?{' '}
-            <Link to="/signup" className={styles.signupLink}>
+            <Link to="/signup" className={authFormStyles.footerLink}>
               Go to the registration
             </Link>
           </p>

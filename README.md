@@ -125,18 +125,18 @@ Only variables prefixed with `VITE_` are exposed to frontend code (`import.meta.
 
 All configuration lives in the repository root unless noted otherwise.
 
-| File                                               | What it configures                                                                                                                                                                                    |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`vite.config.ts`](vite.config.ts)                 | Vite with the React plugin, plus the **Vitest** config: `happy-dom` environment, global test APIs, setup file `src/setupTests.ts`, v8 coverage on `src/` (excluding tests, `.d.ts` and `main.tsx`)    |
-| [`tsconfig.json`](tsconfig.json)                   | Strict TypeScript, `noEmit` (Vite does the bundling), `bundler` module resolution, `react-jsx`. Covers `src/`, `api/` and `shared/` (reserved for code shared by frontend and API; not created yet)   |
-| [`eslint.config.mjs`](eslint.config.mjs)           | ESLint flat config: JS recommended, `typescript-eslint` recommended, React Hooks rules, `react-refresh`; `eslint-config-prettier` turns off formatting rules                                          |
-| [`.prettierrc.json`](.prettierrc.json)             | Single quotes, semicolons, trailing commas, 80-column lines, 2-space indent, LF line endings. [`.prettierignore`](.prettierignore) skips build output, reports, the lockfile and screenshot baselines |
-| [`playwright.config.ts`](playwright.config.ts)     | Chromium, Firefox and WebKit; builds and serves the app on `127.0.0.1:4173` unless `E2E_BASE_URL` is set; `@visual` tests and retries only in CI                                                      |
-| [`supabase/config.toml`](supabase/config.toml)     | Supabase CLI configuration (project ID, Postgres 17). Its ports and local-stack settings only apply to a Docker-based local stack, which this project doesn't use                                     |
-| [`package.json`](package.json) → `lint-staged`     | What the pre-commit hook runs: ESLint `--fix` + Prettier on JS/TS files, Prettier on JSON/Markdown/YAML                                                                                               |
-| [`.husky/pre-commit`](.husky/pre-commit)           | Runs `lint-staged` before every commit                                                                                                                                                                |
-| [`.github/workflows/`](.github/workflows/)         | `ci.yml` (lint, unit tests with coverage, `npm audit`) and `e2e.yml` (Playwright on all browsers, uploads the report)                                                                                 |
-| [`.github/dependabot.yml`](.github/dependabot.yml) | Weekly update PRs on Mondays for npm and GitHub Actions; minor and patch npm updates are grouped into one PR for dev and one for production dependencies                                              |
+| File                                               | What it configures                                                                                                                                                                                                                       |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`vite.config.ts`](vite.config.ts)                 | Vite with the React plugin, plus the **Vitest** config: `happy-dom` environment, global test APIs, setup file `src/setupTests.ts`, v8 coverage on `src/` (excluding tests, `.d.ts` and `main.tsx`)                                       |
+| [`tsconfig.json`](tsconfig.json)                   | Strict TypeScript, `noEmit` (Vite does the bundling), `bundler` module resolution, `react-jsx`. Covers `src/`, `api/` and `shared/` (code shared by frontend and API); import aliases `@/` and `@shared/` (mirrored in `vite.config.ts`) |
+| [`eslint.config.mjs`](eslint.config.mjs)           | ESLint flat config: JS recommended, `typescript-eslint` recommended, React Hooks rules, `react-refresh`; `eslint-config-prettier` turns off formatting rules                                                                             |
+| [`.prettierrc.json`](.prettierrc.json)             | Single quotes, semicolons, trailing commas, 80-column lines, 2-space indent, LF line endings. [`.prettierignore`](.prettierignore) skips build output, reports, the lockfile and screenshot baselines                                    |
+| [`playwright.config.ts`](playwright.config.ts)     | Chromium, Firefox and WebKit; builds and serves the app on `127.0.0.1:4173` unless `E2E_BASE_URL` is set; `@visual` tests and retries only in CI                                                                                         |
+| [`supabase/config.toml`](supabase/config.toml)     | Supabase CLI configuration (project ID, Postgres 17). Its ports and local-stack settings only apply to a Docker-based local stack, which this project doesn't use                                                                        |
+| [`package.json`](package.json) → `lint-staged`     | What the pre-commit hook runs: ESLint `--fix` + Prettier on JS/TS files, Prettier on JSON/Markdown/YAML                                                                                                                                  |
+| [`.husky/pre-commit`](.husky/pre-commit)           | Runs `lint-staged` before every commit                                                                                                                                                                                                   |
+| [`.github/workflows/`](.github/workflows/)         | `ci.yml` (lint, unit tests with coverage, `npm audit`) and `e2e.yml` (Playwright on all browsers, uploads the report)                                                                                                                    |
+| [`.github/dependabot.yml`](.github/dependabot.yml) | Weekly update PRs on Mondays for npm and GitHub Actions; minor and patch npm updates are grouped into one PR for dev and one for production dependencies                                                                                 |
 
 ## Usage
 
@@ -162,7 +162,7 @@ curl http://localhost:3000/api/supabase-ping
 # {"status":"ok","message":"Supabase connection successful"}
 ```
 
-Every endpoint, including its parameters and error cases, is documented in [`docs/api/`](docs/api/README.md).
+Every endpoint, including its parameters and error cases, is documented in [`docs/api/`](docs/api/README.md). To browse the OpenAPI spec in Swagger UI (local only), keep `vercel dev` running and start `npm run docs:api`, then open http://127.0.0.1:3001.
 
 ### Database (Supabase)
 
@@ -244,7 +244,8 @@ api/                      Vercel serverless functions
   health.ts               GET /api/health
   sentry-test.ts          GET /api/sentry-test
   supabase-ping.ts        GET /api/supabase-ping
-docs/api/                 API documentation: index, template, one file per endpoint
+docs/api/                 API documentation: index, template, one file per endpoint, OpenAPI spec
+scripts/swagger-dev.mjs   Local-only Swagger UI server (npm run docs:api)
 e2e/                      Playwright tests
   __screenshots__/        Visual regression baselines (generated on Linux)
 public/                   Static assets served as-is (empty for now)
@@ -274,7 +275,7 @@ index.html                Vite HTML entry
 
 Each endpoint in `api/` is documented in [`docs/api/`](docs/api/), and the [API index](docs/api/README.md) lists all of them.
 
-**When you add or change an endpoint:** copy [`docs/api/_TEMPLATE.md`](docs/api/_TEMPLATE.md), fill in every section, and add a row to the index in the same PR.
+**When you add or change an endpoint:** copy [`docs/api/_TEMPLATE.md`](docs/api/_TEMPLATE.md), fill in every section, add a row to the index and update [`docs/api/openapi.yaml`](docs/api/openapi.yaml) in the same PR.
 
 ## Troubleshooting
 

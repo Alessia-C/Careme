@@ -1,5 +1,5 @@
-import { PRODUCT_SEARCH_MAX_LENGTH } from '../../shared/products';
-import { hasNulCharacter } from '../../shared/validation';
+import { PRODUCT_SEARCH_MAX_LENGTH } from '@shared/products';
+import { hasNulCharacter } from '@shared/validation';
 
 // The same characters the API rejects (SEARCH_FORBIDDEN_CHARACTERS in
 // api/products/_routes/list.ts): the server stays the one that decides, this

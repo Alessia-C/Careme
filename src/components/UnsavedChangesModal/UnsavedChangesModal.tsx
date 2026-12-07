@@ -23,6 +23,7 @@ const UnsavedChangesModal = ({
     onCancel={onDiscard}
     focusConfirm
     onDismiss={onContinue}
+    data-testid="unsaved-changes-modal"
   />
 );
 

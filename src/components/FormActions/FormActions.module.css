@@ -4,12 +4,14 @@
 }
 
 /* Button does not take a className, so the buttons are reached from here. The
-   submit button, the first one, is twice as wide as Cancel. */
-.actions button:first-child {
+   submit button, the first one, is twice as wide as Cancel. Matched by type,
+   not by :first-child / :last-child: the hint paragraph after Cancel is always
+   rendered, so Cancel is never the last child and would get no flex at all. */
+.actions > button:first-of-type {
   flex: 2;
 }
 
-.actions button:last-child {
+.actions > button:last-of-type {
   flex: 1;
 }
 
@@ -20,8 +22,8 @@
     gap: var(--space-12);
   }
 
-  .actions button:first-child,
-  .actions button:last-child {
+  .actions > button:first-of-type,
+  .actions > button:last-of-type {
     flex: none;
   }
 }

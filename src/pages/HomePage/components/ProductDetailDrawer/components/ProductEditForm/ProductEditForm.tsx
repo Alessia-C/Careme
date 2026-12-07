@@ -1,8 +1,8 @@
 import type { Ref, ReactNode, SubmitEvent } from 'react';
-import DrawerForm from '../../../../../../components/DrawerForm/DrawerForm';
-import type { FieldBinding } from '../../../../../../hooks/useForm/useForm';
-import type { ProductFieldName } from '../../../../../../lib/productForm';
-import ProductFields from '../../../ProductFields/ProductFields';
+import DrawerForm from '@/components/DrawerForm/DrawerForm';
+import type { FieldBinding } from '@/hooks/useForm/useForm';
+import type { ProductFieldName } from '@/lib/products/productForm';
+import ProductFields from '@/pages/HomePage/components/ProductFields/ProductFields';
 
 interface ProductEditFormProps {
   field: (name: ProductFieldName) => FieldBinding;
@@ -27,6 +27,7 @@ const ProductEditForm = ({
   feedback,
 }: ProductEditFormProps) => (
   <DrawerForm
+    data-testid="product-edit-form"
     onSubmit={onSubmit}
     onCancel={onCancel}
     submitLabel={isSubmitting ? 'Saving…' : 'Save Changes'}

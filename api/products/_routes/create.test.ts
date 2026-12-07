@@ -282,6 +282,18 @@ describe('POST /api/products', () => {
     expect(res.status).toHaveBeenCalledWith(429);
   });
 
+  it('should return 429 on a rate limit in the duplicate lookup, without inserting', async () => {
+    maybeSingle.mockResolvedValue({
+      data: null,
+      error: new AuthApiError('slow down', 429, 'over_request_rate_limit'),
+    });
+
+    const res = await callHandler('POST', validBody);
+
+    expect(res.status).toHaveBeenCalledWith(429);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
   it('should return the generic 500 when the duplicate lookup fails', async () => {
     maybeSingle.mockResolvedValue({
       data: null,

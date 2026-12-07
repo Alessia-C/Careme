@@ -3,17 +3,17 @@ import { useState } from 'react';
 import {
   changePassword,
   type ChangePasswordResult,
-} from '../../lib/accountApi';
-import { PASSWORD_FORM_RULES, toPasswordInput } from '../../lib/profileForm';
+} from '@/lib/account/accountApi';
 import {
-  SAME_PASSWORD_MESSAGE,
-  validatePassword,
-} from '../../../shared/validation';
-import { broadcastRefresh } from '../../lib/sessionChannel';
-import useAuthStore from '../../stores/authStore';
-import { useForm } from '../useForm/useForm';
-import { useTimedFlag } from '../useTimedFlag/useTimedFlag';
-import { useSubmit } from '../useSubmit/useSubmit';
+  PASSWORD_FORM_RULES,
+  toPasswordInput,
+} from '@/lib/account/profileForm';
+import { SAME_PASSWORD_MESSAGE, validatePassword } from '@shared/validation';
+import { broadcastRefresh } from '@/lib/auth/sessionChannel';
+import useAuthStore from '@/stores/authStore';
+import { useForm } from '@/hooks/useForm/useForm';
+import { useTimedFlag } from '@/hooks/useTimedFlag/useTimedFlag';
+import { useSubmit } from '@/hooks/useSubmit/useSubmit';
 
 // The password change: the form, the save and what follows it. Apart from the
 // drawer for the same reason as useProfileEditor.
@@ -30,6 +30,7 @@ export function usePasswordEditor() {
   const {
     isSubmitting,
     errorReason,
+    isInvalidAttempt,
     handleSubmit,
     reset: resetSubmit,
   } = useSubmit({
@@ -100,6 +101,7 @@ export function usePasswordEditor() {
     isChanged,
     isSubmitting,
     errorReason,
+    isInvalidAttempt,
     newPasswordError,
     field,
     handleSubmit,

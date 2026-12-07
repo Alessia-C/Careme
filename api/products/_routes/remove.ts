@@ -4,19 +4,17 @@ import {
   withAuth,
   type AuthContext,
 } from '../../_lib/auth.js';
-import { sendTooManyRequests, withMethod } from '../../_lib/http.js';
-import { createUserClient, isRateLimitError } from '../../_lib/supabase.js';
+import { withMethod } from '../../_lib/http.js';
+import { sendProductNotFound } from '../../_lib/products.js';
+import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
 import { isUuid } from '../../../shared/products.js';
-
-const sendNotFound = (res: Response) =>
-  res.status(404).json({ message: 'Product not found' });
 
 async function removeProduct(req: Request, res: Response, auth: AuthContext) {
   const { id } = req.params;
   // Postgres would fail on a malformed uuid (a 500): answer as if the product
   // did not exist, without calling the database.
   if (!isUuid(id)) {
-    return sendNotFound(res);
+    return sendProductNotFound(res);
   }
 
   // Acts as the caller, so RLS applies (same 'products' cast as create.ts).
@@ -33,14 +31,11 @@ async function removeProduct(req: Request, res: Response, auth: AuthContext) {
     .eq('user_id', auth.id)
     .select('id')
     .maybeSingle();
-  if (isRateLimitError(error)) {
-    return sendTooManyRequests(res);
-  }
   if (error) {
-    throw error;
+    return sendQueryError(res, error);
   }
   if (!removed) {
-    return sendNotFound(res);
+    return sendProductNotFound(res);
   }
 
   return res.status(204).end();

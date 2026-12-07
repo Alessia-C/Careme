@@ -128,3 +128,23 @@ test('the focus goes back to the Add product button after Discard', async ({
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(addButton).toBeFocused();
 });
+
+// Cancel is half as wide as the submit button on a desktop screen, as in the
+// drawer for updating a product. A content-sized Cancel would fail this.
+test('Cancel is half as wide as the submit button on desktop', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto('/');
+  await openDrawerAndFill(page);
+
+  const drawer = page.getByRole('dialog');
+  const submit = await drawer
+    .getByRole('button', { name: 'Add Product' })
+    .boundingBox();
+  const cancel = await drawer
+    .getByRole('button', { name: 'Cancel', exact: true })
+    .boundingBox();
+
+  expect(submit?.width).toBeGreaterThan((cancel?.width ?? Infinity) * 1.5);
+});

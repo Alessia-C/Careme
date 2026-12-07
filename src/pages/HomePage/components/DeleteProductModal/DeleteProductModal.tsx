@@ -1,11 +1,13 @@
-import Feedback from '../../../../components/Feedback/Feedback';
-import Modal from '../../../../components/Modal/Modal';
-import { useDeleteProduct } from '../../../../hooks/useDeleteProduct/useDeleteProduct';
-import type { ProductListItem } from '../../../../lib/productsApi';
+import Feedback from '@/components/Feedback/Feedback';
+import Modal from '@/components/Modal/Modal';
+import VisuallyHiddenStatus from '@/components/VisuallyHiddenStatus/VisuallyHiddenStatus';
+import { useDeleteProduct } from '@/hooks/useDeleteProduct/useDeleteProduct';
+import { RATE_LIMITED_MESSAGE } from '@/lib/feedbackMessages';
+import type { ProductListItem } from '@/lib/products/productsApi';
 
 const ERROR_DESCRIPTIONS = {
   failed: 'We couldn’t delete the product. Please try again.',
-  'rate-limited': 'Too many attempts. Please wait a moment and try again.',
+  'rate-limited': RATE_LIMITED_MESSAGE,
 };
 
 interface DeleteProductModalProps {
@@ -42,13 +44,19 @@ const DeleteProductModal = ({
       variant="error"
       isConfirming={isDeleting}
       feedback={
-        errorReason && (
-          <Feedback
-            status="error"
-            title="Something went wrong"
-            description={ERROR_DESCRIPTIONS[errorReason]}
-          />
-        )
+        <>
+          {/* The new label of the button is not reliably announced. */}
+          <VisuallyHiddenStatus>
+            {isDeleting ? 'Deleting product…' : ''}
+          </VisuallyHiddenStatus>
+          {errorReason && (
+            <Feedback
+              status="error"
+              title="Something went wrong"
+              description={ERROR_DESCRIPTIONS[errorReason]}
+            />
+          )}
+        </>
       }
       onConfirm={() => {
         if (product) {

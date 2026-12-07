@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { UnauthorizedError } from '../../lib/apiFetch';
+import { UnauthorizedError } from '@/lib/api/apiFetch';
 import {
   listProducts,
   PRODUCTS_LIST_QUERY_KEY,
   type ProductListItem,
-} from '../../lib/productsApi';
+} from '@/lib/products/productsApi';
 
 // A multiple of the 3 columns of the grid, within the API maximum (20).
 export const PRODUCTS_PAGE_SIZE = 12;

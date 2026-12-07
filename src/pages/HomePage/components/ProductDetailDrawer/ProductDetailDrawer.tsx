@@ -1,35 +1,38 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import Button from '../../../../components/Button/Button';
-import ContentState from '../../../../components/ContentState/ContentState';
-import Drawer from '../../../../components/Drawer/Drawer';
-import Feedback from '../../../../components/Feedback/Feedback';
-import UnsavedChangesModal from '../../../../components/UnsavedChangesModal/UnsavedChangesModal';
-import VisuallyHiddenStatus from '../../../../components/VisuallyHiddenStatus/VisuallyHiddenStatus';
-import { useForm } from '../../../../hooks/useForm/useForm';
-import { useProduct } from '../../../../hooks/useProduct/useProduct';
-import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
-import { useUnsavedChangesGuard } from '../../../../hooks/useUnsavedChangesGuard/useUnsavedChangesGuard';
-import { RATE_LIMITED_FEEDBACK } from '../../../../lib/feedbackMessages';
-import { focusOnMount } from '../../../../lib/focusOnMount';
+import Button from '@/components/Button/Button';
+import ContentState from '@/components/ContentState/ContentState';
+import Drawer from '@/components/Drawer/Drawer';
+import Feedback from '@/components/Feedback/Feedback';
+import UnsavedChangesModal from '@/components/UnsavedChangesModal/UnsavedChangesModal';
+import VisuallyHiddenStatus from '@/components/VisuallyHiddenStatus/VisuallyHiddenStatus';
+import { useForm } from '@/hooks/useForm/useForm';
+import { useProduct } from '@/hooks/useProduct/useProduct';
+import { useSubmit } from '@/hooks/useSubmit/useSubmit';
+import { useLeaveConfirmation } from '@/hooks/useLeaveConfirmation/useLeaveConfirmation';
+import {
+  RATE_LIMITED_FEEDBACK,
+  SERVER_ERROR_TITLE,
+} from '@/lib/feedbackMessages';
+import { focusOnMount } from '@/lib/focusOnMount';
 import {
   PRODUCT_FORM_RULES,
   productToFormValues,
   toProductInput,
-} from '../../../../lib/productForm';
+} from '@/lib/products/productForm';
 import {
   cacheUpdatedProduct,
   PRODUCTS_QUERY_KEY,
   updateProduct,
   type ProductListItem,
   type UpdateProductResult,
-} from '../../../../lib/productsApi';
+} from '@/lib/products/productsApi';
 import ProductDetailView from './components/ProductDetailView/ProductDetailView';
 import ProductEditForm from './components/ProductEditForm/ProductEditForm';
 import styles from './ProductDetailDrawer.module.css';
 
 const SERVER_ERROR = {
-  title: 'Server Error',
+  title: SERVER_ERROR_TITLE,
   description:
     'Something went wrong — We couldn’t save your product. Please try again.',
 };
@@ -44,6 +47,9 @@ const ERROR_FEEDBACK = {
 
 // The fields that show an error of their own: the others are selects.
 const VALIDATED_FIELDS = ['name', 'brand', 'note'] as const;
+
+// Said, and shown, once the product is saved.
+const UPDATED_MESSAGE = 'Product updated successfully';
 
 // What asked to leave the edit with changes, so Discard knows where to go.
 type LeaveRequest = 'cancel' | 'close';
@@ -75,7 +81,6 @@ const ProductDetailDrawer = ({
 
   const [mode, setMode] = useState<'view' | 'edit'>('view');
   const [isUpdated, setIsUpdated] = useState(false);
-  const [leaveRequest, setLeaveRequest] = useState<LeaveRequest | null>(null);
   // Without the product there is nothing to edit, even if the form is open.
   const isEditing = mode === 'edit' && product !== undefined;
   // A failed request wins over the cached product: if it was removed from
@@ -93,6 +98,7 @@ const ProductDetailDrawer = ({
   const {
     isSubmitting,
     errorReason,
+    isInvalidAttempt,
     handleSubmit,
     reset: resetSubmit,
   } = useSubmit({
@@ -116,14 +122,25 @@ const ProductDetailDrawer = ({
       endEdit();
     },
   });
-  const guard = useUnsavedChangesGuard(isEditing && isDirty);
+  // Only the edit has changes to lose: the view is always left at once.
+  const { isAsking, requestLeave, keepEditing, discardChanges } =
+    useLeaveConfirmation<LeaveRequest>({
+      isGuarded: isEditing && isDirty,
+      isSubmitting,
+      onLeave: (request) => {
+        endEdit();
+        if (request === 'close') onClose();
+      },
+    });
 
   // The button the user pressed is gone when the form closes, and the focus
   // would fall to the dialog: it goes to the button that took its place.
   const previousMode = useRef(mode);
   useEffect(() => {
     if (previousMode.current === 'edit' && mode === 'view') {
-      updateButtonRef.current?.focus();
+      // Without the product the button is not there: the content takes the
+      // focus, so it does not fall to the dialog.
+      (updateButtonRef.current ?? contentRef.current)?.focus();
     }
     previousMode.current = mode;
   }, [mode]);
@@ -136,40 +153,10 @@ const ProductDetailDrawer = ({
     setMode('edit');
   };
 
-  const handleCancel = () => {
-    if (isDirty) {
-      setLeaveRequest('cancel');
-    } else {
-      endEdit();
-    }
-  };
+  const handleCancel = () => requestLeave('cancel', isDirty);
 
-  // Esc, the X and the backdrop. While it is being saved the answer is on its
-  // way, so it waits.
-  const handleDrawerClose = () => {
-    if (isEditing && isSubmitting) return;
-    if (isEditing && isDirty) {
-      setLeaveRequest('close');
-    } else {
-      onClose();
-    }
-  };
-
-  const keepEditing = () => {
-    if (guard.isBlocked) guard.stay();
-    setLeaveRequest(null);
-  };
-
-  const discardChanges = () => {
-    const request = leaveRequest;
-    setLeaveRequest(null);
-    if (guard.isBlocked) {
-      guard.proceed();
-      return;
-    }
-    endEdit();
-    if (request === 'close') onClose();
-  };
+  // Esc, the X and the backdrop.
+  const handleDrawerClose = () => requestLeave('close', isEditing && isDirty);
 
   // "Try again" is replaced by the loader as soon as the request starts, and
   // the focus would fall to the page. It goes to the content, which stays.
@@ -179,14 +166,18 @@ const ProductDetailDrawer = ({
   };
 
   const updateFeedback = isUpdated && (
-    <Feedback status="success" title="Product updated successfully" />
+    // Said by the live region of the drawer: this box appears already filled.
+    <div aria-hidden="true">
+      <Feedback status="success" title={UPDATED_MESSAGE} />
+    </div>
   );
 
   const hasValidationError = VALIDATED_FIELDS.some(
     (name) => field(name).hasError,
   );
   let editFeedback;
-  if (hasValidationError) {
+  // A refused save says it too, even when no field has been touched yet.
+  if (hasValidationError || isInvalidAttempt) {
     editFeedback = (
       <Feedback
         status="error"
@@ -242,8 +233,10 @@ const ProductDetailDrawer = ({
   return (
     <>
       <Drawer
+        data-testid="product-detail-drawer"
         open={open}
-        title={isEditing ? 'Update Product' : (shown?.name ?? '')}
+        // A name that is missing still gives the dialog an accessible name.
+        title={isEditing ? 'Update Product' : shown?.name || 'Product'}
         subtitle={isEditing ? undefined : shown?.brand}
         onClose={handleDrawerClose}
         // No Cancel button here: on a phone the X is the only way to close it.
@@ -276,9 +269,15 @@ const ProductDetailDrawer = ({
             the error say themselves what they are, but the product appears
             without a word to a screen reader. */}
         <VisuallyHiddenStatus>{announcement}</VisuallyHiddenStatus>
+        {/* Its own region: the product's announcement is not repeated when the
+            view comes back after the update. Empty when the edit starts, so
+            clearing it says nothing. */}
+        <VisuallyHiddenStatus>
+          {isUpdated ? UPDATED_MESSAGE : ''}
+        </VisuallyHiddenStatus>
       </Drawer>
       <UnsavedChangesModal
-        open={leaveRequest !== null || guard.isBlocked}
+        open={isAsking}
         onDiscard={discardChanges}
         onContinue={keepEditing}
       />

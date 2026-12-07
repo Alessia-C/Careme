@@ -1,7 +1,7 @@
 import { useId } from 'react';
-import Button from '../../../../components/Button/Button';
-import type { ProductListItem } from '../../../../lib/productsApi';
-import type { Category, ProductStatus } from '../../../../../shared/products';
+import Button from '@/components/Button/Button';
+import type { ProductListItem } from '@/lib/products/productsApi';
+import type { Category, ProductStatus } from '@shared/products';
 import styles from './ProductCard.module.css';
 
 const CATEGORY_LABELS: Record<Category, string> = {
@@ -33,7 +33,7 @@ const ProductCard = ({ product, onDetail, onDelete }: ProductCardProps) => {
               {product.name}
             </h2>
             <p className={styles.category}>
-              {CATEGORY_LABELS[product.category]}
+              {product.brand} - {CATEGORY_LABELS[product.category]}
             </p>
           </div>
           <span className={styles.badge} data-status={product.status}>
@@ -41,17 +41,17 @@ const ProductCard = ({ product, onDetail, onDelete }: ProductCardProps) => {
           </span>
         </div>
         <hr className={styles.divider} aria-hidden="true" />
+        {/* 
         <dl className={styles.brand}>
           <dt className={styles.brandLabel}>Brand</dt>
           <dd className={styles.brandValue}>{product.brand}</dd>
-        </dl>
+        </dl> */}
       </div>
       <div className={styles.actions}>
         <Button
           label="Detail"
           aria-label={`Detail ${product.name}`}
           onClick={() => onDetail(product)}
-          size="large"
           fullWidth
         />
         <Button
@@ -59,7 +59,6 @@ const ProductCard = ({ product, onDetail, onDelete }: ProductCardProps) => {
           aria-label={`Delete ${product.name}`}
           variant="secondary"
           appearance="outline"
-          size="large"
           fullWidth
           onClick={() => onDelete(product)}
         />

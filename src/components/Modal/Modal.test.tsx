@@ -122,7 +122,10 @@ describe('Modal', () => {
 
   it('disables Cancel while confirming', () => {
     renderModal({ isConfirming: true });
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('ignores Esc while confirming', () => {

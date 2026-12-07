@@ -37,7 +37,7 @@
   overflow-wrap: anywhere;
 
   &[data-empty] {
-    color: var(--color-grey-600);
+    color: var(--color-grey-900);
   }
 }
 

@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { ProductListItem } from '../../../../lib/productsApi';
+import type { ProductListItem } from '@/lib/products/productsApi';
 import ProductCard from './ProductCard';
 
 const product: ProductListItem = {
@@ -13,7 +13,8 @@ const product: ProductListItem = {
 };
 
 describe('ProductCard', () => {
-  it('shows name, category, status and brand', () => {
+  // The brand is shown in the category line; there is no separate Brand row.
+  it('shows name, category with brand, and status', () => {
     render(
       <ProductCard product={product} onDetail={vi.fn()} onDelete={vi.fn()} />,
     );
@@ -22,10 +23,8 @@ describe('ProductCard', () => {
     expect(
       within(card).getByRole('heading', { level: 2, name: 'Eye Palette' }),
     ).toBeInTheDocument();
-    expect(within(card).getByText('Makeup')).toBeInTheDocument();
+    expect(within(card).getByText('MAC - Makeup')).toBeInTheDocument();
     expect(within(card).getByText('New')).toBeInTheDocument();
-    expect(within(card).getByText('Brand')).toBeInTheDocument();
-    expect(within(card).getByText('MAC')).toBeInTheDocument();
   });
 
   it.each([
@@ -39,7 +38,7 @@ describe('ProductCard', () => {
         onDelete={vi.fn()}
       />,
     );
-    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.getByText(`MAC - ${label}`)).toBeInTheDocument();
   });
 
   it.each([

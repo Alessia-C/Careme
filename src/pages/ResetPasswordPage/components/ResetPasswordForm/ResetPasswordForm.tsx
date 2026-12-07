@@ -1,20 +1,22 @@
 import { useNavigate } from 'react-router';
-import Button from '../../../../components/Button/Button';
-import Feedback from '../../../../components/Feedback/Feedback';
-import PasswordFields from '../../../../components/PasswordFields/PasswordFields';
-import authFormStyles from '../../../../components/AuthLayout/AuthForm.module.css';
-import { useForm } from '../../../../hooks/useForm/useForm';
-import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
-import { resetPassword } from '../../../../lib/authApi';
-import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '../../../../lib/authErrors';
-import type { RecoveryTokens } from '../../../../lib/resetFragment';
-import { PASSWORD_RESET_STATE } from '../../../../lib/passwordResetState';
+import Button from '@/components/Button/Button';
+import SubmitButton from '@/components/SubmitButton/SubmitButton';
+import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
+import Feedback from '@/components/Feedback/Feedback';
+import PasswordFields from '@/components/PasswordFields/PasswordFields';
+import authFormStyles from '@/components/AuthLayout/AuthForm.module.css';
+import { useForm } from '@/hooks/useForm/useForm';
+import { useSubmit } from '@/hooks/useSubmit/useSubmit';
+import { resetPassword } from '@/lib/auth/authApi';
+import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '@/lib/auth/authErrors';
+import type { RecoveryTokens } from '@/lib/auth/resetFragment';
+import { PASSWORD_RESET_STATE } from '@/lib/auth/passwordResetState';
 import {
   PASSWORD_POLICY_MESSAGE,
   SAME_PASSWORD_MESSAGE,
   validatePassword,
-} from '../../../../../shared/validation';
-import InvalidLinkMessage from '../InvalidLinkMessage/InvalidLinkMessage';
+} from '@shared/validation';
+import InvalidLinkMessage from '@/pages/ResetPasswordPage/components/InvalidLinkMessage/InvalidLinkMessage';
 import styles from './ResetPasswordForm.module.css';
 
 const RESET_ERROR_DESCRIPTIONS = {
@@ -35,20 +37,21 @@ const ResetPasswordForm = ({ tokens }: ResetPasswordFormProps) => {
       validate: (confirm, current) => confirm === current.password,
     },
   });
-  const { isSubmitting, errorReason, handleSubmit } = useSubmit({
-    isValid,
-    action: () =>
-      resetPassword({
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-        password: values.password,
-      }),
-    onSuccess: () => {
-      // The reset does not sign the user in: the login page confirms the change
-      // and the user signs in with the new password.
-      navigate('/login', { replace: true, state: PASSWORD_RESET_STATE });
-    },
-  });
+  const { isSubmitting, errorReason, isInvalidAttempt, handleSubmit } =
+    useSubmit({
+      isValid,
+      action: () =>
+        resetPassword({
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+          password: values.password,
+        }),
+      onSuccess: () => {
+        // The reset does not sign the user in: the login page confirms the change
+        // and the user signs in with the new password.
+        navigate('/login', { replace: true, state: PASSWORD_RESET_STATE });
+      },
+    });
 
   // The link is spent or was never valid: a new password cannot be set with it.
   if (errorReason === 'invalid-link') {
@@ -57,6 +60,9 @@ const ResetPasswordForm = ({ tokens }: ResetPasswordFormProps) => {
 
   return (
     <>
+      {isInvalidAttempt && (
+        <Feedback status="error" {...INVALID_FORM_FEEDBACK} />
+      )}
       {errorReason && (
         <Feedback
           status="error"
@@ -64,7 +70,12 @@ const ResetPasswordForm = ({ tokens }: ResetPasswordFormProps) => {
           description={RESET_ERROR_DESCRIPTIONS[errorReason]}
         />
       )}
-      <form className={authFormStyles.form} onSubmit={handleSubmit} noValidate>
+      <form
+        className={authFormStyles.form}
+        onSubmit={handleSubmit}
+        noValidate
+        data-testid="reset-password-form"
+      >
         <PasswordFields
           password={field('password')}
           confirmPassword={field('confirmPassword')}
@@ -73,12 +84,10 @@ const ResetPasswordForm = ({ tokens }: ResetPasswordFormProps) => {
           confirmPlaceholder="Enter your password"
         />
         <div className={styles.actions}>
-          <Button
-            type="submit"
+          <SubmitButton
             label={isSubmitting ? 'Resetting…' : 'Reset password'}
-            disabled={!isValid}
-            // Not `disabled` while sending: the focus must stay on the button.
-            aria-disabled={isSubmitting}
+            isDisabled={!isValid}
+            isSubmitting={isSubmitting}
             fullWidth
           />
           <Button

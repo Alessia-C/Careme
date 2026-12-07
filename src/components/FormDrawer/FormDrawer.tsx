@@ -1,12 +1,13 @@
-import { useState } from 'react';
 import type { ReactNode, SubmitEvent } from 'react';
-import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard/useUnsavedChangesGuard';
+import { useLeaveConfirmation } from '@/hooks/useLeaveConfirmation/useLeaveConfirmation';
 import Drawer from '../Drawer/Drawer';
 import DrawerForm from '../DrawerForm/DrawerForm';
 import UnsavedChangesModal from '../UnsavedChangesModal/UnsavedChangesModal';
 
 interface FormDrawerProps {
   open: boolean;
+  // Names the drawer; its form gets the same name with a "-form" suffix.
+  'data-testid': string;
   title: string;
   onClose: () => void;
   onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
@@ -27,6 +28,7 @@ interface FormDrawerProps {
 // every way of leaving (Cancel, X, Esc, backdrop, navigation) asks first.
 const FormDrawer = ({
   open,
+  'data-testid': testId,
   title,
   onClose,
   onSubmit,
@@ -37,33 +39,16 @@ const FormDrawer = ({
   feedback,
   children,
 }: FormDrawerProps) => {
-  const [isAsking, setIsAsking] = useState(false);
   // The drawer stays mounted when closed, so a form that is not on screen
   // must not hold the user back.
-  const guard = useUnsavedChangesGuard(open && isDirty);
+  const { isAsking, requestLeave, keepEditing, discardChanges } =
+    useLeaveConfirmation<'close'>({
+      isGuarded: open && isDirty,
+      isSubmitting,
+      onLeave: () => onClose(),
+    });
 
-  const requestClose = () => {
-    if (isSubmitting) return;
-    if (isDirty) {
-      setIsAsking(true);
-    } else {
-      onClose();
-    }
-  };
-
-  const keepEditing = () => {
-    if (guard.isBlocked) guard.stay();
-    setIsAsking(false);
-  };
-
-  const discardChanges = () => {
-    setIsAsking(false);
-    if (guard.isBlocked) {
-      guard.proceed();
-      return;
-    }
-    onClose();
-  };
+  const requestClose = () => requestLeave('close', isDirty);
 
   return (
     <>
@@ -73,12 +58,18 @@ const FormDrawer = ({
           to the button that opened it. The other way round, the modal would
           take it back to a button that is already gone. */}
       <UnsavedChangesModal
-        open={isAsking || guard.isBlocked}
+        open={isAsking}
         onDiscard={discardChanges}
         onContinue={keepEditing}
       />
-      <Drawer open={open} title={title} onClose={requestClose}>
+      <Drawer
+        open={open}
+        title={title}
+        onClose={requestClose}
+        data-testid={testId}
+      >
         <DrawerForm
+          data-testid={`${testId}-form`}
           onSubmit={onSubmit}
           onCancel={requestClose}
           submitLabel={submitLabel}

@@ -5,6 +5,18 @@ The backend is a set of Vercel serverless functions in [`api/`](../../api/). A s
 - **Local base URL:** `http://localhost:3000` (run with `vercel dev`, see the [README](../../README.md#running-the-app))
 - **Preview/production base URL:** the Vercel deployment URL
 
+## OpenAPI and Swagger UI
+
+[`openapi.yaml`](openapi.yaml) describes the same endpoints in OpenAPI 3, next to the documents listed below. To browse it, start `vercel dev` and, in a second terminal, `npm run docs:api`, then open <http://127.0.0.1:3001>. `/api/*` calls are forwarded to `vercel dev` on port 3000.
+
+Swagger UI is for local development only: it is not built or deployed.
+
+**It talks to real data**: there is a single Supabase project, shared with production. For this reason only `GET` calls are sent. To send the others, restart with `npm run docs:api -- --allow-writes`, and use a test account.
+
+- Login is a `POST`: without `--allow-writes`, paste an access token in **Authorize** to call the protected `GET` endpoints.
+- The script refuses to start when `NODE_ENV` or `VERCEL_ENV` say it is deployed. This does not protect the data: a local run reaches the same database.
+- After a login, the local cookies have no `Secure` flag and cookies ignore the port, so the browser sends them to any service on `127.0.0.1`. Log out (`POST /api/auth/logout`) when you are done.
+
 ## Endpoints
 
 | Method   | Path                                           | Auth             | Description                                              |
@@ -44,4 +56,5 @@ The backend is a set of Vercel serverless functions in [`api/`](../../api/). A s
 1. Copy [`_TEMPLATE.md`](_TEMPLATE.md) to `docs/api/<name>.md`, using the same name as the file in `api/` (for a domain endpoint, `<domain>-<endpoint>`, e.g. `auth-login.md`).
 2. Fill in every section: method, path, parameters, request body, response format and error cases. Write "None" for sections that don't apply instead of deleting them.
 3. Add a row to the **Endpoints** table above.
-4. Ship the doc in the same PR as the endpoint. A change to the endpoint's contract must update its doc too.
+4. Add the operation to [`openapi.yaml`](openapi.yaml). Tests fail when its paths differ from the ones `api/` serves, or its methods from the table above; fields and status codes are not checked, so keep them aligned by hand.
+5. Ship the doc and the spec in the same PR as the endpoint. A change to the endpoint's contract must update both.

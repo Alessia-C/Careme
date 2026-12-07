@@ -1,13 +1,14 @@
 import { Link } from 'react-router';
-import Button from '../../../../components/Button/Button';
-import Feedback from '../../../../components/Feedback/Feedback';
-import ValidatedInput from '../../../../components/ValidatedInput/ValidatedInput';
-import authFormStyles from '../../../../components/AuthLayout/AuthForm.module.css';
-import { useForm } from '../../../../hooks/useForm/useForm';
-import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
-import { requestPasswordReset } from '../../../../lib/authApi';
-import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '../../../../lib/authErrors';
-import { validateEmail } from '../../../../../shared/validation';
+import SubmitButton from '@/components/SubmitButton/SubmitButton';
+import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
+import Feedback from '@/components/Feedback/Feedback';
+import ValidatedInput from '@/components/ValidatedInput/ValidatedInput';
+import authFormStyles from '@/components/AuthLayout/AuthForm.module.css';
+import { useForm } from '@/hooks/useForm/useForm';
+import { useSubmit } from '@/hooks/useSubmit/useSubmit';
+import { requestPasswordReset } from '@/lib/auth/authApi';
+import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '@/lib/auth/authErrors';
+import { validateEmail } from '@shared/validation';
 
 interface ForgotPasswordFormProps {
   onSuccess: () => void;
@@ -17,14 +18,18 @@ const ForgotPasswordForm = ({ onSuccess }: ForgotPasswordFormProps) => {
   const { values, isValid, field } = useForm({
     email: { validate: validateEmail, error: 'Enter a valid email address' },
   });
-  const { isSubmitting, errorReason, handleSubmit } = useSubmit({
-    isValid,
-    action: () => requestPasswordReset(values.email),
-    onSuccess,
-  });
+  const { isSubmitting, errorReason, isInvalidAttempt, handleSubmit } =
+    useSubmit({
+      isValid,
+      action: () => requestPasswordReset(values.email),
+      onSuccess,
+    });
 
   return (
     <>
+      {isInvalidAttempt && (
+        <Feedback status="error" {...INVALID_FORM_FEEDBACK} />
+      )}
       {errorReason && (
         <Feedback
           status="error"
@@ -32,7 +37,12 @@ const ForgotPasswordForm = ({ onSuccess }: ForgotPasswordFormProps) => {
           description={COMMON_AUTH_ERROR_DESCRIPTIONS[errorReason]}
         />
       )}
-      <form className={authFormStyles.form} onSubmit={handleSubmit} noValidate>
+      <form
+        className={authFormStyles.form}
+        onSubmit={handleSubmit}
+        noValidate
+        data-testid="forgot-password-form"
+      >
         <ValidatedInput
           label="Email*"
           type="email"
@@ -42,12 +52,10 @@ const ForgotPasswordForm = ({ onSuccess }: ForgotPasswordFormProps) => {
           field={field('email')}
         />
         <div className={authFormStyles.actions}>
-          <Button
-            type="submit"
+          <SubmitButton
             label={isSubmitting ? 'Sending…' : 'Send reset link'}
-            disabled={!isValid}
-            // Not `disabled` while sending: the focus must stay on the button.
-            aria-disabled={isSubmitting}
+            isDisabled={!isValid}
+            isSubmitting={isSubmitting}
           />
           <p className={authFormStyles.footerRow}>
             Remembered your password?{' '}

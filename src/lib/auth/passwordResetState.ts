@@ -1,4 +1,4 @@
-import { isObject } from '../../shared/validation';
+import { isObject } from '@shared/validation';
 
 // Navigation state that tells the login page the password was just reset, so it
 // can confirm the change.

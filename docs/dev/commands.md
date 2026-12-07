@@ -5,6 +5,7 @@ Full command reference, moved from CLAUDE.md. Read it when running or debugging 
 ```bash
 npm run dev              # Vite frontend only (:5173) — /api/* is NOT served
 vercel dev               # frontend + api/ functions (:3000); loads Vercel "Development" env vars, not .env.local
+npm run docs:api         # Swagger UI for docs/api/openapi.yaml (:3001, local only, GET only unless `-- --allow-writes`; needs vercel dev)
 npm run build            # tsc type-check + vite build → dist/
 npm run lint             # ESLint (flat config)
 npm run format:check     # Prettier check (npm run format to write)

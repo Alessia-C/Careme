@@ -9,7 +9,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ProductListItem } from '../../../../lib/productsApi';
+import type { ProductListItem } from '@/lib/products/productsApi';
 import ProductDetailDrawer from './ProductDetailDrawer';
 
 const product = {
@@ -91,6 +91,23 @@ afterEach(() => {
 });
 
 describe('ProductDetailDrawer', () => {
+  it('names the drawer and its edit form for tests and debugging', async () => {
+    mockFetch(() => jsonResponse({ product }));
+    const user = userEvent.setup();
+    renderDrawer();
+
+    await user.click(await screen.findByRole('button', { name: 'Update' }));
+
+    expect(screen.getByTestId('product-detail-drawer')).toBeInTheDocument();
+    expect(screen.getByTestId('product-edit-form')).toBeInTheDocument();
+  });
+
+  it('keeps an accessible name for the dialog when the list has no name', () => {
+    mockFetch(() => jsonResponse({ product }));
+    renderDrawer({ selected: { ...selectedProduct, name: '' } });
+    expect(screen.getByRole('dialog', { name: 'Product' })).toBeInTheDocument();
+  });
+
   it('shows the name and the brand of the list while it loads', () => {
     mockFetch(() => jsonResponse({ product }));
     renderDrawer();
@@ -294,6 +311,13 @@ describe('ProductDetailDrawer', () => {
   });
 });
 
+// On screen twice on purpose: the box, hidden from assistive technology, and
+// the live region that says it.
+const findUpdatedMessage = () =>
+  waitFor(() =>
+    expect(screen.getAllByText('Product updated successfully')).toHaveLength(2),
+  );
+
 describe('ProductDetailDrawer: update', () => {
   const updatedProduct = { ...product, name: 'Lip Gloss', brand: 'Kiko' };
 
@@ -393,9 +417,7 @@ describe('ProductDetailDrawer: update', () => {
     await user.selectOptions(screen.getByLabelText('Status*'), 'used');
     await user.click(saveButton());
 
-    expect(
-      await screen.findByText('Product updated successfully'),
-    ).toBeInTheDocument();
+    await findUpdatedMessage();
     const [url, init] = putCalls(fetchMock)[0];
     expect(url).toBe('/api/products/p1');
     expect(JSON.parse(String(init?.body))).toEqual({
@@ -431,7 +453,7 @@ describe('ProductDetailDrawer: update', () => {
     await retype(user, 'Note', '');
     await user.click(saveButton());
 
-    await screen.findByText('Product updated successfully');
+    await findUpdatedMessage();
     expect(JSON.parse(String(putCalls(fetchMock)[0][1]?.body)).note).toBe('');
   });
 
@@ -445,7 +467,7 @@ describe('ProductDetailDrawer: update', () => {
 
     // The success message is the only one that speaks: the region of the
     // product does not say "loaded" again, nor "updated".
-    await screen.findByText('Product updated successfully');
+    await findUpdatedMessage();
     expect(screen.getByRole('button', { name: 'Update' })).toHaveFocus();
     const spoken = screen
       .getAllByRole('status')
@@ -479,7 +501,7 @@ describe('ProductDetailDrawer: update', () => {
     await startEdit(user);
     await user.click(saveButton());
 
-    await screen.findByText('Product updated successfully');
+    await findUpdatedMessage();
     expect(screen.queryByRole('button', { name: 'Close message' })).toBeNull();
 
     await startEdit(user);
@@ -502,7 +524,7 @@ describe('ProductDetailDrawer: update', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Please fix the errors',
     );
-    expect(saveButton()).toBeDisabled();
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
     expect(putCalls(fetchMock)).toHaveLength(0);
   });
 
@@ -514,7 +536,7 @@ describe('ProductDetailDrawer: update', () => {
 
     await retype(user, 'Brand*', '   ');
 
-    expect(saveButton()).toBeDisabled();
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('shows a server error, keeping the form and what was typed', async () => {
@@ -574,9 +596,7 @@ describe('ProductDetailDrawer: update', () => {
     fail = false;
     await user.click(saveButton());
 
-    expect(
-      await screen.findByText('Product updated successfully'),
-    ).toBeInTheDocument();
+    await findUpdatedMessage();
   });
 
   it('shows no error from the last try when the form opens again', async () => {

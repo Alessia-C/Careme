@@ -19,6 +19,8 @@ interface DrawerFormProps {
   feedback?: ReactNode;
   // The fields.
   children: ReactNode;
+  // Names the form in tests and when debugging.
+  'data-testid'?: string;
 }
 
 // The form inside a drawer: the fields scroll on their own, the messages
@@ -32,20 +34,38 @@ const DrawerForm = ({
   isCancelDisabled = false,
   feedback,
   children,
-}: DrawerFormProps) => (
-  <form className={styles.form} onSubmit={onSubmit} noValidate>
-    <div className={styles.fields}>
-      {children}
-      {feedback}
-    </div>
-    <FormActions
-      submitLabel={submitLabel}
-      isSubmitDisabled={isSubmitDisabled}
-      isSubmitting={isSubmitting}
-      isCancelDisabled={isCancelDisabled}
-      onCancel={onCancel}
-    />
-  </form>
-);
+  'data-testid': testId,
+}: DrawerFormProps) => {
+  // The submit button is aria-disabled, not disabled, so a click or Enter still
+  // sends the form: the submit is ignored here while it is not allowed.
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    if (isSubmitDisabled || isSubmitting) {
+      event.preventDefault();
+      return;
+    }
+    onSubmit(event);
+  };
+
+  return (
+    <form
+      className={styles.form}
+      onSubmit={handleSubmit}
+      noValidate
+      data-testid={testId}
+    >
+      <div className={styles.fields}>
+        {children}
+        {feedback}
+      </div>
+      <FormActions
+        submitLabel={submitLabel}
+        isSubmitDisabled={isSubmitDisabled}
+        isSubmitting={isSubmitting}
+        isCancelDisabled={isCancelDisabled}
+        onCancel={onCancel}
+      />
+    </form>
+  );
+};
 
 export default DrawerForm;

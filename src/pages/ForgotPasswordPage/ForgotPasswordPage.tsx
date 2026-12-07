@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router';
-import AuthLayout from '../../components/AuthLayout/AuthLayout';
-import AuthMessage from '../../components/AuthMessage/AuthMessage';
-import { isAuthenticated } from '../../lib/auth';
+import AuthLayout from '@/components/AuthLayout/AuthLayout';
+import AuthMessage from '@/components/AuthMessage/AuthMessage';
+import { isAuthenticated } from '@/lib/auth/auth';
 import ForgotPasswordForm from './components/ForgotPasswordForm/ForgotPasswordForm';
 import styles from './ForgotPasswordPage.module.css';
 

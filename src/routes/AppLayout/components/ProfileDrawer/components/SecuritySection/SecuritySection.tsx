@@ -1,23 +1,27 @@
 import { useId } from 'react';
-import Button from '../../../../../../components/Button/Button';
-import Feedback from '../../../../../../components/Feedback/Feedback';
-import FormActions from '../../../../../../components/FormActions/FormActions';
-import PasswordFields from '../../../../../../components/PasswordFields/PasswordFields';
-import PasswordInput from '../../../../../../components/PasswordInput/PasswordInput';
-import VisuallyHidden from '../../../../../../components/VisuallyHidden/VisuallyHidden';
-import { useFocusAfterEdit } from '../../../../../../hooks/useFocusAfterEdit/useFocusAfterEdit';
-import type { PasswordEditor } from '../../../../../../hooks/usePasswordEditor/usePasswordEditor';
-import { WRONG_PASSWORD_MESSAGE } from '../../../../../../lib/accountApi';
-import { RATE_LIMITED_FEEDBACK } from '../../../../../../lib/feedbackMessages';
-import { focusOnMount } from '../../../../../../lib/focusOnMount';
-import { PASSWORD_CHANGED_MESSAGE } from '../../../../../../lib/profileForm';
-import FieldValue from '../FieldValue/FieldValue';
-import ProfileSection from '../ProfileSection/ProfileSection';
+import Button from '@/components/Button/Button';
+import Feedback from '@/components/Feedback/Feedback';
+import FormActions from '@/components/FormActions/FormActions';
+import PasswordFields from '@/components/PasswordFields/PasswordFields';
+import PasswordInput from '@/components/PasswordInput/PasswordInput';
+import VisuallyHidden from '@/components/VisuallyHidden/VisuallyHidden';
+import { useFocusAfterEdit } from '@/hooks/useFocusAfterEdit/useFocusAfterEdit';
+import type { PasswordEditor } from '@/hooks/usePasswordEditor/usePasswordEditor';
+import { WRONG_PASSWORD_MESSAGE } from '@/lib/account/accountApi';
+import {
+  INVALID_FORM_FEEDBACK,
+  RATE_LIMITED_FEEDBACK,
+  SERVER_ERROR_TITLE,
+} from '@/lib/feedbackMessages';
+import { focusOnMount } from '@/lib/focusOnMount';
+import { PASSWORD_CHANGED_MESSAGE } from '@/lib/account/profileForm';
+import FieldValue from '@/routes/AppLayout/components/ProfileDrawer/components/FieldValue/FieldValue';
+import ProfileSection from '@/routes/AppLayout/components/ProfileDrawer/components/ProfileSection/ProfileSection';
 
 // The wrong current password is shown on its field, not here.
 const ERROR_FEEDBACK = {
   failed: {
-    title: 'Server Error',
+    title: SERVER_ERROR_TITLE,
     description:
       'Something went wrong — We couldn’t change your password. Please try again.',
   },
@@ -60,7 +64,11 @@ const SecuritySection = ({
 
     return (
       <ProfileSection title="Security">
-        <form onSubmit={editor.handleSubmit} noValidate>
+        <form
+          onSubmit={editor.handleSubmit}
+          noValidate
+          data-testid="password-form"
+        >
           <PasswordInput
             ref={focusOnMount}
             label="Current Password*"
@@ -83,7 +91,11 @@ const SecuritySection = ({
             passwordPlaceholder="Enter your new password"
             confirmPlaceholder="Confirm your new password"
           />
-          {feedback && <Feedback status="error" {...feedback} />}
+          {editor.isInvalidAttempt ? (
+            <Feedback status="error" {...INVALID_FORM_FEEDBACK} />
+          ) : (
+            feedback && <Feedback status="error" {...feedback} />
+          )}
           <FormActions
             submitLabel={editor.isSubmitting ? 'Saving…' : 'Save Changes'}
             isSubmitDisabled={!editor.isValid}
