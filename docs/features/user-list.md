@@ -39,11 +39,12 @@ Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the ema
 - Wiring over HTTP: [`api/users/_app.test.ts`](../../api/users/_app.test.ts)
 - E2E tests: None
 - The SQL function has no automated test.
+- Manual check on 2026-12-07 (Swagger UI, `vercel dev`): the call of an admin works.
 
 ## Open decisions
 
-- The migration is not applied to the Supabase project yet (project owner).
-- The function and the 500 ms target are not verified against the database.
+- **Done on 2026-12-07:** the migration is applied to the Supabase project with `supabase db push`, approved by the project owner.
+- Refused callers (`user`, blocked admin, revoked session, anonymous), pagination limits and the 500 ms target are not verified against the database (project owner).
 - Whether names may hold control or text direction characters, which are accepted today. [Account](account.md#open-decisions) asks to decide it before admins can list users (project owner).
 
 ## Changelog
