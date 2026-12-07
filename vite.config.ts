@@ -17,6 +17,7 @@ export default defineConfig({
       'src/**/*.{test,spec}.{ts,tsx}',
       'shared/**/*.test.{ts,tsx}',
       'api/**/*.test.{ts,tsx}',
+      'scripts/**/*.test.ts',
     ],
     maxWorkers: 1,
     environment: 'happy-dom',

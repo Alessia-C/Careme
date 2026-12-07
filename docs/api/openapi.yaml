@@ -1,0 +1,923 @@
+openapi: 3.0.3
+
+info:
+  title: Careme API
+  version: 0.4.1
+  description: |
+    The contract of the endpoints in `api/`. The per-endpoint documents next
+    to this file hold the full notes: change both in the same PR as the endpoint.
+
+    **Warning: "Try it out" acts on real data.** Local development, Vercel
+    previews and production share one Supabase project, so signup, update and
+    delete calls change real users and real products.
+
+    ## Running it
+
+    Start `vercel dev` (port 3000), then `npm run docs:api` and open
+    <http://127.0.0.1:3001>. Local only: it is never built or deployed. Only
+    `GET` calls are sent; for the others restart with
+    `npm run docs:api -- --allow-writes`.
+
+    ## Conventions
+
+    - Bodies are JSON (`Content-Type: application/json`), at most 10 KB.
+    - Most errors are `{ "message": string }`. A `500` is
+      `{ "status": "error", "message": string }`. Secrets and stack traces are
+      never returned.
+    - Protected endpoints use `withAuth` (`api/_lib/auth.ts`). The token comes
+      from `Authorization: Bearer` (it wins) or, without it, from the access
+      cookie. Missing, invalid, expired or revoked token: `401`. Blocked
+      profile: `403`. Supabase rate limit: `429`. The role is read from
+      `profiles.role`, never from the request.
+    - Exception: `POST /api/auth/logout` does not use `withAuth`, so a blocked
+      user can still revoke their session.
+    - In the domain apps (`auth`, `products`, `account`) an unknown path is
+      `404 Not found`, routes are case sensitive and a wrong method on a known
+      path is `405` (`OPTIONS` and `HEAD` too). A malformed or oversized JSON
+      body is `400`, checked before authentication; an unsupported charset or
+      encoding is `415`.
+    - The application has no rate limit of its own: only Supabase's apply.
+
+    ## Session cookies
+
+    | Cookie (production) | Under `vercel dev` | Attributes |
+    | --- | --- | --- |
+    | `__Host-sb-access-token` | `sb-access-token` | `HttpOnly; SameSite=Strict; Secure; Path=/; Max-Age=<expires_in>` |
+    | `__Secure-sb-refresh-token` | `sb-refresh-token` | `HttpOnly; SameSite=Strict; Secure; Path=/api/auth` (session cookie) |
+
+    `Secure` is omitted under `vercel dev`. Both cookies travel in one
+    `Set-Cookie` header with an array value. Tokens are never in a body.
+    CSRF is mitigated by `SameSite=Strict` and by requiring a JSON content
+    type; state-changing endpoints never use `GET`.
+
+servers:
+  - url: /
+    description: Local API, forwarded to `vercel dev` by `npm run docs:api`
+
+tags:
+  - name: Diagnostics
+    description: Smoke endpoints
+  - name: Auth
+  - name: Products
+  - name: Account
+
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      tags: [Diagnostics]
+      summary: Liveness check of the serverless runtime
+      description: |
+        No external service is touched. The method is not checked.
+      security: []
+      responses:
+        '200':
+          description: The runtime is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, timestamp]
+                properties:
+                  status: { type: string, enum: [ok] }
+                  timestamp: { type: string, format: date-time }
+
+  /api/supabase-ping:
+    get:
+      operationId: pingSupabase
+      tags: [Diagnostics]
+      summary: Checks the connection to Supabase
+      description: |
+        A `200` proves connectivity and schema, not the RLS policies. The method
+        is not checked.
+      security: []
+      responses:
+        '200':
+          description: Connection successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [ok] }
+                  message:
+                    type: string
+                    example: Supabase connection successful
+        '500':
+          description: |
+            Missing env vars (`details` says which are set, never their
+            values), or the query fails (`message` is the Supabase error).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [error] }
+                  message: { type: string }
+                  details:
+                    type: object
+                    properties:
+                      SUPABASE_URL: { type: boolean }
+                      SUPABASE_SERVICE_ROLE_KEY: { type: boolean }
+
+  /api/sentry-test:
+    get:
+      operationId: testSentry
+      tags: [Diagnostics]
+      summary: Throws on purpose to verify Sentry capture
+      description: |
+        Outside production a `500` is the expected result. The method is not
+        checked.
+      security: []
+      responses:
+        '404':
+          description: In production the endpoint is disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServerError' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/auth/signup:
+    post:
+      operationId: signup
+      tags: [Auth]
+      summary: Registers a new user
+      description: |
+        **Creates a real user.** `role` and `status` cannot be set. A duplicate
+        email gets a generic `400`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName, lastName, email, password]
+              properties:
+                firstName: { $ref: '#/components/schemas/PersonName' }
+                lastName: { $ref: '#/components/schemas/PersonName' }
+                email: { $ref: '#/components/schemas/Email' }
+                password: { $ref: '#/components/schemas/NewPassword' }
+            example:
+              firstName: Anna
+              lastName: Rossi
+              email: anna.rossi@example.com
+              password: Valid123!
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+              example: { message: Signup successful }
+        '400':
+          description: |
+            `Missing or invalid request body`, `First name is required (max 50
+            characters)` (same for the last name), `Invalid email`,
+            `Invalid password: ...` or `Unable to complete signup`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/auth/login:
+    post:
+      operationId: login
+      tags: [Auth]
+      summary: Authenticates a user and sets the session cookies
+      description: |
+        The tokens are only in `Set-Cookie`; no cookie is set on an error. Unknown
+        email and wrong password give the same `400`. A blocked user gets `403`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { $ref: '#/components/schemas/Email' }
+                password: { type: string, format: password }
+            example:
+              email: anna.rossi@example.com
+              password: Valid123!
+      responses:
+        '200':
+          description: Logged in
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookies' }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, example: Login successful }
+                  user: { $ref: '#/components/schemas/User' }
+                  expires_at: { $ref: '#/components/schemas/ExpiresAt' }
+        '400':
+          description: |
+            `Missing or invalid request body`, `Email and password are
+            required`, `Invalid email` or `Invalid email or password`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: '`Account blocked` or `Account not allowed to log in`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/auth/refresh:
+    post:
+      operationId: refreshSession
+      tags: [Auth]
+      summary: Renews the session and rotates both cookies
+      description: |
+        Send `{}`. Needs both cookies. They are cleared on `401` and `403` and left
+        untouched on other errors. `Cache-Control: no-store`.
+      security:
+        - refreshCookie: []
+      requestBody: { $ref: '#/components/requestBodies/EmptyObject' }
+      responses:
+        '200':
+          description: Session renewed
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookies' }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  expires_at: { $ref: '#/components/schemas/ExpiresAt' }
+        '400': { $ref: '#/components/responses/InvalidBody' }
+        '401':
+          description: '`Missing refresh token` or `Session expired or invalid`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403': { $ref: '#/components/responses/Blocked' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/auth/logout:
+    post:
+      operationId: logout
+      tags: [Auth]
+      summary: Revokes the caller's current session
+      description: |
+        Send `{}`. A blocked user can call it. Both cookies are deleted on `200`,
+        `401`, `429` and `500`, not on `400`, `405` and `415`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+        - refreshCookie: []
+      requestBody: { $ref: '#/components/requestBodies/EmptyObject' }
+      responses:
+        '200':
+          description: Logged out, both cookies deleted
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/ClearedCookies' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+              example: { message: Logged out successfully }
+        '400': { $ref: '#/components/responses/InvalidBody' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [Auth]
+      summary: Returns the current user, to restore the session on load
+      description: |
+        Read only, sets no cookie, `Cache-Control: no-store`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      responses:
+        '200':
+          description: The current user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+                  expires_at: { $ref: '#/components/schemas/ExpiresAt' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Blocked' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/auth/recover:
+    post:
+      operationId: recoverPassword
+      tags: [Auth]
+      summary: Emails a password reset link
+      description: |
+        **Sends a real email.** The answer is the same for a registered and an
+        unknown email.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { $ref: '#/components/schemas/Email' }
+            example: { email: anna.rossi@example.com }
+      responses:
+        '200':
+          description: Accepted, whether or not the email exists
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+              example:
+                message: If the email is registered, you will receive a link to reset your password
+        '400':
+          description: '`Missing or invalid request body` or `Invalid email`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/auth/reset:
+    post:
+      operationId: resetPassword
+      tags: [Auth]
+      summary: Sets a new password from a recovery session
+      description: |
+        **Changes real data.** The tokens must belong to a recovery session no
+        older than 15 minutes. On success all sessions are revoked and no cookie is
+        set.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accessToken, refreshToken, password]
+              properties:
+                accessToken: { type: string }
+                refreshToken: { type: string }
+                password: { $ref: '#/components/schemas/NewPassword' }
+            example:
+              accessToken: <access_token from the URL fragment>
+              refreshToken: <refresh_token from the URL fragment>
+              password: NewValid123!
+      responses:
+        '200':
+          description: Password updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+              example: { message: Password updated }
+        '400':
+          description: |
+            `Missing or invalid request body`, `Invalid or expired link`,
+            `Invalid password: ...` or `The new password must be different from
+            the current one`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403': { $ref: '#/components/responses/Blocked' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/products:
+    get:
+      operationId: listProducts
+      tags: [Products]
+      summary: Lists the caller's products
+      description: |
+        Newest first. Each query parameter may appear once. The name search ignores
+        case, the brand search does not.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      parameters:
+        - name: search
+          in: query
+          description: |
+            Contained in the name or the brand. Trimmed; blank means missing.
+            Cannot contain `%`, `_`, `\`, `*`, `"`, `,`, `(`, `)` or NUL.
+          schema: { type: string, maxLength: 100 }
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [skincare, makeup, all]
+            default: all
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 20, default: 10 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 999999999, default: 0 }
+      responses:
+        '200':
+          description: A page of products, without `note`
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  products:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProductSummary' }
+                  total:
+                    type: integer
+                    description: Matches of search and category, all pages
+        '400':
+          description: |
+            `Limit must be between 1 and 20`, `Offset must be a non-negative
+            integer`, `Category must be skincare, makeup or all`, `Search must
+            be a string`, `Search is too long (max 100 characters)` or `Search
+            contains invalid characters`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Blocked' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      operationId: createProduct
+      tags: [Products]
+      summary: Creates a product, flagging a duplicate
+      description: |
+        **Creates real data.** Extra fields are ignored. A product with the same
+        name and brand is created anyway and flagged.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      requestBody: { $ref: '#/components/requestBodies/Product' }
+      responses:
+        '201':
+          description: Product created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  product: { $ref: '#/components/schemas/Product' }
+                  duplicate: { type: boolean }
+                  duplicateOf:
+                    type: string
+                    format: uuid
+                    nullable: true
+        '400': { $ref: '#/components/responses/InvalidProduct' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Blocked' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Product id. A value that is not a uuid is a `404`
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getProduct
+      tags: [Products]
+      summary: Returns one product, with its note
+      description: |
+        Not a uuid, missing and owned by someone else give the same `404`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      responses:
+        '200':
+          description: The product
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  product: { $ref: '#/components/schemas/Product' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Blocked' }
+        '404': { $ref: '#/components/responses/ProductNotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    put:
+      operationId: updateProduct
+      tags: [Products]
+      summary: Replaces one product
+      description: |
+        **Changes real data.** The whole product is sent: a missing or blank `note`
+        clears it.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      requestBody: { $ref: '#/components/requestBodies/Product' }
+      responses:
+        '200':
+          description: The updated product
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  product: { $ref: '#/components/schemas/Product' }
+        '400': { $ref: '#/components/responses/InvalidProduct' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Blocked' }
+        '404': { $ref: '#/components/responses/ProductNotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      operationId: deleteProduct
+      tags: [Products]
+      summary: Permanently deletes one product
+      description: |
+        **Deletes real data, with no undo.** A second call is a `404`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      responses:
+        '204': { description: 'Deleted, no body' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Blocked' }
+        '404': { $ref: '#/components/responses/ProductNotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/account:
+    get:
+      operationId: getAccount
+      tags: [Account]
+      summary: Returns the caller's names and email
+      description: |
+        `Cache-Control: no-store`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Blocked' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    put:
+      operationId: updateAccount
+      tags: [Account]
+      summary: Updates the caller's first and last name
+      description: |
+        **Changes real data.** Any other field is refused and nothing is written.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [first_name, last_name]
+              additionalProperties: false
+              properties:
+                first_name: { $ref: '#/components/schemas/PersonName' }
+                last_name: { $ref: '#/components/schemas/PersonName' }
+            example: { first_name: Anna, last_name: Rossi }
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '400':
+          description: |
+            `Missing or invalid request body`, `Only first_name and last_name
+            can be updated` or `First name is required (max 50 characters)`
+            (same for the last name)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Blocked' }
+        '404':
+          description: '`Account not found`: the profile was not updated'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      operationId: deleteAccount
+      tags: [Account]
+      summary: Permanently deletes the caller's account and data
+      description: |
+        **Deletes real data, with no undo.** No body: the account is the one of the
+        token. Cookies are cleared on `204` only.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      responses:
+        '204':
+          description: 'Deleted, both cookies cleared, `Cache-Control: no-store`'
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/ClearedCookies' }
+        '400': { $ref: '#/components/responses/InvalidBody' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: |
+            `Account blocked`, `Admins cannot delete their own account` or
+            `Account cannot be deleted`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/account/password:
+    post:
+      operationId: changePassword
+      tags: [Account]
+      summary: Changes the password, checking the current one
+      description: |
+        **Changes real data.** Passwords are not trimmed and any other field is
+        refused. On success the cookies are replaced and other sessions revoked. A
+        wrong current password is a `400`, never a `401`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password, confirm_password]
+              additionalProperties: false
+              properties:
+                current_password: { type: string, format: password }
+                new_password: { $ref: '#/components/schemas/NewPassword' }
+                confirm_password:
+                  type: string
+                  format: password
+                  description: Identical to `new_password`
+            example:
+              current_password: Current123!
+              new_password: NewValid123!
+              confirm_password: NewValid123!
+      responses:
+        '200':
+          description: Password updated, new session cookies
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookies' }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, example: Password updated }
+                  expires_at: { $ref: '#/components/schemas/ExpiresAt' }
+        '400':
+          description: |
+            `Missing or invalid request body`, `Only current_password,
+            new_password and confirm_password are accepted`, `Current password
+            is required`, `Invalid password: ...`, `Password confirmation does
+            not match`, `The new password must be different from the current
+            one` or `Current password is incorrect`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`Account blocked` or `Account not allowed to log in`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase access token. It wins over the cookie.
+    accessCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-sb-access-token
+      description: |
+        `sb-access-token` under `vercel dev`. The browser sends it by itself
+        after a login: nothing to type here.
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: __Secure-sb-refresh-token
+      description: |
+        `sb-refresh-token` under `vercel dev`. Sent only to `/api/auth`.
+
+  headers:
+    SessionCookies:
+      description: The new access and refresh cookies
+      schema: { type: string }
+    ClearedCookies:
+      description: Both cookies with an empty value and `Max-Age=0`
+      schema: { type: string }
+
+  requestBodies:
+    EmptyObject:
+      required: true
+      description: A JSON object whose content is ignored
+      content:
+        application/json:
+          schema: { type: object }
+          example: {}
+    Product:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ProductInput' }
+          example:
+            name: Hydrating Cream
+            brand: CeraVe
+            category: skincare
+            status: new
+            note: Bought in May
+
+  schemas:
+    Message:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    ServerError:
+      type: object
+      required: [status, message]
+      properties:
+        status: { type: string, enum: [error] }
+        message: { type: string }
+    Email:
+      type: string
+      format: email
+      description: Trimmed and lowercased before use
+    PersonName:
+      type: string
+      minLength: 1
+      maxLength: 50
+      description: Length checked after trimming. No NUL character
+    NewPassword:
+      type: string
+      format: password
+      minLength: 8
+      maxLength: 20
+      description: |
+        At least one uppercase letter, one lowercase letter, one number and one
+        special character (`shared/validation.ts`).
+    ExpiresAt:
+      type: integer
+      description: Unix time in seconds when the access token expires
+      example: 1793000000
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { type: string, enum: [user, admin] }
+        first_name:
+          type: string
+          description: '`""` when the profile has none'
+        last_name:
+          type: string
+          description: '`""` when the profile has none'
+    ProductInput:
+      type: object
+      required: [name, brand, category, status]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        brand: { type: string, minLength: 1, maxLength: 100 }
+        category: { type: string, enum: [skincare, makeup] }
+        status: { type: string, enum: [new, used, finished] }
+        note:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: Missing, `null` or blank is saved as `null`
+      description: |
+        `name`, `brand` and `note` are trimmed before the length check and
+        before saving. No NUL character.
+    ProductSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        brand: { type: string }
+        category: { type: string, enum: [skincare, makeup] }
+        status: { type: string, enum: [new, used, finished] }
+        created_at: { type: string, format: date-time }
+    Product:
+      allOf:
+        - $ref: '#/components/schemas/ProductSummary'
+        - type: object
+          properties:
+            note: { type: string, nullable: true }
+
+  responses:
+    Account:
+      description: 'The account, with `Cache-Control: no-store`'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              account:
+                type: object
+                properties:
+                  first_name: { type: string }
+                  last_name: { type: string }
+                  email: { type: string, format: email }
+    InvalidBody:
+      description: '`Missing or invalid request body`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Message' }
+    InvalidProduct:
+      description: |
+        `Missing or invalid request body`, `Name is required (max 100
+        characters)`, `Brand is required (max 100 characters)`, `Category must
+        be skincare or makeup`, `Status must be new, used or finished`, `Note
+        must be a string`, `Note is too long (max 500 characters)` or `Note
+        contains invalid characters`
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Message' }
+    Unauthorized:
+      description: |
+        `Missing or invalid authorization header` (no token) or `Session
+        expired or invalid`
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Message' }
+    Blocked:
+      description: '`Account blocked`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Message' }
+    ProductNotFound:
+      description: '`Product not found`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Message' }
+    MethodNotAllowed:
+      description: '`Method not allowed`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Message' }
+    UnsupportedMediaType:
+      description: '`Content-Type must be application/json`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Message' }
+    TooManyRequests:
+      description: '`Too many requests, please try again later`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Message' }
+    ServerError:
+      description: |
+        `Internal server error`: an env var is missing or Supabase fails
+        unexpectedly. Reported to Sentry.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ServerError' }

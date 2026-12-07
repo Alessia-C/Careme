@@ -2,7 +2,7 @@
 
 Moved from CLAUDE.md. Read it when starting an issue, opening a PR or documenting a change.
 
-- When adding or changing an endpoint, copy `docs/api/_TEMPLATE.md` into `docs/api/<endpoint>.md` and add a row to `docs/api/README.md` in the same PR.
+- When adding or changing an endpoint, copy `docs/api/_TEMPLATE.md` into `docs/api/<endpoint>.md`, add a row to `docs/api/README.md` and update `docs/api/openapi.yaml` in the same PR.
 - When adding or changing a user-facing feature, copy `docs/features/_TEMPLATE.md` into `docs/features/<feature-name>.md` and add a row to `docs/features/README.md` in the same PR. Feature docs are in English.
 
 - Commit style: Conventional Commits (`feat:`, `docs:`, `test(e2e):`, `chore(deps):`); feature branches named `<issue>-mk-xxx-<slug>` (e.g. `54-mk-019-tech-zustand-store-for-session-role`, issue #54) created from `staging` and merged via PR to `staging`, the integration branch (epics have no container branch; if a feature has BE and FE issues, the BE goes to `staging` first). `main` is production and only receives PRs from `staging`, merged with a merge commit (not squash). Vercel deploys `main` to production and builds a preview for every branch, so every PR gets one (`vercel.json`); CI and E2E run only on PRs and pushes to `staging` and `main`.
