@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { accountRouter } from '../account/_router.js';
 import { authRouter } from '../auth/_router.js';
 import { productsRouter } from '../products/_router.js';
+import { usersRouter } from '../users/_router.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SPEC_PATH = join(ROOT, 'docs/api/openapi.yaml');
@@ -100,6 +101,7 @@ describe('docs/api/openapi.yaml', () => {
       ...routerPaths('/api/auth', authRouter),
       ...routerPaths('/api/products', productsRouter),
       ...routerPaths('/api/account', accountRouter),
+      ...routerPaths('/api/users', usersRouter),
     ];
 
     expect(Object.keys(spec.paths).sort()).toEqual(served.sort());

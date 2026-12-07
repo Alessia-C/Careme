@@ -1,0 +1,105 @@
+# `GET /api/users`
+
+Returns a page of all registered users, for the admin list view. Admins only. No page calls it yet.
+
+> **Not applied yet.** The endpoint needs the migration [`20261207120000_add_list_users.sql`](../../supabase/migrations/20261207120000_add_list_users.sql). Until it is applied to the Supabase project, an admin gets a `500`.
+
+|            |                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------- |
+| **Method** | `GET`                                                                                    |
+| **Path**   | `/api/users`                                                                             |
+| **Source** | [`api/users/_routes/list.ts`](../../api/users/_routes/list.ts)                           |
+| **Auth**   | Supabase user JWT (`Authorization: Bearer <access_token>` or session cookie), admin only |
+| **Status** | Experimental                                                                             |
+
+## Parameters
+
+### Path parameters
+
+None
+
+### Query parameters
+
+| Name     | Type      | Required | Default | Description        |
+| -------- | --------- | -------- | ------- | ------------------ |
+| `limit`  | `integer` | No       | `10`    | Page size, 1 to 20 |
+| `offset` | `integer` | No       | `0`     | 0 to 999999999     |
+
+Each may appear once. Other parameters are ignored.
+
+### Headers
+
+| Name            | Required | Description                                                    |
+| --------------- | -------- | -------------------------------------------------------------- |
+| `Authorization` | No       | `Bearer <access_token>`. Without it the session cookie is used |
+
+## Request body
+
+None
+
+## Response
+
+### `200 OK`
+
+Sent with `Cache-Control: no-store`.
+
+| Field                | Type      | Description                        |
+| -------------------- | --------- | ---------------------------------- |
+| `users`              | `array`   | The page, empty after the last one |
+| `users[].id`         | `uuid`    | User id                            |
+| `users[].first_name` | `string`  | `""` when the profile has none     |
+| `users[].last_name`  | `string`  | `""` when the profile has none     |
+| `users[].email`      | `string`  | Email of the Supabase Auth user    |
+| `users[].role`       | `string`  | `user` or `admin`                  |
+| `users[].status`     | `string`  | `active` or `blocked`              |
+| `total`              | `integer` | All registered users, all pages    |
+
+All users are listed, whatever their role and status. They are sorted by last name, then first name, ignoring case, with missing names last and the id as tie-break.
+
+```json
+{
+  "users": [
+    {
+      "id": "00000000-0000-0000-0000-000000000000",
+      "first_name": "Anna",
+      "last_name": "Rossi",
+      "email": "anna@example.com",
+      "role": "user",
+      "status": "blocked"
+    }
+  ],
+  "total": 1
+}
+```
+
+## Error cases
+
+Errors return JSON shaped `{ "message": string }`, except the `500` responses, which also include `"status": "error"`.
+
+| Status                      | When                                                               | Example body                                                 |
+| --------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `400 Bad Request`           | Invalid `limit`                                                    | `{ "message": "Limit must be between 1 and 20" }`            |
+| `400 Bad Request`           | Invalid `offset`                                                   | `{ "message": "Offset must be a non-negative integer" }`     |
+| `401 Unauthorized`          | No token                                                           | `{ "message": "Missing or invalid authorization header" }`   |
+| `401 Unauthorized`          | Invalid, expired or revoked token                                  | `{ "message": "Session expired or invalid" }`                |
+| `403 Forbidden`             | The account is blocked                                             | `{ "message": "Account blocked" }`                           |
+| `403 Forbidden`             | Not an admin, or the database function refused the caller          | `{ "message": "Admin access required" }`                     |
+| `405 Method Not Allowed`    | Any method other than `GET`                                        | `{ "message": "Method not allowed" }`                        |
+| `429 Too Many Requests`     | Supabase rate limit                                                | `{ "message": "Too many requests, please try again later" }` |
+| `500 Internal Server Error` | Unexpected server or database error, including a missing migration | `{ "status": "error", "message": "Internal server error" }`  |
+
+## Example
+
+```bash
+curl "http://localhost:3000/api/users?limit=20" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+## Notes
+
+- **Database function:** `public.list_users(p_limit, p_offset)`, called with the caller's JWT. It is `security definer`, because the emails are in `auth.users`; the service role key is not used.
+- **Checks inside the function:** the caller is an active admin and the session of the token is live in `auth.sessions`; otherwise it returns `null`. It also refuses a limit outside 1 to 20 and a negative offset. This matters because it can be called through PostgREST without this endpoint.
+- **Sessions:** the function checks that the session still exists and is not past `not_after`. The inactivity timeout of Supabase Auth acts only on refresh, so a direct call can still succeed until the access token expires. `delete_own_account` has the same limit.
+- **Sub-paths:** the domain has only `index.ts`, so on Vercel a path under `/api/users` gets the 404 of Vercel, not `{ "message": "Not found" }`.
+- **Performance:** the target is under 500 ms. Not measured yet.
+- **Rate limit:** the application has none. Only the limits of Supabase apply.
