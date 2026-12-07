@@ -3,8 +3,8 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { UnauthorizedError } from '../../lib/apiFetch';
-import { handleUnauthorized } from '../../lib/unauthorized';
+import { UnauthorizedError } from '@/lib/api/apiFetch';
+import { handleUnauthorized } from '@/lib/api/unauthorized';
 import AppLayout from './AppLayout';
 
 function renderLayout() {

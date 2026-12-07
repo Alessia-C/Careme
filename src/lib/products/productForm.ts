@@ -1,12 +1,12 @@
-import type { FieldRule } from '../hooks/useForm/useForm';
+import type { FieldRule } from '@/hooks/useForm/useForm';
 import {
   isCategory,
   isProductStatus,
   PRODUCT_BRAND_MAX_LENGTH,
   PRODUCT_NAME_MAX_LENGTH,
   PRODUCT_NOTE_MAX_LENGTH,
-} from '../../shared/products';
-import { hasNulCharacter, validateInput } from '../../shared/validation';
+} from '@shared/products';
+import { hasNulCharacter, validateInput } from '@shared/validation';
 import type { Product, ProductInput } from './productsApi';
 
 export type ProductFieldName =

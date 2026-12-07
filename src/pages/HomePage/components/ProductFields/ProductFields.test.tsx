@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { FieldBinding } from '../../../../hooks/useForm/useForm';
-import type { ProductFieldName } from '../../../../lib/productForm';
+import type { FieldBinding } from '@/hooks/useForm/useForm';
+import type { ProductFieldName } from '@/lib/products/productForm';
 import ProductFields from './ProductFields';
 
 const binding = (overrides: Partial<FieldBinding> = {}): FieldBinding => ({

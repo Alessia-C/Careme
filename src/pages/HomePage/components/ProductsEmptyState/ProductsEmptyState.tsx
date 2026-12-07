@@ -1,10 +1,10 @@
 import { memo } from 'react';
-import Button from '../../../../components/Button/Button';
+import Button from '@/components/Button/Button';
 import ContentState, {
   type ContentStateProps,
-} from '../../../../components/ContentState/ContentState';
-import plusIcon from '../../../../assets/icons/plus.svg';
-import type { EmptyView } from '../../../../lib/productListView';
+} from '@/components/ContentState/ContentState';
+import plusIcon from '@/assets/icons/plus.svg';
+import type { EmptyView } from '@/lib/products/productListView';
 import styles from './ProductsEmptyState.module.css';
 
 interface ProductsEmptyStateProps {

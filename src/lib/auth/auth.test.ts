@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import useAuthStore from '../stores/authStore';
+import useAuthStore from '@/stores/authStore';
 import { isAuthenticated } from './auth';
 
 describe('isAuthenticated', () => {

@@ -2,9 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_QUERY_KEY, type Account } from '../../lib/accountApi';
-import { changeEvent, submitEvent } from '../testEvents';
-import useAuthStore from '../../stores/authStore';
+import { ACCOUNT_QUERY_KEY, type Account } from '@/lib/account/accountApi';
+import { changeEvent, submitEvent } from '@/hooks/testEvents';
+import useAuthStore from '@/stores/authStore';
 import { useProfileEditor } from './useProfileEditor';
 
 const account: Account = {

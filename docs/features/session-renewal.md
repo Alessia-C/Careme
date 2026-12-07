@@ -22,7 +22,7 @@ Keeps an active user signed in beyond the 60 minutes of the access token, by ren
    - **`401` or `403`** (refresh cookie missing, expired or already used; blocked user): the session is gone, so the user is taken to `/login`. The API has already deleted the cookies.
    - **Network error, `429`, `5xx` or malformed body**: the session may still be valid, so the user is not logged out. The page tries again after 15 seconds, until it succeeds or the session ends.
 6. Only one renewal runs at a time in a tab.
-7. **Several tabs:** the cookies are shared by all tabs. When a tab renews, it posts the new expiry on a `BroadcastChannel` named `careme-session` ([`sessionChannel.ts`](../../src/lib/sessionChannel.ts)) and the other tabs update their store, so an idle tab does not end the session at the old expiry. A browser without `BroadcastChannel` simply does not notify the other tabs.
+7. **Several tabs:** the cookies are shared by all tabs. When a tab renews, it posts the new expiry on a `BroadcastChannel` named `careme-session` ([`sessionChannel.ts`](../../src/lib/auth/sessionChannel.ts)) and the other tabs update their store, so an idle tab does not end the session at the old expiry. A browser without `BroadcastChannel` simply does not notify the other tabs.
 
 ## Business rules
 
@@ -51,7 +51,7 @@ None. The feature reads and writes no table, except that the API reads the profi
   - [`api/auth/refresh.test.ts`](../../api/auth/refresh.test.ts): `405`, `415`, success (new session, no tokens in the body, both cookies in one header, `no-store`, status check with the new JWT), `401` with cookies cleared, `403` for a blocked account, generic `500` with Supabase failures.
   - [`api/_lib/auth.test.ts`](../../api/_lib/auth.test.ts), [`api/auth/login.test.ts`](../../api/auth/login.test.ts), [`api/auth/logout.test.ts`](../../api/auth/logout.test.ts), [`api/auth/me.test.ts`](../../api/auth/me.test.ts): cookie helpers and `expires_at`.
   - [`src/hooks/useSessionRefresh/useSessionRefresh.test.tsx`](../../src/hooks/useSessionRefresh/useSessionRefresh.test.tsx): renewal timing, idle user, return before expiry, `401` to login, retry after a network error, tabs, cleanup.
-  - [`src/lib/authApi.test.ts`](../../src/lib/authApi.test.ts), [`src/stores/authStore.test.ts`](../../src/stores/authStore.test.ts), [`src/routes/SessionRestore/SessionRestore.test.tsx`](../../src/routes/SessionRestore/SessionRestore.test.tsx), [`src/pages/LoginPage/LoginPage.test.tsx`](../../src/pages/LoginPage/LoginPage.test.tsx): `refreshSession()`, `expiresAt` in the store, `expires_at` saved on restore and login.
+  - [`src/lib/auth/authApi.test.ts`](../../src/lib/auth/authApi.test.ts), [`src/stores/authStore.test.ts`](../../src/stores/authStore.test.ts), [`src/routes/SessionRestore/SessionRestore.test.tsx`](../../src/routes/SessionRestore/SessionRestore.test.tsx), [`src/pages/LoginPage/LoginPage.test.tsx`](../../src/pages/LoginPage/LoginPage.test.tsx): `refreshSession()`, `expiresAt` in the store, `expires_at` saved on restore and login.
 - E2E tests: no spec covers the renewal itself; [`e2e/logout.spec.ts`](../../e2e/logout.spec.ts) and [`e2e/session-restore.spec.ts`](../../e2e/session-restore.spec.ts) were adapted to the new `expires_at` field.
 
 ## Open decisions

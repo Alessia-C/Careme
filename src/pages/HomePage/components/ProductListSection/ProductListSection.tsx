@@ -1,7 +1,7 @@
-import Button from '../../../../components/Button/Button';
-import Feedback from '../../../../components/Feedback/Feedback';
-import type { ProductListItem } from '../../../../lib/productsApi';
-import ProductList from '../ProductList/ProductList';
+import Button from '@/components/Button/Button';
+import Feedback from '@/components/Feedback/Feedback';
+import type { ProductListItem } from '@/lib/products/productsApi';
+import ProductList from '@/pages/HomePage/components/ProductList/ProductList';
 import styles from './ProductListSection.module.css';
 
 interface ProductListSectionProps {

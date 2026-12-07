@@ -38,7 +38,7 @@ Lets a logged-in user see their own products on the home page, newest first, and
 
 ### States
 
-The page picks one view from the request state (`getProductListView` in [`src/lib/productListView.ts`](../../src/lib/productListView.ts), called by `HomePage`): loading, error, first access, no results or the list. The first four are rendered by `ProductsEmptyState`, which maps each one to a `ContentState` with its title, text and action; the list, with "Load more" and its error, is rendered by `ProductListSection`.
+The page picks one view from the request state (`getProductListView` in [`src/lib/products/productListView.ts`](../../src/lib/products/productListView.ts), called by `HomePage`): loading, error, first access, no results or the list. The first four are rendered by `ProductsEmptyState`, which maps each one to a `ContentState` with its title, text and action; the list, with "Load more" and its error, is rendered by `ProductListSection`.
 
 - Loading (first load): a `ContentState` with a loader and the text "Loading products…" (separate from the loader shown while the session is restored).
 - Error: a `ContentState` with a red alert "We couldn’t load your products" with "Please check your connection and try again." and a "Try again" button that repeats the request. The request is retried once automatically before the error is shown; a `401` is not retried (see [Session expiry](session-expiry.md)).
@@ -80,9 +80,9 @@ The page keeps the pages in the React Query cache under `['products', 'list', <s
 - Unit tests (UI):
   - [`src/pages/HomePage/HomePage.test.tsx`](../../src/pages/HomePage/HomePage.test.tsx)
   - [`src/hooks/useProducts/useProducts.test.tsx`](../../src/hooks/useProducts/useProducts.test.tsx)
-  - [`src/lib/productsApi.test.ts`](../../src/lib/productsApi.test.ts)
-  - [`src/lib/productSearch.test.ts`](../../src/lib/productSearch.test.ts)
-  - [`src/lib/productListView.test.ts`](../../src/lib/productListView.test.ts)
+  - [`src/lib/products/productsApi.test.ts`](../../src/lib/products/productsApi.test.ts)
+  - [`src/lib/products/productSearch.test.ts`](../../src/lib/products/productSearch.test.ts)
+  - [`src/lib/products/productListView.test.ts`](../../src/lib/products/productListView.test.ts)
   - [`src/pages/HomePage/components/ProductCard/ProductCard.test.tsx`](../../src/pages/HomePage/components/ProductCard/ProductCard.test.tsx)
   - [`src/pages/HomePage/components/ProductList/ProductList.test.tsx`](../../src/pages/HomePage/components/ProductList/ProductList.test.tsx)
   - [`src/pages/HomePage/components/ProductListSection/ProductListSection.test.tsx`](../../src/pages/HomePage/components/ProductListSection/ProductListSection.test.tsx)

@@ -1,14 +1,14 @@
 import { Link } from 'react-router';
 import SubmitButton from '@/components/SubmitButton/SubmitButton';
 import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
-import Feedback from '../../../../components/Feedback/Feedback';
-import ValidatedInput from '../../../../components/ValidatedInput/ValidatedInput';
-import authFormStyles from '../../../../components/AuthLayout/AuthForm.module.css';
-import { useForm } from '../../../../hooks/useForm/useForm';
-import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
-import { requestPasswordReset } from '../../../../lib/authApi';
-import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '../../../../lib/authErrors';
-import { validateEmail } from '../../../../../shared/validation';
+import Feedback from '@/components/Feedback/Feedback';
+import ValidatedInput from '@/components/ValidatedInput/ValidatedInput';
+import authFormStyles from '@/components/AuthLayout/AuthForm.module.css';
+import { useForm } from '@/hooks/useForm/useForm';
+import { useSubmit } from '@/hooks/useSubmit/useSubmit';
+import { requestPasswordReset } from '@/lib/auth/authApi';
+import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '@/lib/auth/authErrors';
+import { validateEmail } from '@shared/validation';
 
 interface ForgotPasswordFormProps {
   onSuccess: () => void;

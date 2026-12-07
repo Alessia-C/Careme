@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
-import type { Product } from '../../../../../../lib/productsApi';
-import type {
-  Category,
-  ProductStatus,
-} from '../../../../../../../shared/products';
+import type { Product } from '@/lib/products/productsApi';
+import type { Category, ProductStatus } from '@shared/products';
 import styles from './ProductDetailView.module.css';
 
 // Also in ProductCard: extract them when a third place needs them.

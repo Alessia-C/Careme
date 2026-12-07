@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { deleteAccount } from '../../lib/accountApi';
-import { broadcastLogout } from '../../lib/logoutChannel';
-import useAuthStore from '../../stores/authStore';
-import { useEndSession } from '../useEndSession/useEndSession';
+import { deleteAccount } from '@/lib/account/accountApi';
+import { broadcastLogout } from '@/lib/auth/logoutChannel';
+import useAuthStore from '@/stores/authStore';
+import { useEndSession } from '@/hooks/useEndSession/useEndSession';
 
 // Deletes the account and ends the session of this tab and of the other ones.
 // The failures are values, as in useDeleteProduct, and `reset` clears the last

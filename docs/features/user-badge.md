@@ -41,10 +41,10 @@ Reads `profiles.first_name` and `profiles.last_name` for the caller, in the same
 ## Tests
 
 - Unit tests:
-  - [`src/lib/userInitials.test.ts`](../../src/lib/userInitials.test.ts): initials and full name, empty names, accents, characters outside the Latin alphabet.
+  - [`src/lib/account/userInitials.test.ts`](../../src/lib/account/userInitials.test.ts): initials and full name, empty names, accents, characters outside the Latin alphabet.
   - [`src/routes/AppLayout/components/UserBadge/UserBadge.test.tsx`](../../src/routes/AppLayout/components/UserBadge/UserBadge.test.tsx): initials, accessible name, initials hidden from assistive technology, email fallback, click and keyboard.
   - [`src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx`](../../src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx): badge shown with the session, placed before Logout, not shown without a session, opens the profile drawer.
-  - [`src/lib/authApi.test.ts`](../../src/lib/authApi.test.ts): the names are parsed from login and `/me` responses; a response without names is a failure.
+  - [`src/lib/auth/authApi.test.ts`](../../src/lib/auth/authApi.test.ts): the names are parsed from login and `/me` responses; a response without names is a failure.
   - [`api/_lib/auth.test.ts`](../../api/_lib/auth.test.ts), [`api/auth/_routes/login.test.ts`](../../api/auth/_routes/login.test.ts), [`api/auth/_routes/me.test.ts`](../../api/auth/_routes/me.test.ts): names read from the profile, `null` returned as `""`, unexpected types return `500`.
 - E2E tests: [`e2e/profile.spec.ts`](../../e2e/profile.spec.ts): the initials are readable on a phone, and the badge opens the profile.
 

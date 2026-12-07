@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { UnauthorizedError } from '../../lib/apiFetch';
-import { ACCOUNT_QUERY_KEY, getAccount } from '../../lib/accountApi';
+import { UnauthorizedError } from '@/lib/api/apiFetch';
+import { ACCOUNT_QUERY_KEY, getAccount } from '@/lib/account/accountApi';
 
 // The default is 3 retries with backoff, which would keep the user waiting
 // before the error state appears.

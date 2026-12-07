@@ -1,18 +1,18 @@
 import { useState } from 'react';
-import ContentState from '../../../../components/ContentState/ContentState';
-import Drawer from '../../../../components/Drawer/Drawer';
-import UnsavedChangesModal from '../../../../components/UnsavedChangesModal/UnsavedChangesModal';
-import VisuallyHiddenStatus from '../../../../components/VisuallyHiddenStatus/VisuallyHiddenStatus';
-import { useAccount } from '../../../../hooks/useAccount/useAccount';
+import ContentState from '@/components/ContentState/ContentState';
+import Drawer from '@/components/Drawer/Drawer';
+import UnsavedChangesModal from '@/components/UnsavedChangesModal/UnsavedChangesModal';
+import VisuallyHiddenStatus from '@/components/VisuallyHiddenStatus/VisuallyHiddenStatus';
+import { useAccount } from '@/hooks/useAccount/useAccount';
 import { useLeaveConfirmation } from '@/hooks/useLeaveConfirmation/useLeaveConfirmation';
-import { usePasswordEditor } from '../../../../hooks/usePasswordEditor/usePasswordEditor';
-import { useProfileEditor } from '../../../../hooks/useProfileEditor/useProfileEditor';
+import { usePasswordEditor } from '@/hooks/usePasswordEditor/usePasswordEditor';
+import { useProfileEditor } from '@/hooks/useProfileEditor/useProfileEditor';
 import {
   PASSWORD_CHANGED_MESSAGE,
   PROFILE_UPDATED_MESSAGE,
-} from '../../../../lib/profileForm';
-import { WRONG_PASSWORD_MESSAGE } from '../../../../lib/accountApi';
-import useAuthStore from '../../../../stores/authStore';
+} from '@/lib/account/profileForm';
+import { WRONG_PASSWORD_MESSAGE } from '@/lib/account/accountApi';
+import useAuthStore from '@/stores/authStore';
 import DangerZoneSection from './components/DangerZoneSection/DangerZoneSection';
 import DeleteAccountModal from './components/DeleteAccountModal/DeleteAccountModal';
 import PersonalInfoSection from './components/PersonalInfoSection/PersonalInfoSection';

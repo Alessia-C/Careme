@@ -9,7 +9,7 @@ import Input from '@/components/Input/Input';
 import VisuallyHidden from '@/components/VisuallyHidden/VisuallyHidden';
 import { useFocusAfterEdit } from '@/hooks/useFocusAfterEdit/useFocusAfterEdit';
 import type { ProfileEditor } from '@/hooks/useProfileEditor/useProfileEditor';
-import type { Account } from '@/lib/accountApi';
+import type { Account } from '@/lib/account/accountApi';
 import {
   RATE_LIMITED_FEEDBACK,
   SERVER_ERROR_TITLE,
@@ -18,7 +18,7 @@ import { focusOnMount } from '@/lib/focusOnMount';
 import {
   PROFILE_UPDATED_MESSAGE,
   type ProfileFieldName,
-} from '@/lib/profileForm';
+} from '@/lib/account/profileForm';
 import { PROFILE_NAME_MAX_LENGTH } from '@shared/validation';
 import FieldValue from '@/routes/AppLayout/components/ProfileDrawer/components/FieldValue/FieldValue';
 import ProfileSection from '@/routes/AppLayout/components/ProfileDrawer/components/ProfileSection/ProfileSection';

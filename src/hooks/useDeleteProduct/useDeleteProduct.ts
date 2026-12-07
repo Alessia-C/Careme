@@ -3,7 +3,7 @@ import {
   deleteProduct,
   productDetailKey,
   PRODUCTS_LIST_QUERY_KEY,
-} from '../../lib/productsApi';
+} from '@/lib/products/productsApi';
 
 // Deletes a product and brings the cache in line: the list is asked again and
 // the cached detail is dropped, so a drawer that opens for the same id later

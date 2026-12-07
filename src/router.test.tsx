@@ -2,11 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isAuthenticated } from './lib/auth';
+import { isAuthenticated } from '@/lib/auth/auth';
 import useAuthStore from './stores/authStore';
 import { routes } from './router';
 
-vi.mock('./lib/auth', () => ({ isAuthenticated: vi.fn() }));
+vi.mock('@/lib/auth/auth', () => ({ isAuthenticated: vi.fn() }));
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });

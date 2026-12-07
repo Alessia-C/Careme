@@ -2,18 +2,18 @@ import { Link } from 'react-router';
 import authFormStyles from '@/components/AuthLayout/AuthForm.module.css';
 import SubmitButton from '@/components/SubmitButton/SubmitButton';
 import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
-import Feedback from '../../../../components/Feedback/Feedback';
-import ValidatedInput from '../../../../components/ValidatedInput/ValidatedInput';
-import { useForm } from '../../../../hooks/useForm/useForm';
-import { useSubmit } from '../../../../hooks/useSubmit/useSubmit';
-import { signup } from '../../../../lib/authApi';
-import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '../../../../lib/authErrors';
+import Feedback from '@/components/Feedback/Feedback';
+import ValidatedInput from '@/components/ValidatedInput/ValidatedInput';
+import { useForm } from '@/hooks/useForm/useForm';
+import { useSubmit } from '@/hooks/useSubmit/useSubmit';
+import { signup } from '@/lib/auth/authApi';
+import { COMMON_AUTH_ERROR_DESCRIPTIONS } from '@/lib/auth/authErrors';
 import {
   validateEmail,
   validateInput,
   validatePassword,
-} from '../../../../../shared/validation';
-import PasswordFields from '../../../../components/PasswordFields/PasswordFields';
+} from '@shared/validation';
+import PasswordFields from '@/components/PasswordFields/PasswordFields';
 
 interface SignupFormProps {
   onSuccess: () => void;
