@@ -162,7 +162,7 @@ curl http://localhost:3000/api/supabase-ping
 # {"status":"ok","message":"Supabase connection successful"}
 ```
 
-Every endpoint, including its parameters and error cases, is documented in [`docs/api/`](docs/api/README.md).
+Every endpoint, including its parameters and error cases, is documented in [`docs/api/`](docs/api/README.md). To browse the OpenAPI spec in Swagger UI (local only), keep `vercel dev` running and start `npm run docs:api`, then open http://127.0.0.1:3001.
 
 ### Database (Supabase)
 
@@ -244,7 +244,8 @@ api/                      Vercel serverless functions
   health.ts               GET /api/health
   sentry-test.ts          GET /api/sentry-test
   supabase-ping.ts        GET /api/supabase-ping
-docs/api/                 API documentation: index, template, one file per endpoint
+docs/api/                 API documentation: index, template, one file per endpoint, OpenAPI spec
+scripts/swagger-dev.mjs   Local-only Swagger UI server (npm run docs:api)
 e2e/                      Playwright tests
   __screenshots__/        Visual regression baselines (generated on Linux)
 public/                   Static assets served as-is (empty for now)
@@ -274,7 +275,7 @@ index.html                Vite HTML entry
 
 Each endpoint in `api/` is documented in [`docs/api/`](docs/api/), and the [API index](docs/api/README.md) lists all of them.
 
-**When you add or change an endpoint:** copy [`docs/api/_TEMPLATE.md`](docs/api/_TEMPLATE.md), fill in every section, and add a row to the index in the same PR.
+**When you add or change an endpoint:** copy [`docs/api/_TEMPLATE.md`](docs/api/_TEMPLATE.md), fill in every section, add a row to the index and update [`docs/api/openapi.yaml`](docs/api/openapi.yaml) in the same PR.
 
 ## Troubleshooting
 

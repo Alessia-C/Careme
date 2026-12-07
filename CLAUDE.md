@@ -15,6 +15,7 @@ Approved stack: React 19 + Vite + TypeScript, React Router (`react-router`, Data
 Full list and E2E notes: `docs/dev/commands.md`. Most used:
 
 - `npm run dev` (frontend only, `/api/*` not served), `vercel dev` (frontend + `api/`, loads Vercel "Development" env vars)
+- `npm run docs:api` (Swagger UI for `docs/api/openapi.yaml`, local only)
 - `npm run build`, `npm run lint`, `npm run format:check`, `npm test`, `npm run test:e2e`
 
 ## Structure
