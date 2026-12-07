@@ -1,0 +1,111 @@
+// @vitest-environment node
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import {
+  startTestServer,
+  stubSignedInSupabase,
+  stubSupabaseEnv,
+} from '../_lib/test-helpers.js';
+import app from './_app.js';
+
+// These tests go through a real HTTP server, so they check the wiring that the
+// route tests (which call the handler directly) cannot see: routing, the query
+// string, the 404 and the order of the middleware.
+const { getUser, rpc, single, from, createClient } = vi.hoisted(() => ({
+  getUser: vi.fn(),
+  rpc: vi.fn(),
+  single: vi.fn(),
+  from: vi.fn(),
+  createClient: vi.fn(),
+}));
+
+vi.mock('@supabase/supabase-js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@supabase/supabase-js')>()),
+  createClient,
+}));
+
+let server: Awaited<ReturnType<typeof startTestServer>>;
+
+beforeAll(async () => {
+  server = await startTestServer(app);
+});
+
+afterAll(() => {
+  server.close();
+});
+
+beforeEach(() => {
+  stubSupabaseEnv();
+  stubSignedInSupabase({ getUser, rpc, single, from, createClient });
+  single.mockResolvedValue({
+    data: { role: 'admin', first_name: 'Jane', last_name: 'Doe' },
+    error: null,
+  });
+  rpc.mockImplementation(async (name: string) => ({
+    data: name === 'list_users' ? { users: [], total: 0 } : true,
+    error: null,
+  }));
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllEnvs();
+});
+
+function send(method: string, path: string, authorization = 'Bearer token') {
+  return fetch(`${server.baseUrl}${path}`, {
+    method,
+    headers: { authorization },
+  });
+}
+
+describe('users app', () => {
+  it('should list the users on GET /api/users', async () => {
+    const res = await send('GET', '/api/users?limit=5&offset=5');
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('x-powered-by')).toBeNull();
+    expect(await res.json()).toEqual({ users: [], total: 0 });
+    expect(rpc).toHaveBeenLastCalledWith('list_users', {
+      p_limit: 5,
+      p_offset: 5,
+    });
+  });
+
+  it('should answer 401 without a session', async () => {
+    const res = await send('GET', '/api/users', '');
+
+    expect(res.status).toBe(401);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it.each(['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'])(
+    'should answer 405 to %s',
+    async (method) => {
+      const res = await send(method, '/api/users');
+
+      expect(res.status).toBe(405);
+    },
+  );
+
+  // Checks the app only: on Vercel these paths do not reach it, as the domain
+  // has no [...path].ts.
+  it.each(['/api/users/unknown', '/api/Users'])(
+    'should answer 404 with a JSON body on %s',
+    async (path) => {
+      const res = await send('GET', path);
+
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ message: 'Not found' });
+    },
+  );
+});
