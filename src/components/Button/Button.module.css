@@ -6,16 +6,18 @@
   /* A button stretched by its container (a flex child, a grid cell) keeps
      its label in the middle, as in the design. */
   justify-content: center;
-  padding: 0.5rem;
+  padding: 0.4rem;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--btn-base);
   font: var(--text-h6);
   cursor: pointer;
+  /* Outside the button, on the page background: the ring has to reach 3:1
+     against that background, not against the button fill. */
   &:focus-visible {
     outline: 2px solid var(--btn-focus);
-    outline-offset: -2px;
+    outline-offset: 2px;
   }
 
   &:is(:disabled, [aria-disabled='true']) {
@@ -24,9 +26,9 @@
 }
 
 .primary {
-  --btn-base: var(--color-primary-800);
-  --btn-hover: var(--color-primary-600);
-  --btn-press: var(--color-primary-900);
+  --btn-base: var(--color-primary-action);
+  --btn-hover: var(--color-primary-action-hover);
+  --btn-press: var(--color-primary-action-press);
   --btn-focus: var(--color-primary-900);
 }
 
@@ -37,8 +39,9 @@
   --btn-focus: var(--color-grey-900);
 }
 
+/* red-600 gives white text only 4.47:1: the base is red-800 (9.32:1). */
 .error {
-  --btn-base: var(--color-red-600);
+  --btn-base: var(--color-red-800);
   --btn-hover: var(--color-red-800);
   --btn-press: var(--color-red-900);
   --btn-focus: var(--color-red-900);
@@ -102,7 +105,8 @@
 }
 
 .large {
-  padding: 10px;
+  /* padding: 10px; */
+  padding: var(--space-8) var(--space-12);
 }
 
 .fullWidth {

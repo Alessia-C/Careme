@@ -32,7 +32,7 @@ body:has(dialog[open]) {
 .description {
   margin: 0;
   font: var(--text-body-small);
-  color: var(--color-grey-600);
+  color: var(--color-grey-900);
   text-align: center;
 }
 
@@ -133,7 +133,7 @@ body:has(dialog[open]) {
 .subtitle {
   margin: 0;
   font: var(--text-body);
-  color: var(--color-grey-600);
+  color: var(--color-grey-900);
 }
 
 /* With a subtitle the header is taller than the close button: the button

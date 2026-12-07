@@ -31,13 +31,13 @@
 .description {
   margin: 0;
   font: var(--text-body);
-  color: var(--color-grey-600);
+  color: var(--color-grey-900);
 }
 
 .loadingText {
   margin: 0;
   font: var(--text-body);
-  color: var(--color-grey-600);
+  color: var(--color-grey-900);
 }
 
 .error {

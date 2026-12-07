@@ -33,7 +33,7 @@ const ProductCard = ({ product, onDetail, onDelete }: ProductCardProps) => {
               {product.name}
             </h2>
             <p className={styles.category}>
-              {CATEGORY_LABELS[product.category]}
+              {product.brand} - {CATEGORY_LABELS[product.category]}
             </p>
           </div>
           <span className={styles.badge} data-status={product.status}>
@@ -41,17 +41,17 @@ const ProductCard = ({ product, onDetail, onDelete }: ProductCardProps) => {
           </span>
         </div>
         <hr className={styles.divider} aria-hidden="true" />
+        {/* 
         <dl className={styles.brand}>
           <dt className={styles.brandLabel}>Brand</dt>
           <dd className={styles.brandValue}>{product.brand}</dd>
-        </dl>
+        </dl> */}
       </div>
       <div className={styles.actions}>
         <Button
           label="Detail"
           aria-label={`Detail ${product.name}`}
           onClick={() => onDetail(product)}
-          size="large"
           fullWidth
         />
         <Button
@@ -59,7 +59,6 @@ const ProductCard = ({ product, onDetail, onDelete }: ProductCardProps) => {
           aria-label={`Delete ${product.name}`}
           variant="secondary"
           appearance="outline"
-          size="large"
           fullWidth
           onClick={() => onDelete(product)}
         />
