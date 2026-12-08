@@ -91,7 +91,7 @@ Errors return JSON shaped `{ "message": string }`, except the `500` responses, w
 | `403 Forbidden`              | Not an admin                                  | `{ "message": "Admin access required" }`                                |
 | `403 Forbidden`              | An admin blocking their own account           | `{ "message": "You cannot block your own account" }`                    |
 | `404 Not Found`              | The id is not a uuid, or no user has it       | `{ "message": "User not found" }`                                       |
-| `405 Method Not Allowed`     | Any method other than `PUT`                   | `{ "message": "Method not allowed" }`                                   |
+| `405 Method Not Allowed`     | Any method but `PUT`, `DELETE`                | `{ "message": "Method not allowed" }`                                   |
 | `415 Unsupported Media Type` | The body is not JSON                          | `{ "message": "Content-Type must be application/json" }`                |
 | `429 Too Many Requests`      | Supabase rate limit                           | `{ "message": "Too many requests, please try again later" }`            |
 | `500 Internal Server Error`  | Missing env var, or unexpected Supabase error | `{ "status": "error", "message": "Internal server error" }`             |
@@ -114,7 +114,7 @@ curl -X PUT http://localhost:3000/api/users/$USER_ID \
 - **Other admins:** an admin can block another admin. Two admins blocking each other at the same moment could leave no active admin.
 - **Auth metadata:** only `profiles` is written. The names kept in the Supabase Auth user metadata (the ones given at signup or creation) do not change; the app reads the names from `profiles`.
 - **Concurrent saves:** `status` is always sent, so an admin saving only a name with an old value can undo a block or unblock made meanwhile by another admin, or overwrite names the user has just changed.
-- **No history:** which admin changed a status, and when, is not recorded.
+- **History:** a change of `status` adds a `block` or `unblock` row to `admin_actions`, through a trigger. Changes of names are not recorded.
 - **Checked manually** on 2026-12-08, through Swagger UI under `vercel dev`: the update of the names by an admin is saved in `profiles`.
 - **Not checked yet against the real database:** blocking and unblocking, the refusal of the blocked user, and the refused callers (non-admin, own account, direct PostgREST calls).
 - **Performance:** the target is under 1 second. Not measured yet; the endpoint makes one write besides the checks of `withAuth`.

@@ -38,7 +38,7 @@ A retry after a successful deletion whose response was lost gets `401`, so `/log
 - A user can delete only their own account: the id comes from the JWT, never from the request.
 - Only an `active` account with role `user` can be deleted this way. The issue calls it "owner-role": it is the `user` role.
 - An admin cannot delete their own account. An admin also cannot change their own role, so they cannot turn themselves into a `user` first ([`20261021054338_block_admin_self_privilege_change.sql`](../../supabase/migrations/20261021054338_block_admin_self_privilege_change.sql)).
-- A blocked account cannot delete itself. An admin path is planned in [#83](https://github.com/Alessia-C/Careme/issues/83) and does not exist yet.
+- A blocked account cannot delete itself. An admin can delete it through [User delete](user-delete.md).
 - The deletion is permanent: no soft delete, no recovery.
 - No password is asked. The confirmation modal is the only step before deleting.
 

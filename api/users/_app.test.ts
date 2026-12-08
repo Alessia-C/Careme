@@ -138,7 +138,34 @@ describe('users app', () => {
     });
   });
 
-  it.each(['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'])(
+  it('should reach the user deletion on DELETE /api/users/:id', async () => {
+    const id = '123e4567-e89b-42d3-a456-426614174000';
+    // The role of the target, read before the deletion.
+    stubSignedInSupabase(
+      { getUser, rpc, single, from, createClient },
+      {
+        maybeSingle: vi
+          .fn()
+          .mockResolvedValue({ data: { role: 'user' }, error: null }),
+      },
+    );
+    single.mockResolvedValue({
+      data: { role: 'admin', first_name: 'Jane', last_name: 'Doe' },
+      error: null,
+    });
+    rpc.mockImplementation(async (name: string) => ({
+      data: name === 'delete_user' ? 'deleted' : true,
+      error: null,
+    }));
+
+    const res = await send('DELETE', `/api/users/${id}`);
+
+    expect(res.status).toBe(204);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(rpc).toHaveBeenLastCalledWith('delete_user', { p_user_id: id });
+  });
+
+  it.each(['GET', 'POST', 'PATCH', 'OPTIONS', 'HEAD'])(
     'should answer 405 to %s on a single user',
     async (method) => {
       const res = await send(method, '/api/users/some-id');

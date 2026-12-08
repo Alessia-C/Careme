@@ -42,6 +42,7 @@ Swagger UI is for local development only: it is not built or deployed.
 | `GET`    | [`/api/users`](users-list.md)                  | JWT              | Lists all users (admin only), with pagination            |
 | `POST`   | [`/api/users`](users-create.md)                | JWT              | Creates a user account (admin only)                      |
 | `PUT`    | [`/api/users/:id`](users-update.md)            | JWT              | Updates and blocks a user (admin only)                   |
+| `DELETE` | [`/api/users/:id`](users-delete.md)            | JWT              | Permanently deletes a non-admin user (admin only)        |
 
 ## Conventions
 
