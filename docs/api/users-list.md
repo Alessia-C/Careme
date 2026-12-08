@@ -100,7 +100,6 @@ curl "http://localhost:3000/api/users?limit=20" \
 - **Database function:** `public.list_users(p_limit, p_offset)`, called with the caller's JWT. It is `security definer`, because the emails are in `auth.users`; the service role key is not used.
 - **Checks inside the function:** the caller is an active admin and the session of the token is live in `auth.sessions`; otherwise it returns `null`. It also refuses a limit outside 1 to 20 and a negative offset. This matters because it can be called through PostgREST without this endpoint.
 - **Sessions:** the function checks that the session still exists and is not past `not_after`. The inactivity timeout of Supabase Auth acts only on refresh, so a direct call can still succeed until the access token expires. `delete_own_account` has the same limit.
-- **Sub-paths:** the domain has only `index.ts`, so on Vercel a path under `/api/users` gets the 404 of Vercel, not `{ "message": "Not found" }`.
 - **Checked manually** on 2026-12-07, through Swagger UI under `vercel dev`: the call of an admin works. Refused callers, pagination limits and direct PostgREST calls have not been checked against the database.
 - **Performance:** the target is under 500 ms. Not measured yet.
 - **Rate limit:** the application has none. Only the limits of Supabase apply.

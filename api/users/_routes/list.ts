@@ -5,11 +5,10 @@ import {
   type AuthContext,
 } from '../../_lib/auth.js';
 import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
+import { sendAdminRequired } from '../../_lib/users.js';
 import { invalid, type Parsed } from '../../_lib/validation.js';
 import { USERS_DEFAULT_LIMIT, USERS_MAX_LIMIT } from '../../../shared/users.js';
 import { isObject } from '../../../shared/validation.js';
-
-const FORBIDDEN_MESSAGE = 'Admin access required';
 
 // Matches the \d{1,9} of parseIntegerParam.
 const MAX_OFFSET = 999_999_999;
@@ -51,9 +50,6 @@ function parsePage(query: Request['query']): Parsed<Page> {
   return { ok: true, value: { limit, offset } };
 }
 
-const sendForbidden = (res: Response) =>
-  res.status(403).json({ message: FORBIDDEN_MESSAGE });
-
 async function listUsers(req: Request, res: Response, auth: AuthContext) {
   // The response holds the emails of other people: no cache may keep it.
   res.setHeader('Cache-Control', 'no-store');
@@ -61,7 +57,7 @@ async function listUsers(req: Request, res: Response, auth: AuthContext) {
   // Fails closed: only the 'admin' role may go on. The database function checks
   // it again, together with the account status and the session.
   if (auth.role !== 'admin') {
-    return sendForbidden(res);
+    return sendAdminRequired(res);
   }
 
   const parsedPage = parsePage(req.query);
@@ -85,7 +81,7 @@ async function listUsers(req: Request, res: Response, auth: AuthContext) {
   // The role or the session changed after withAuth read them.
   const result: unknown = data;
   if (result === null) {
-    return sendForbidden(res);
+    return sendAdminRequired(res);
   }
   if (
     !isObject(result) ||

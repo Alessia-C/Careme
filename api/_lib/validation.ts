@@ -31,3 +31,11 @@ export function parseProfileNames(
   }
   return { ok: true, value: { firstName, lastName } };
 }
+
+// For the endpoints that refuse an unknown field instead of ignoring it.
+export function hasFieldOutside(
+  body: Record<string, unknown>,
+  allowed: string[],
+): boolean {
+  return Object.keys(body).some((field) => !allowed.includes(field));
+}
