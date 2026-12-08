@@ -58,7 +58,7 @@ Endpoint and feature documentation rules, the commit and branch rules, and the i
 - Code comments and commit messages in English. Do not translate existing Italian comments unless asked.
 - No i18n: UI strings are hardcoded in English. Do not introduce translation libraries.
 - Do not add new dependencies (npm packages, libraries, frameworks) unless explicitly requested by the user. If a task seems to need one, propose it and wait for approval instead of installing it.
-- UptimeRobot pings the backend: keep the health endpoint stable (TODO: specify which endpoint).
+- UptimeRobot is not configured yet. When it is, it must monitor `GET /api/health`: keep that endpoint stable. It does not query the database, so it does not prevent the Supabase pause.
 - When an open decision listed in this file is made (libraries, API structure, admin features), update CLAUDE.md in the same PR.
 
 ## Working agreement

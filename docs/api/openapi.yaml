@@ -84,44 +84,6 @@ paths:
                   status: { type: string, enum: [ok] }
                   timestamp: { type: string, format: date-time }
 
-  /api/supabase-ping:
-    get:
-      operationId: pingSupabase
-      tags: [Diagnostics]
-      summary: Checks the connection to Supabase
-      description: |
-        A `200` proves connectivity and schema, not the RLS policies. The method
-        is not checked.
-      security: []
-      responses:
-        '200':
-          description: Connection successful
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status: { type: string, enum: [ok] }
-                  message:
-                    type: string
-                    example: Supabase connection successful
-        '500':
-          description: |
-            Missing env vars (`details` says which are set, never their
-            values), or the query fails (`message` is the Supabase error).
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status: { type: string, enum: [error] }
-                  message: { type: string }
-                  details:
-                    type: object
-                    properties:
-                      SUPABASE_URL: { type: boolean }
-                      SUPABASE_SERVICE_ROLE_KEY: { type: boolean }
-
   /api/sentry-test:
     get:
       operationId: testSentry
