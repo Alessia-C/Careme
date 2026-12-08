@@ -37,7 +37,7 @@ There is no page yet: the admin calls the endpoint.
 - A `blocked` caller is refused with `403`.
 - `anon` cannot execute the function.
 - `admin_actions` is readable only by active admins. Signed-in users cannot write to it.
-- Known limit: an admin can change the role of another admin straight on PostgREST and then delete them; role changes are not recorded.
+- Signed-in users cannot remove the `admin` role, so an admin cannot be demoted and then deleted ([`20261208130000_prevent_admin_demotion.sql`](../../supabase/migrations/20261208130000_prevent_admin_demotion.sql)).
 - Known limit: changes made with the service role or the SQL editor are not recorded.
 
 ## Tests
@@ -47,8 +47,7 @@ There is no page yet: the admin calls the endpoint.
 
 ## Open decisions
 
-- The migration was applied to the production project on 2026-12-08 and tested manually by the project owner. Not confirmed separately: the cascade on the products, the rows of `admin_actions`, direct database calls and the target of a response under 1 second.
-- Whether to forbid removing the `admin` role, to close the known limit above (a new migration is needed).
+- Both migrations were applied to the production project on 2026-12-08 and tested manually by the project owner. Not confirmed separately: the refusal of a demotion, the privileges on the sequence of `admin_actions`, the cascade on the products, the rows of `admin_actions`, direct database calls and the target of a response under 1 second.
 
 ## Changelog
 
