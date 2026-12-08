@@ -41,11 +41,11 @@ Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the ema
 
 ## Open decisions
 
-- The migration is not applied to the Supabase project yet: it needs the approval of the project owner and must come before the deploy.
-- The direct call of the function by a non-admin and the 1 second target are not verified against the database (project owner).
+- **Done on 2026-12-08:** the migration is applied to the Supabase project with `supabase db push`, approved by the project owner.
+- The direct call of the function by a non-admin, the privileges on `has_live_session` and the 1 second target are not verified against the database (project owner).
 
 ## Changelog
 
-| Date       | Change                 | PR  |
-| ---------- | ---------------------- | --- |
-| 2026-12-08 | Initial implementation | TBD |
+| Date       | Change                 | PR   |
+| ---------- | ---------------------- | ---- |
+| 2026-12-08 | Initial implementation | #252 |

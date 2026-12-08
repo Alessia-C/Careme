@@ -2,7 +2,7 @@
 
 Returns the details of one user, for the admin user drawer. Admins only. No page calls it yet.
 
-> **Not applied yet.** The migration [`20261209120000_add_get_user.sql`](../../supabase/migrations/20261209120000_add_get_user.sql) has to be applied to the Supabase project before the code is deployed. Without it the endpoint answers `500` to an admin.
+> **Applied.** The migration [`20261209120000_add_get_user.sql`](../../supabase/migrations/20261209120000_add_get_user.sql) is applied to the Supabase project since 2026-12-08, with `supabase db push` approved by the project owner. Before that the endpoint answered `500` to an admin.
 
 |            |                                                                                          |
 | ---------- | ---------------------------------------------------------------------------------------- |
@@ -89,6 +89,6 @@ curl http://localhost:3000/api/users/$USER_ID \
 - **Database function:** `public.get_user(p_user_id)`, called with the caller's JWT. It is `security definer`, because the email is in `auth.users`; the service role key is not used.
 - **Checks inside the function:** the caller is an active admin and the session of the token is live in `auth.sessions`; otherwise it returns `null`. The session check is the helper `public.has_live_session()`, added by the same migration and not executable by client roles. This matters because it can be called through PostgREST without this endpoint.
 - **Sessions:** as for [`list_users`](users-list.md#notes), a direct call can succeed until the access token expires even after the inactivity timeout.
-- **Not checked against the database yet:** the function, including a direct call by a non-admin.
+- **Not checked against the database yet:** the behaviour of the function, including a direct call by a non-admin, and the privileges on `has_live_session`.
 - **Performance:** the target is under 1 second. Not measured yet.
 - **Feature:** [user detail](../features/user-detail.md).
