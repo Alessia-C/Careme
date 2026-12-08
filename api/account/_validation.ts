@@ -3,7 +3,12 @@ import {
   SAME_PASSWORD_MESSAGE,
   validatePassword,
 } from '../../shared/validation.js';
-import { invalid, parseProfileNames, type Parsed } from '../_lib/validation.js';
+import {
+  hasFieldOutside,
+  invalid,
+  parseProfileNames,
+  type Parsed,
+} from '../_lib/validation.js';
 
 export type AccountInput = {
   first_name: string;
@@ -21,13 +26,6 @@ const PASSWORD_FIELDS = [
   'new_password',
   'confirm_password',
 ];
-
-function hasFieldOutside(
-  body: Record<string, unknown>,
-  allowed: string[],
-): boolean {
-  return Object.keys(body).some((field) => !allowed.includes(field));
-}
 
 // Validates the body and returns the values to save (trimmed). Unlike products,
 // an unknown field is refused instead of ignored: a caller sending email, role

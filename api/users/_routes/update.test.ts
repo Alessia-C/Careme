@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthApiError } from '@supabase/supabase-js';
 import {
   makeReq,
   makeRes,
@@ -216,7 +215,8 @@ describe('PUT /api/users/:id', () => {
   it('should return 429 on a Supabase rate limit', async () => {
     maybeSingle.mockResolvedValue({
       data: null,
-      error: new AuthApiError('slow down', 429, 'over_request_rate_limit'),
+      // The shape of a query error, of which only the code is read.
+      error: { code: 'over_request_rate_limit', message: 'slow down' },
     });
 
     const res = await callHandler();

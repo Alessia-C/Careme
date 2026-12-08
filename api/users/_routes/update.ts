@@ -7,6 +7,7 @@ import {
 import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
 import { sendAdminRequired } from '../../_lib/users.js';
 import {
+  hasFieldOutside,
   invalid,
   parseProfileNames,
   type Parsed,
@@ -26,7 +27,7 @@ type UserChanges = {
 // An unknown field is refused instead of ignored, as in the account update: an
 // admin sending email or role must not believe that it was saved.
 function parseUserChanges(body: Record<string, unknown>): Parsed<UserChanges> {
-  if (Object.keys(body).some((field) => !ALLOWED_FIELDS.includes(field))) {
+  if (hasFieldOutside(body, ALLOWED_FIELDS)) {
     return invalid('Only first_name, last_name and status can be updated');
   }
   const names = parseProfileNames(body.first_name, body.last_name);
@@ -55,7 +56,9 @@ async function saveChanges(
 ) {
   // Acts as the caller, never with the service role, so RLS and
   // prevent_privilege_change check again that they are an admin. No row means
-  // that the user does not exist.
+  // that the user does not exist, or that RLS hid it because the caller stopped
+  // being an active admin after withAuth. Both answer 404: telling them apart
+  // would cost another query.
   // The casts are the same justified exception as the other 'profiles' ones:
   // the generated DB types are still empty.
   const { data: user, error } = await createUserClient(token)
