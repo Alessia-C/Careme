@@ -86,9 +86,16 @@ async function expectConfirmation(page: Page, message: string) {
   ).toBeVisible();
 }
 
-async function openProfile(page: Page) {
+// `withKeyboard` is for the tests that check where the focus goes back: Safari
+// does not focus a button on click, so the dialog would have no button to give
+// the focus back to.
+async function openProfile(page: Page, { withKeyboard = false } = {}) {
   await page.goto('/');
-  await badge(page).click();
+  if (withKeyboard) {
+    await badge(page).press('Enter');
+  } else {
+    await badge(page).click();
+  }
   await expect(profile(page)).toBeVisible();
   await expect(profile(page).getByText('jane@example.com')).toBeVisible();
 }
@@ -212,7 +219,7 @@ test('closing with changes asks first, and Discard closes the profile', async ({
   page,
 }) => {
   const requests = await mockApi(page);
-  await openProfile(page);
+  await openProfile(page, { withKeyboard: true });
   await profile(page).getByRole('button', { name: 'Update' }).click();
   await profile(page).getByLabel('First Name*').fill('Janet');
 
@@ -341,9 +348,13 @@ test('deleting the account goes to the login with a confirmation', async ({
     .click();
 
   await expect(page).toHaveURL('/login');
-  await expect(page.getByRole('status')).toContainText(
-    'Your account has been deleted',
-  );
+  // Right after the URL changes the previous page can still be in the DOM with
+  // its own live regions, so the status is picked by its message.
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: 'Your account has been deleted' }),
+  ).toBeVisible();
   expect(requests.accountDeletions).toBe(1);
 });
 

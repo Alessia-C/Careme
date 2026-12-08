@@ -16,6 +16,11 @@ test('requests a reset link from the login page', async ({ page }) => {
 
   await page.goto('/login');
   await page.getByRole('link', { name: 'Forgot password?' }).click();
+  // The login page also has an "Email*" field: filling before the new page
+  // renders would type into the old one.
+  await expect(
+    page.getByRole('heading', { name: 'Forgot password' }),
+  ).toBeVisible();
   await page.getByLabel('Email*').fill('jane@example.com');
   await page.getByRole('button', { name: 'Send reset link' }).click();
 
