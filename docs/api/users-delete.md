@@ -67,12 +67,13 @@ curl -X DELETE http://localhost:3000/api/users/$USER_ID \
 
 ## Notes
 
-- **Deployment:** the migration [`20261208120000_add_delete_user.sql`](../../supabase/migrations/20261208120000_add_delete_user.sql) must be applied before the code is deployed, otherwise the endpoint answers `500`.
+- **Migration:** [`20261208120000_add_delete_user.sql`](../../supabase/migrations/20261208120000_add_delete_user.sql) was applied to the production project on 2026-12-08 with `supabase db push`, approved by the project owner.
 - **Checks:** the API checks the role of the caller and of the target. The `delete_user` database function, called with the admin's JWT (never the service role), requires an active admin with a live session and a target with role `user`.
 - **Deleted data:** the Auth user, the profile and the products (through `on delete cascade`) and the Auth audit log entries made by or about the user, in one transaction. It cannot be undone.
 - **Admin accounts:** they cannot be deleted through this endpoint or the function. An admin can still change the role of another admin straight on PostgREST, and then delete them.
 - **Sessions:** the tokens of the deleted user are refused from the next request.
 - **History:** each deletion adds a row to `admin_actions` (admin id, user id, `delete`, date) in the same transaction. No endpoint reads it yet.
-- **Not checked yet against the real database:** the deletion, the cascade on the products and the refused callers (including direct PostgREST calls).
-- **Performance:** the target is under 1 second. Not measured yet.
+- **Checked manually** on 2026-12-08 by the project owner, after the migration.
+- **Not confirmed separately:** the cascade on the products, the rows of `admin_actions` and the direct calls to the database without the API (`delete_user` and writes on `admin_actions`).
+- **Performance:** the target is under 1 second. No measurement is recorded.
 - **Feature:** [user delete](../features/user-delete.md).

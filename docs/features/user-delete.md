@@ -47,7 +47,8 @@ There is no page yet: the admin calls the endpoint.
 
 ## Open decisions
 
-- The migration is not applied yet. Not checked against the real project: the deletion, the cascade on the products and the target of a response under 1 second.
+- The migration was applied to the production project on 2026-12-08 and tested manually by the project owner. Not confirmed separately: the cascade on the products, the rows of `admin_actions`, direct database calls and the target of a response under 1 second.
+- Whether to forbid removing the `admin` role, to close the known limit above (a new migration is needed).
 
 ## Changelog
 
