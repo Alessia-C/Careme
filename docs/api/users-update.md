@@ -112,6 +112,10 @@ curl -X PUT http://localhost:3000/api/users/$USER_ID \
 - **Checks:** the API checks the role, and the update runs with the admin's JWT (never the service role), so RLS and `prevent_privilege_change` check the caller again.
 - **Blocking:** the sessions of the user are not revoked. Their next request is refused (`withAuth`, refresh and RLS), and so is their next login. Tokens that have not expired work again if the user is unblocked.
 - **Other admins:** an admin can block another admin. Two admins blocking each other at the same moment could leave no active admin.
-- **Not checked yet against the real database:** RLS and the trigger on this update. The tests use a fake Supabase.
+- **Auth metadata:** only `profiles` is written. The names kept in the Supabase Auth user metadata (the ones given at signup or creation) do not change; the app reads the names from `profiles`.
+- **Concurrent saves:** `status` is always sent, so an admin saving only a name with an old value can undo a block or unblock made meanwhile by another admin, or overwrite names the user has just changed.
+- **No history:** which admin changed a status, and when, is not recorded.
+- **Checked manually** on 2026-12-08, through Swagger UI under `vercel dev`: the update of the names by an admin is saved in `profiles`.
+- **Not checked yet against the real database:** blocking and unblocking, the refusal of the blocked user, and the refused callers (non-admin, own account, direct PostgREST calls).
 - **Performance:** the target is under 1 second. Not measured yet; the endpoint makes one write besides the checks of `withAuth`.
 - **Feature:** [user update](../features/user-update.md).

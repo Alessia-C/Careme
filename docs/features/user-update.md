@@ -27,6 +27,7 @@ There is no page yet: the admin calls the endpoint.
 ## Data
 
 - `profiles`: `first_name`, `last_name` and `status` (`active | blocked`) are updated ([migration](../../supabase/migrations/20260926093507_create_profiles.sql)).
+- The names in the Supabase Auth user metadata are not updated.
 
 ## Security and access
 
@@ -34,6 +35,8 @@ There is no page yet: the admin calls the endpoint.
 - A `blocked` caller is refused with `403`.
 - The sessions of a blocked user are not revoked: they are refused while the status is `blocked`.
 - Known limit: two admins blocking each other at the same moment could leave no active admin.
+- Known limit: every save sends `status`, so a save with an old value can undo a block made meanwhile.
+- Known limit: which admin changed a status, and when, is not recorded.
 
 ## Tests
 
@@ -42,7 +45,8 @@ There is no page yet: the admin calls the endpoint.
 
 ## Open decisions
 
-- Not checked against the real project yet: the update itself and the target of a response under 1 second.
+- Whether to prevent the known limits above (for the block between admins, a migration is needed).
+- Checked against the real project on 2026-12-08: the update of the names. Not checked yet: blocking and unblocking, and the target of a response under 1 second.
 
 ## Changelog
 
