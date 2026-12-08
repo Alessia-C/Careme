@@ -12,13 +12,16 @@ import route from './remove.js';
 
 // vi.mock is hoisted above the imports, so the fakes must be created with
 // vi.hoisted to already exist when the mock factory runs.
-const { getUser, rpc, single, from, createClient } = vi.hoisted(() => ({
-  getUser: vi.fn(),
-  rpc: vi.fn(),
-  single: vi.fn(),
-  from: vi.fn(),
-  createClient: vi.fn(),
-}));
+const { getUser, rpc, single, maybeSingle, from, createClient } = vi.hoisted(
+  () => ({
+    getUser: vi.fn(),
+    rpc: vi.fn(),
+    single: vi.fn(),
+    maybeSingle: vi.fn(),
+    from: vi.fn(),
+    createClient: vi.fn(),
+  }),
+);
 
 vi.mock('@supabase/supabase-js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@supabase/supabase-js')>()),
@@ -60,9 +63,15 @@ function expectNothingDeleted() {
   expect(rpc).not.toHaveBeenCalledWith('delete_user', expect.anything());
 }
 
+let query: ReturnType<typeof stubSignedInSupabase>;
+
 beforeEach(() => {
   stubSupabaseEnv();
-  stubSignedInSupabase({ getUser, rpc, single, from, createClient });
+  query = stubSignedInSupabase(
+    { getUser, rpc, single, from, createClient },
+    { maybeSingle },
+  );
+  maybeSingle.mockResolvedValue({ data: { role: 'user' }, error: null });
   getUser.mockResolvedValue({
     data: { user: { id: adminId, email: 'admin@example.com' } },
     error: null,
@@ -97,6 +106,61 @@ describe('DELETE /api/users/:id', () => {
         global: { headers: { Authorization: 'Bearer valid-token' } },
       }),
     );
+  });
+
+  it('should read the role of the target before deleting', async () => {
+    await callHandler();
+
+    expect(from).toHaveBeenLastCalledWith('profiles');
+    expect(query.select).toHaveBeenLastCalledWith('role');
+    expect(query.eq).toHaveBeenLastCalledWith('id', targetId);
+  });
+
+  // Fails closed: any role but 'user' is refused.
+  it.each(['admin', null])(
+    'should refuse to delete a target with role %j',
+    async (role) => {
+      maybeSingle.mockResolvedValue({ data: { role }, error: null });
+
+      const res = await callHandler();
+
+      expect(res.status).toHaveBeenCalledWith(403);
+      expect(res.json).toHaveBeenCalledWith({
+        message: 'Admin accounts cannot be deleted',
+      });
+      expectNothingDeleted();
+    },
+  );
+
+  it('should return 404 when the target has no profile', async () => {
+    maybeSingle.mockResolvedValue({ data: null, error: null });
+
+    const res = await callHandler();
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith({ message: 'User not found' });
+    expectNothingDeleted();
+  });
+
+  it('should return 500 without deleting when the read fails', async () => {
+    maybeSingle.mockResolvedValue({ data: null, error: new Error('down') });
+
+    const res = await callHandler();
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expectNothingDeleted();
+  });
+
+  // The target became an admin after the API read their role.
+  it('should refuse when the database finds an admin target', async () => {
+    stubDeletion({ data: 'target_is_admin', error: null });
+
+    const res = await callHandler();
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith({
+      message: 'Admin accounts cannot be deleted',
+    });
   });
 
   // The session of the admin must survive the deletion of someone else.

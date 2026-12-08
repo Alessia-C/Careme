@@ -890,7 +890,8 @@ paths:
       summary: Permanently deletes a user (admin only)
       description: |
         **Permanently deletes real data**: the account, the profile and the
-        products. An admin cannot delete their own account.
+        products. Only accounts with role `user` can be deleted: admins can be
+        blocked, not deleted. The deletion is recorded in `admin_actions`.
         `Cache-Control: no-store`.
       security:
         - bearerAuth: []
@@ -902,7 +903,8 @@ paths:
         '403':
           description: |
             `Account blocked`, `Admin access required`, `You cannot delete your
-            own account` or `User cannot be deleted`
+            own account`, `Admin accounts cannot be deleted` or `User cannot be
+            deleted`
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }

@@ -36,7 +36,7 @@ There is no page yet: the admin calls the endpoint.
 - The sessions of a blocked user are not revoked: they are refused while the status is `blocked`.
 - Known limit: two admins blocking each other at the same moment could leave no active admin.
 - Known limit: every save sends `status`, so a save with an old value can undo a block made meanwhile.
-- Known limit: which admin changed a status, and when, is not recorded.
+- A block or unblock is recorded in `admin_actions`, see [User delete](user-delete.md).
 
 ## Tests
 

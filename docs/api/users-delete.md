@@ -1,6 +1,6 @@
 # `DELETE /api/users/:id`
 
-Permanently deletes the account of another user and their data. Admins only. No page calls it yet.
+Permanently deletes the account of a user with role `user` and their data. Admins only; admin accounts can be blocked, not deleted. No page calls it yet.
 
 |            |                                                                                          |
 | ---------- | ---------------------------------------------------------------------------------------- |
@@ -49,6 +49,7 @@ Errors return JSON shaped `{ "message": string }`, except the `500` responses, w
 | `403 Forbidden`             | The account of the caller is blocked             | `{ "message": "Account blocked" }`                           |
 | `403 Forbidden`             | Not an admin                                     | `{ "message": "Admin access required" }`                     |
 | `403 Forbidden`             | An admin deleting their own account              | `{ "message": "You cannot delete your own account" }`        |
+| `403 Forbidden`             | The target is an admin                           | `{ "message": "Admin accounts cannot be deleted" }`          |
 | `403 Forbidden`             | The database refuses the caller after the checks | `{ "message": "User cannot be deleted" }`                    |
 | `404 Not Found`             | The id is not a uuid, or no user has it          | `{ "message": "User not found" }`                            |
 | `405 Method Not Allowed`    | Any method other than `PUT` and `DELETE`         | `{ "message": "Method not allowed" }`                        |
@@ -67,11 +68,11 @@ curl -X DELETE http://localhost:3000/api/users/$USER_ID \
 ## Notes
 
 - **Deployment:** the migration [`20261208120000_add_delete_user.sql`](../../supabase/migrations/20261208120000_add_delete_user.sql) must be applied before the code is deployed, otherwise the endpoint answers `500`.
-- **Checks:** the API checks the role, and the `delete_user` database function, called with the admin's JWT (never the service role), requires an active admin with a live session and refuses their own id.
+- **Checks:** the API checks the role of the caller and of the target. The `delete_user` database function, called with the admin's JWT (never the service role), requires an active admin with a live session and a target with role `user`.
 - **Deleted data:** the Auth user, the profile and the products (through `on delete cascade`) and the Auth audit log entries made by or about the user, in one transaction. It cannot be undone.
-- **Other admins:** an admin can delete another admin. Two admins deleting each other at the same moment cannot both succeed: one request fails.
+- **Admin accounts:** they cannot be deleted through this endpoint or the function. An admin can still change the role of another admin straight on PostgREST, and then delete them.
 - **Sessions:** the tokens of the deleted user are refused from the next request.
-- **No history:** which admin deleted a user, and when, is not recorded.
+- **History:** each deletion adds a row to `admin_actions` (admin id, user id, `delete`, date) in the same transaction. No endpoint reads it yet.
 - **Not checked yet against the real database:** the deletion, the cascade on the products and the refused callers (including direct PostgREST calls).
 - **Performance:** the target is under 1 second. Not measured yet.
 - **Feature:** [user delete](../features/user-delete.md).

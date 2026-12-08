@@ -1,6 +1,6 @@
 # User delete
 
-Lets an admin permanently delete the account of another user and their data.
+Lets an admin permanently delete the account of a user and their data.
 
 |               |                                                      |
 | ------------- | ---------------------------------------------------- |
@@ -21,7 +21,7 @@ There is no page yet: the admin calls the endpoint.
 ## Business rules
 
 - An admin cannot delete their own account.
-- An admin can delete another admin.
+- Admin accounts cannot be deleted, only blocked.
 - The deletion is permanent.
 
 ## Data
@@ -29,13 +29,16 @@ There is no page yet: the admin calls the endpoint.
 - `auth.users`: the row is deleted by the `delete_user` function ([migration](../../supabase/migrations/20261208120000_add_delete_user.sql)).
 - `profiles` and `products`: deleted through `on delete cascade`.
 - `auth.audit_log_entries`: the entries made by or about the user are deleted.
+- `admin_actions`: a row records which admin deleted which id, and when. Blocks and unblocks are recorded there too, by a trigger on `profiles.status`. It holds ids only and is kept after the accounts are gone.
 
 ## Security and access
 
 - Only an active admin with a live session. The API checks the role, and the database function checks it again.
 - A `blocked` caller is refused with `403`.
 - `anon` cannot execute the function.
-- Known limit: which admin deleted a user, and when, is not recorded. The audit log entries of a deleted admin go with them.
+- `admin_actions` is readable only by active admins. Signed-in users cannot write to it.
+- Known limit: an admin can change the role of another admin straight on PostgREST and then delete them; role changes are not recorded.
+- Known limit: changes made with the service role or the SQL editor are not recorded.
 
 ## Tests
 
