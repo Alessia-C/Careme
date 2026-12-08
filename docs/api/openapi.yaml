@@ -884,6 +884,36 @@ paths:
               schema: { $ref: '#/components/schemas/Message' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      operationId: deleteUser
+      tags: [Users]
+      summary: Permanently deletes a user (admin only)
+      description: |
+        **Permanently deletes real data**: the account, the profile and the
+        products. An admin cannot delete their own account.
+        `Cache-Control: no-store`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      responses:
+        '204':
+          description: The user is deleted
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: |
+            `Account blocked`, `Admin access required`, `You cannot delete your
+            own account` or `User cannot be deleted`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: '`User not found`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
 
 components:
   securitySchemes:

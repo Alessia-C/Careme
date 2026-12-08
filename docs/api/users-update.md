@@ -91,7 +91,7 @@ Errors return JSON shaped `{ "message": string }`, except the `500` responses, w
 | `403 Forbidden`              | Not an admin                                  | `{ "message": "Admin access required" }`                                |
 | `403 Forbidden`              | An admin blocking their own account           | `{ "message": "You cannot block your own account" }`                    |
 | `404 Not Found`              | The id is not a uuid, or no user has it       | `{ "message": "User not found" }`                                       |
-| `405 Method Not Allowed`     | Any method other than `PUT`                   | `{ "message": "Method not allowed" }`                                   |
+| `405 Method Not Allowed`     | Any method but `PUT`, `DELETE`                | `{ "message": "Method not allowed" }`                                   |
 | `415 Unsupported Media Type` | The body is not JSON                          | `{ "message": "Content-Type must be application/json" }`                |
 | `429 Too Many Requests`      | Supabase rate limit                           | `{ "message": "Too many requests, please try again later" }`            |
 | `500 Internal Server Error`  | Missing env var, or unexpected Supabase error | `{ "status": "error", "message": "Internal server error" }`             |

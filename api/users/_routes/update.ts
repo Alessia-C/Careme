@@ -5,7 +5,7 @@ import {
   type AuthContext,
 } from '../../_lib/auth.js';
 import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
-import { sendAdminRequired } from '../../_lib/users.js';
+import { sendAdminRequired, sendUserNotFound } from '../../_lib/users.js';
 import {
   hasFieldOutside,
   invalid,
@@ -44,9 +44,6 @@ function parseUserChanges(body: Record<string, unknown>): Parsed<UserChanges> {
     value: { first_name: firstName, last_name: lastName, status },
   };
 }
-
-const sendUserNotFound = (res: Response) =>
-  res.status(404).json({ message: 'User not found' });
 
 async function saveChanges(
   res: Response,
