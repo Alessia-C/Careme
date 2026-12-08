@@ -778,6 +778,74 @@ paths:
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      operationId: createUser
+      tags: [Users]
+      summary: Creates a user account (admin only)
+      description: |
+        The account is created already confirmed and without a password. An
+        `active` user is emailed a link to set one; a `blocked` user gets no
+        email. `Cache-Control: no-store`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [first_name, last_name, email, role, status]
+              properties:
+                first_name: { $ref: '#/components/schemas/PersonName' }
+                last_name: { $ref: '#/components/schemas/PersonName' }
+                email: { $ref: '#/components/schemas/Email' }
+                role: { type: string, enum: [user, admin] }
+                status: { type: string, enum: [active, blocked] }
+            example:
+              first_name: Anna
+              last_name: Rossi
+              email: anna@example.com
+              role: user
+              status: active
+      responses:
+        '201':
+          description: The user was created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/ListedUser' }
+                  recoveryEmailSent:
+                    type: boolean
+                    description: |
+                      `false` for a `blocked` user, or when the email could not
+                      be sent
+        '400':
+          description: A field is missing or invalid
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`Account blocked` or `Admin access required`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '409':
+          description: '`Email already registered`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '415':
+          description: '`Content-Type must be application/json`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
 
 components:
   securitySchemes:

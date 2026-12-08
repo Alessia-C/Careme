@@ -1,4 +1,8 @@
-import { createClient, type PostgrestError } from '@supabase/supabase-js';
+import {
+  createClient,
+  type AdminUserAttributes,
+  type PostgrestError,
+} from '@supabase/supabase-js';
 import type { Response } from 'express';
 import { sendTooManyRequests } from './http.js';
 
@@ -57,4 +61,26 @@ export function createUserClient(accessToken: string) {
     auth: serverAuthOptions,
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
   });
+}
+
+// Service role: bypasses RLS, so only the two Auth admin calls are exposed and
+// the client itself (with .from and .rpc) never leaves this function. The caller
+// must have checked that the requester is an admin.
+export function createAdminClient() {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error('Missing Supabase environment variables');
+  }
+
+  const { admin } = createClient(supabaseUrl, serviceRoleKey, {
+    auth: serverAuthOptions,
+  }).auth;
+
+  return {
+    createUser: (attributes: AdminUserAttributes) =>
+      admin.createUser(attributes),
+    deleteUser: (userId: string) => admin.deleteUser(userId),
+  };
 }

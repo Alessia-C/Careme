@@ -88,7 +88,26 @@ describe('users app', () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it.each(['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'])(
+  // An empty object stops at the validation, before anything is created: it
+  // shows that POST reaches the handler with its body parsed.
+  it('should reach the user creation on POST /api/users', async () => {
+    const res = await fetch(`${server.baseUrl}/api/users`, {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer token',
+        'content-type': 'application/json',
+      },
+      body: '{}',
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(await res.json()).toEqual({
+      message: 'First name is required (max 50 characters)',
+    });
+  });
+
+  it.each(['PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'])(
     'should answer 405 to %s',
     async (method) => {
       const res = await send(method, '/api/users');

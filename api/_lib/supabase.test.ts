@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  createAdminClient,
   createAnonClient,
   createUserClient,
   isRateLimitError,
@@ -79,6 +80,61 @@ describe('createUserClient', () => {
 
     expect(createClient).toHaveBeenCalledTimes(2);
   });
+});
+
+describe('createAdminClient', () => {
+  const admin = {
+    createUser: vi.fn(),
+    deleteUser: vi.fn(),
+    listUsers: vi.fn(),
+  };
+
+  beforeEach(() => {
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-key');
+    createClient.mockReturnValue({ auth: { admin }, from: vi.fn() });
+  });
+
+  it('should build the client with the service role key', () => {
+    createAdminClient();
+
+    expect(createClient).toHaveBeenCalledWith(
+      'https://example.supabase.co',
+      'service-key',
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+  });
+
+  // The service role bypasses RLS: nothing else of the client may be reachable.
+  it('should expose only createUser and deleteUser', () => {
+    expect(Object.keys(createAdminClient())).toEqual([
+      'createUser',
+      'deleteUser',
+    ]);
+  });
+
+  it('should pass the calls to the Auth admin API', () => {
+    const client = createAdminClient();
+
+    client.createUser({ email: 'anna@example.com' });
+    client.deleteUser('user-2');
+
+    expect(admin.createUser).toHaveBeenCalledWith({
+      email: 'anna@example.com',
+    });
+    expect(admin.deleteUser).toHaveBeenCalledWith('user-2');
+  });
+
+  it.each(['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'])(
+    'should throw when %s is missing',
+    (name) => {
+      vi.stubEnv(name, '');
+
+      expect(createAdminClient).toThrow(
+        'Missing Supabase environment variables',
+      );
+      expect(createClient).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('isRateLimitError', () => {

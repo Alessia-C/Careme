@@ -92,3 +92,9 @@ export type Role = 'user' | 'admin';
 // runtime is still an untyped string: validate it before trusting the type.
 export const isRole = (value: unknown): value is Role =>
   value === 'user' || value === 'admin';
+
+export type UserStatus = 'active' | 'blocked';
+
+// Mirrored by the check constraint on profiles.status.
+export const isUserStatus = (value: unknown): value is UserStatus =>
+  value === 'active' || value === 'blocked';

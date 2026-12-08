@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  isUserStatus,
   PASSWORD_POLICY_MESSAGE,
   hasNulCharacter,
   isObject,
@@ -159,5 +160,15 @@ describe('validation profileNameError', () => {
     expect(profileNameError('Last name')).toBe(
       'Last name is required (max 50 characters)',
     );
+  });
+});
+
+describe('validation isUserStatus', () => {
+  it.each(['active', 'blocked'])('should accept %s', (status) => {
+    expect(isUserStatus(status)).toBe(true);
+  });
+
+  it.each(['deleted', '', undefined, null, 1])('should reject %s', (value) => {
+    expect(isUserStatus(value)).toBe(false);
   });
 });

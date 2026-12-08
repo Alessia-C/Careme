@@ -41,6 +41,7 @@ Swagger UI is for local development only: it is not built or deployed.
 | `POST`   | [`/api/account/password`](account-password.md) | JWT              | Changes the caller's password, checking the current one  |
 | `DELETE` | [`/api/account`](account-delete.md)            | JWT              | Permanently deletes the caller's account and data        |
 | `GET`    | [`/api/users`](users-list.md)                  | JWT              | Lists all users (admin only), with pagination            |
+| `POST`   | [`/api/users`](users-create.md)                | JWT              | Creates a user account (admin only)                      |
 
 ## Conventions
 

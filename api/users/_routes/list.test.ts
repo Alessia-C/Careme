@@ -50,10 +50,9 @@ const handler = withErrorHandler(route);
 async function callHandler(
   query: Record<string, unknown> = {},
   headers: Record<string, string> = validHeaders,
-  method = 'GET',
 ) {
   const { res, asExpress } = makeRes();
-  const req = Object.assign(makeReq(method, undefined, headers), { query });
+  const req = Object.assign(makeReq('GET', undefined, headers), { query });
   await handler(req, asExpress);
   return res;
 }
@@ -223,14 +222,4 @@ describe('GET /api/users', () => {
 
     expect(res.status).toHaveBeenCalledWith(500);
   });
-
-  it.each(['POST', 'PUT', 'DELETE'])(
-    'should return 405 to %s',
-    async (method) => {
-      const res = await callHandler({}, validHeaders, method);
-
-      expect(res.status).toHaveBeenCalledWith(405);
-      expectNothingListed();
-    },
-  );
 });
