@@ -86,9 +86,16 @@ async function expectConfirmation(page: Page, message: string) {
   ).toBeVisible();
 }
 
-async function openProfile(page: Page) {
+// `withKeyboard` is for the tests that check where the focus goes back: Safari
+// does not focus a button on click, so the dialog would have no button to give
+// the focus back to.
+async function openProfile(page: Page, { withKeyboard = false } = {}) {
   await page.goto('/');
-  await badge(page).click();
+  if (withKeyboard) {
+    await badge(page).press('Enter');
+  } else {
+    await badge(page).click();
+  }
   await expect(profile(page)).toBeVisible();
   await expect(profile(page).getByText('jane@example.com')).toBeVisible();
 }
@@ -212,7 +219,7 @@ test('closing with changes asks first, and Discard closes the profile', async ({
   page,
 }) => {
   const requests = await mockApi(page);
-  await openProfile(page);
+  await openProfile(page, { withKeyboard: true });
   await profile(page).getByRole('button', { name: 'Update' }).click();
   await profile(page).getByLabel('First Name*').fill('Janet');
 
