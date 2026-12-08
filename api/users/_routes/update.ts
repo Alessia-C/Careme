@@ -5,14 +5,13 @@ import {
   type AuthContext,
 } from '../../_lib/auth.js';
 import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
-import { sendAdminRequired, sendUserNotFound } from '../../_lib/users.js';
+import { requireAdminTargetId, sendUserNotFound } from '../../_lib/users.js';
 import {
   hasFieldOutside,
   invalid,
   parseProfileNames,
   type Parsed,
 } from '../../_lib/validation.js';
-import { isUuid } from '../../../shared/products.js';
 import { isUserStatus, type UserStatus } from '../../../shared/validation.js';
 
 const ALLOWED_FIELDS = ['first_name', 'last_name', 'status'];
@@ -78,14 +77,10 @@ function updateUser(req: Request, res: Response, auth: AuthContext) {
   // The response is about another person's account: no cache may keep it.
   res.setHeader('Cache-Control', 'no-store');
 
-  // Fails closed: only the 'admin' role may go on, and before the id and the
-  // body are read.
-  if (auth.role !== 'admin') {
-    return sendAdminRequired(res);
-  }
-  const { id } = req.params;
-  if (!isUuid(id)) {
-    return sendUserNotFound(res);
+  // Before the body is read: nobody else learns what a valid one looks like.
+  const id = requireAdminTargetId(req, res, auth);
+  if (id === undefined) {
+    return;
   }
 
   return handleTokenAndBody(req, res, (token, body) => {

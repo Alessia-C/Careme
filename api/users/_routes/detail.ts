@@ -5,22 +5,22 @@ import {
   type AuthContext,
 } from '../../_lib/auth.js';
 import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
-import { sendAdminRequired, sendUserNotFound } from '../../_lib/users.js';
-import { isUuid } from '../../../shared/products.js';
+import {
+  requireAdminTargetId,
+  sendAdminRequired,
+  sendUserNotFound,
+} from '../../_lib/users.js';
 import { isObject } from '../../../shared/validation.js';
 
 async function getUserDetail(req: Request, res: Response, auth: AuthContext) {
   // The response holds the email of another person: no cache may keep it.
   res.setHeader('Cache-Control', 'no-store');
 
-  // Fails closed: only the 'admin' role may go on, and before the id is read.
-  // The database function checks it again, with the status and the session.
-  if (auth.role !== 'admin') {
-    return sendAdminRequired(res);
-  }
-  const { id } = req.params;
-  if (!isUuid(id)) {
-    return sendUserNotFound(res);
+  // The database function checks the role again, with the status and the
+  // session.
+  const id = requireAdminTargetId(req, res, auth);
+  if (id === undefined) {
+    return;
   }
 
   // Acts as the caller, never with the service role. The casts are the same

@@ -8,6 +8,9 @@
 -- It returns {"user": {...}}, or {"user": null} when no user has the id. A
 -- caller who is not allowed gets null, so the two cases cannot be confused.
 --
+-- The session check, written inline in the earlier functions, becomes the helper
+-- has_live_session. Those functions are left as they are.
+--
 -- Does not touch profiles, RLS, handle_new_user, the helpers or the privilege
 -- triggers.
 
@@ -22,6 +25,27 @@ begin
 end;
 $$;
 
+-- A JWT stays valid until it expires, even after its session is revoked, and
+-- PostgREST does not check that. Only the security definer functions call this,
+-- as their owner: no client role may execute it.
+create function public.has_live_session()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from auth.sessions
+    where id = (auth.jwt() ->> 'session_id')::uuid
+      and user_id = auth.uid()
+      and (not_after is null or not_after > now())
+  );
+$$;
+
+revoke execute on function public.has_live_session()
+  from public, anon, authenticated;
+
 create function public.get_user(p_user_id uuid)
 returns jsonb
 language plpgsql
@@ -30,19 +54,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  -- Only an active admin.
-  if not public.is_admin() then
-    return null;
-  end if;
-
-  -- A JWT stays valid until it expires, even after its session is revoked, and
-  -- PostgREST does not check that: require a live session.
-  perform 1 from auth.sessions
-  where id = (auth.jwt() ->> 'session_id')::uuid
-    and user_id = auth.uid()
-    and (not_after is null or not_after > now());
-
-  if not found then
+  -- Only an active admin with a live session.
+  if not public.is_admin() or not public.has_live_session() then
     return null;
   end if;
 

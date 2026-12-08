@@ -3,6 +3,7 @@ import { AuthApiError } from '@supabase/supabase-js';
 import {
   makeReq,
   makeRes,
+  stubRole,
   stubSignedInSupabase,
   stubSupabaseEnv,
   withErrorHandler,
@@ -74,13 +75,6 @@ async function callHandler(
   return res;
 }
 
-function stubRole(role: string) {
-  single.mockResolvedValue({
-    data: { role, first_name: 'Jane', last_name: 'Doe' },
-    error: null,
-  });
-}
-
 // The service role client is a different one: only its key gives access to the
 // Auth admin API.
 function stubAdminApi() {
@@ -134,7 +128,7 @@ beforeEach(() => {
   stubAdminApi();
   vi.stubEnv('APP_URL', 'https://careme.example.com');
   resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
-  stubRole('admin');
+  stubRole(single, 'admin');
 });
 
 afterEach(() => {
@@ -165,7 +159,7 @@ describe('POST /api/users', () => {
 
   // The empty body shows that the role is checked before the input.
   it('should return 403 to a user who is not an admin', async () => {
-    stubRole('user');
+    stubRole(single, 'user');
 
     const res = await callHandler({});
 

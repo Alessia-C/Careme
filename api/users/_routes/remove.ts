@@ -5,8 +5,7 @@ import {
   type AuthContext,
 } from '../../_lib/auth.js';
 import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
-import { sendAdminRequired, sendUserNotFound } from '../../_lib/users.js';
-import { isUuid } from '../../../shared/products.js';
+import { requireAdminTargetId, sendUserNotFound } from '../../_lib/users.js';
 
 const sendAdminTarget = (res: Response) =>
   res.status(403).json({ message: 'Admin accounts cannot be deleted' });
@@ -60,13 +59,9 @@ function removeUser(req: Request, res: Response, auth: AuthContext) {
   // The response is about another person's account: no cache may keep it.
   res.setHeader('Cache-Control', 'no-store');
 
-  // Fails closed: only the 'admin' role may go on, and before the id is read.
-  if (auth.role !== 'admin') {
-    return sendAdminRequired(res);
-  }
-  const { id } = req.params;
-  if (!isUuid(id)) {
-    return sendUserNotFound(res);
+  const id = requireAdminTargetId(req, res, auth);
+  if (id === undefined) {
+    return;
   }
   // The database refuses it too. Lowercased because Postgres reads an uppercase
   // uuid as the same user.

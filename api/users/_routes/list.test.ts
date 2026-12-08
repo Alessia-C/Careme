@@ -3,6 +3,7 @@ import { AuthApiError } from '@supabase/supabase-js';
 import {
   makeReq,
   makeRes,
+  stubRole,
   stubSignedInSupabase,
   stubSupabaseEnv,
   withErrorHandler,
@@ -65,13 +66,6 @@ function stubRpc(listing: { data: unknown; error: unknown }) {
   );
 }
 
-function stubRole(role: string) {
-  single.mockResolvedValue({
-    data: { role, first_name: 'Jane', last_name: 'Doe' },
-    error: null,
-  });
-}
-
 function expectNothingListed() {
   expect(rpc).not.toHaveBeenCalledWith('list_users', expect.anything());
 }
@@ -79,7 +73,7 @@ function expectNothingListed() {
 beforeEach(() => {
   stubSupabaseEnv();
   stubSignedInSupabase({ getUser, rpc, single, from, createClient });
-  stubRole('admin');
+  stubRole(single, 'admin');
   stubRpc({ data: listResult, error: null });
 });
 
@@ -147,7 +141,7 @@ describe('GET /api/users', () => {
 
   // The invalid limit shows that the role is checked before the parameters.
   it('should return 403 to a user who is not an admin', async () => {
-    stubRole('user');
+    stubRole(single, 'user');
 
     const res = await callHandler({ limit: 'abc' });
 
