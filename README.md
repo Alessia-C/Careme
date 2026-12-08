@@ -91,8 +91,8 @@ Check the setup:
 
 ```bash
 npm test                # unit tests pass
-vercel dev              # then open http://localhost:3000/api/supabase-ping
-                        # → {"status":"ok","message":"Supabase connection successful"}
+vercel dev              # then open http://localhost:3000/api/health
+                        # → {"status":"ok",...} (the API is served; Supabase is not checked)
 ```
 
 > The first `vercel dev` asks you to link the folder to a Vercel project. To link to the existing project you need access to the Vercel team. Otherwise, choose to create a new project under your own account. Nothing gets deployed by `vercel dev`.
@@ -101,16 +101,16 @@ vercel dev              # then open http://localhost:3000/api/supabase-ping
 
 All variables are listed in [`.env.example`](.env.example). Put local values in `.env.local`, which is git-ignored. Never commit real keys.
 
-| Variable                    | Used by          | Required                                            | Description                                                                                                                                                                                           |
-| --------------------------- | ---------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SUPABASE_URL`              | `api/` functions | Yes, for `/api/supabase-ping`                       | Supabase project URL: `https://<project-ref>.supabase.co`.                                                                                                                                            |
-| `SUPABASE_ANON_KEY`         | `api/` functions | Yes, for `/api/auth/signup`                         | Public anon key. Row Level Security applies to every request made with it.                                                                                                                            |
-| `SUPABASE_SERVICE_ROLE_KEY` | `api/` functions | Yes, for `/api/supabase-ping` and `POST /api/users` | Service role key. **Bypasses RLS: server-side only, never expose it to the browser** (never prefix it with `VITE_`).                                                                                  |
-| `APP_URL`                   | `api/` functions | Yes, for `/api/auth/recover` and `POST /api/users`  | Base URL of the app (no trailing path), used to build the password reset link `<APP_URL>/reset-password`. Never taken from the request. It must be in the Supabase **Redirect URLs**.                 |
-| `SENTRY_DSN`                | `api/` functions | No                                                  | Sentry DSN for the serverless functions. Sentry is disabled when empty. Same value as `VITE_SENTRY_DSN`, from Sentry → **Settings → Projects → careme → Client Keys (DSN)**. The DSN is not a secret. |
-| `VITE_SENTRY_DSN`           | Frontend (Vite)  | No                                                  | Sentry DSN for the browser. Sentry is disabled when empty. Same value as `SENTRY_DSN`.                                                                                                                |
-| `E2E_BASE_URL`              | Playwright       | No                                                  | Runs E2E tests against an already running URL (for example a Vercel preview) instead of building and serving locally.                                                                                 |
-| `CI`                        | Playwright       | No                                                  | Set automatically on GitHub Actions. Turns on retries, the GitHub reporter and the `@visual` tests.                                                                                                   |
+| Variable                    | Used by          | Required                                           | Description                                                                                                                                                                                           |
+| --------------------------- | ---------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`              | `api/` functions | Yes, for every endpoint using Supabase             | Supabase project URL: `https://<project-ref>.supabase.co`.                                                                                                                                            |
+| `SUPABASE_ANON_KEY`         | `api/` functions | Yes, for every endpoint using Supabase             | Public anon key. Row Level Security applies to every request made with it.                                                                                                                            |
+| `SUPABASE_SERVICE_ROLE_KEY` | `api/` functions | Yes, for `POST /api/users`                         | Service role key. **Bypasses RLS: server-side only, never expose it to the browser** (never prefix it with `VITE_`).                                                                                  |
+| `APP_URL`                   | `api/` functions | Yes, for `/api/auth/recover` and `POST /api/users` | Base URL of the app (no trailing path), used to build the password reset link `<APP_URL>/reset-password`. Never taken from the request. It must be in the Supabase **Redirect URLs**.                 |
+| `SENTRY_DSN`                | `api/` functions | No                                                 | Sentry DSN for the serverless functions. Sentry is disabled when empty. Same value as `VITE_SENTRY_DSN`, from Sentry → **Settings → Projects → careme → Client Keys (DSN)**. The DSN is not a secret. |
+| `VITE_SENTRY_DSN`           | Frontend (Vite)  | No                                                 | Sentry DSN for the browser. Sentry is disabled when empty. Same value as `SENTRY_DSN`.                                                                                                                |
+| `E2E_BASE_URL`              | Playwright       | No                                                 | Runs E2E tests against an already running URL (for example a Vercel preview) instead of building and serving locally.                                                                                 |
+| `CI`                        | Playwright       | No                                                 | Set automatically on GitHub Actions. Turns on retries, the GitHub reporter and the `@visual` tests.                                                                                                   |
 
 Only variables prefixed with `VITE_` are exposed to frontend code (`import.meta.env.VITE_*`). Everything else is only available to the serverless functions (`process.env.*`).
 
@@ -157,9 +157,6 @@ With `vercel dev` running:
 ```bash
 curl http://localhost:3000/api/health
 # {"status":"ok","timestamp":"2026-10-05T09:30:00.000Z"}
-
-curl http://localhost:3000/api/supabase-ping
-# {"status":"ok","message":"Supabase connection successful"}
 ```
 
 Every endpoint, including its parameters and error cases, is documented in [`docs/api/`](docs/api/README.md). To browse the OpenAPI spec in Swagger UI (local only), keep `vercel dev` running and start `npm run docs:api`, then open http://127.0.0.1:3001.
@@ -243,7 +240,6 @@ api/                      Vercel serverless functions
     _routes/              One handler (+ test) per endpoint
   health.ts               GET /api/health
   sentry-test.ts          GET /api/sentry-test
-  supabase-ping.ts        GET /api/supabase-ping
 docs/api/                 API documentation: index, template, one file per endpoint, OpenAPI spec
 scripts/swagger-dev.mjs   Local-only Swagger UI server (npm run docs:api)
 e2e/                      Playwright tests
@@ -279,13 +275,12 @@ Each endpoint in `api/` is documented in [`docs/api/`](docs/api/), and the [API 
 
 ## Troubleshooting
 
-| Problem                                                            | Fix                                                                                                                                                                                                                                                                |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run lint` fails with a syntax or engine error                 | Your Node version is too old. Switch to Node 22 (`nvm use`).                                                                                                                                                                                                       |
-| `/api/...` returns 404                                             | You are on `npm run dev`. Use `vercel dev` instead.                                                                                                                                                                                                                |
-| `/api/supabase-ping` → `Missing Supabase environment variables`    | `.env.local` is missing `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`, or `vercel dev` was started before you created the file. Restart it.                                                                                                                         |
-| `/api/supabase-ping` → `relation "public.profiles" does not exist` | Migrations haven't been applied to the project. Run `supabase db push`.                                                                                                                                                                                            |
-| `supabase link` / `db push` fails with an authentication error     | Run `supabase login` again and use the database password from **Project Settings → Database**.                                                                                                                                                                     |
-| `npm run lint` / `npm test` hang on macOS                          | The project is in an iCloud-synced folder (Desktop/Documents) and some `node_modules` files have been evicted. Move the project outside iCloud (e.g. `~/dev`), delete `node_modules` and run `npm ci`. Also check you are on Node 22.13+ (see [`.nvmrc`](.nvmrc)). |
-| E2E: `Executable doesn't exist`                                    | Run `npx playwright install chromium firefox webkit`.                                                                                                                                                                                                              |
-| E2E: port 4173 already in use                                      | Stop the running `npm run preview`, or keep it running: Playwright reuses it locally.                                                                                                                                                                              |
+| Problem                                                        | Fix                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run lint` fails with a syntax or engine error             | Your Node version is too old. Switch to Node 22 (`nvm use`).                                                                                                                                                                                                       |
+| `/api/...` returns 404                                         | You are on `npm run dev`. Use `vercel dev` instead.                                                                                                                                                                                                                |
+| An endpoint using Supabase returns `500 Internal server error` | Check that the Supabase variables are set and restart `vercel dev` if you changed them. Check that no migration is pending with `supabase migration list`.                                                                                                         |
+| `supabase link` / `db push` fails with an authentication error | Run `supabase login` again and use the database password from **Project Settings → Database**.                                                                                                                                                                     |
+| `npm run lint` / `npm test` hang on macOS                      | The project is in an iCloud-synced folder (Desktop/Documents) and some `node_modules` files have been evicted. Move the project outside iCloud (e.g. `~/dev`), delete `node_modules` and run `npm ci`. Also check you are on Node 22.13+ (see [`.nvmrc`](.nvmrc)). |
+| E2E: `Executable doesn't exist`                                | Run `npx playwright install chromium firefox webkit`.                                                                                                                                                                                                              |
+| E2E: port 4173 already in use                                  | Stop the running `npm run preview`, or keep it running: Playwright reuses it locally.                                                                                                                                                                              |

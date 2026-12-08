@@ -61,4 +61,4 @@ curl http://localhost:3000/api/health
 ## Notes
 
 - Use it for uptime monitoring and to check that a deployment serves the `api/` folder.
-- A `200` here does **not** mean the database is reachable. Use [`/api/supabase-ping`](supabase-ping.md) for that.
+- A `200` here does **not** mean the database is reachable. No endpoint checks it.
