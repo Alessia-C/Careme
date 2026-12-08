@@ -43,6 +43,18 @@ if (dsn) {
   });
 }
 
+// For a failure the request goes on from: supabase-js returns errors instead of
+// throwing them, so nobody would see them otherwise. The flush is awaited
+// because a serverless function can be frozen once it has answered.
+export async function reportError(
+  error: unknown,
+  context: string,
+  extra?: Record<string, unknown>,
+) {
+  Sentry.captureException(error, { tags: { context }, extra });
+  await Sentry.flush(2000);
+}
+
 type Handler = (
   req: VercelRequest,
   res: VercelResponse,

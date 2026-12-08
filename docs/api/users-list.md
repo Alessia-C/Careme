@@ -84,7 +84,7 @@ Errors return JSON shaped `{ "message": string }`, except the `500` responses, w
 | `401 Unauthorized`          | Invalid, expired or revoked token                                  | `{ "message": "Session expired or invalid" }`                |
 | `403 Forbidden`             | The account is blocked                                             | `{ "message": "Account blocked" }`                           |
 | `403 Forbidden`             | Not an admin, or the database function refused the caller          | `{ "message": "Admin access required" }`                     |
-| `405 Method Not Allowed`    | Any method other than `GET`                                        | `{ "message": "Method not allowed" }`                        |
+| `405 Method Not Allowed`    | Any method other than `GET` and `POST`                             | `{ "message": "Method not allowed" }`                        |
 | `429 Too Many Requests`     | Supabase rate limit                                                | `{ "message": "Too many requests, please try again later" }` |
 | `500 Internal Server Error` | Unexpected server or database error, including a missing migration | `{ "status": "error", "message": "Internal server error" }`  |
 

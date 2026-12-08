@@ -4,7 +4,6 @@ import {
   withAuth,
   type AuthContext,
 } from '../../_lib/auth.js';
-import { withMethod } from '../../_lib/http.js';
 import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
 import { invalid, type Parsed } from '../../_lib/validation.js';
 import { USERS_DEFAULT_LIMIT, USERS_MAX_LIMIT } from '../../../shared/users.js';
@@ -99,4 +98,5 @@ async function listUsers(req: Request, res: Response, auth: AuthContext) {
   return res.status(200).json({ users: result.users, total: result.total });
 }
 
-export default withMethod('GET', withAuth(listUsers));
+// The method is checked by withMethods in _router.ts.
+export default withAuth(listUsers);

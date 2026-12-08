@@ -58,3 +58,34 @@ export function createUserClient(accessToken: string) {
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
   });
 }
+
+type NewAuthUser = { email: string; firstName: string; lastName: string };
+
+// Service role: bypasses RLS, so only the two Auth admin calls are exposed and
+// the client itself (with .from and .rpc) never leaves this function. The caller
+// must have checked that the requester is an admin.
+export function createAdminClient() {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error('Missing Supabase environment variables');
+  }
+
+  const { admin } = createClient(supabaseUrl, serviceRoleKey, {
+    auth: serverAuthOptions,
+  }).auth;
+
+  return {
+    // The attributes are listed one by one, so a password, a role or any other
+    // field of a wider object can never reach Supabase. The email is confirmed
+    // and only the names go in the metadata, which handle_new_user reads.
+    createUser: ({ email, firstName, lastName }: NewAuthUser) =>
+      admin.createUser({
+        email,
+        email_confirm: true,
+        user_metadata: { first_name: firstName, last_name: lastName },
+      }),
+    deleteUser: (userId: string) => admin.deleteUser(userId),
+  };
+}
