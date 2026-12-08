@@ -165,7 +165,22 @@ describe('users app', () => {
     expect(rpc).toHaveBeenLastCalledWith('delete_user', { p_user_id: id });
   });
 
-  it.each(['GET', 'POST', 'PATCH', 'OPTIONS', 'HEAD'])(
+  // A malformed id stops before the database function: it shows that GET
+  // reaches the handler with its id.
+  it('should reach the user detail on GET /api/users/:id', async () => {
+    single.mockResolvedValue({
+      data: { role: 'admin', first_name: 'Jane', last_name: 'Doe' },
+      error: null,
+    });
+
+    const res = await send('GET', '/api/users/some-id');
+
+    expect(res.status).toBe(404);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(await res.json()).toEqual({ message: 'User not found' });
+  });
+
+  it.each(['POST', 'PATCH', 'OPTIONS', 'HEAD'])(
     'should answer 405 to %s on a single user',
     async (method) => {
       const res = await send(method, '/api/users/some-id');

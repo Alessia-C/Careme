@@ -815,6 +815,38 @@ paths:
         required: true
         description: User id. A value that is not a uuid is a `404`
         schema: { type: string, format: uuid }
+    get:
+      operationId: getUser
+      tags: [Users]
+      summary: Returns one user (admin only)
+      description: |
+        Any user, blocked ones and admins included. `Cache-Control: no-store`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      responses:
+        '200':
+          description: The user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/ListedUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`Account blocked` or `Admin access required`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: '`User not found`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
     put:
       operationId: updateUser
       tags: [Users]

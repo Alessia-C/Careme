@@ -52,7 +52,7 @@ Errors return JSON shaped `{ "message": string }`, except the `500` responses, w
 | `403 Forbidden`             | The target is an admin                           | `{ "message": "Admin accounts cannot be deleted" }`          |
 | `403 Forbidden`             | The database refuses the caller after the checks | `{ "message": "User cannot be deleted" }`                    |
 | `404 Not Found`             | The id is not a uuid, or no user has it          | `{ "message": "User not found" }`                            |
-| `405 Method Not Allowed`    | Any method other than `PUT` and `DELETE`         | `{ "message": "Method not allowed" }`                        |
+| `405 Method Not Allowed`    | Any method but `GET`, `PUT` and `DELETE`         | `{ "message": "Method not allowed" }`                        |
 | `429 Too Many Requests`     | Supabase rate limit                              | `{ "message": "Too many requests, please try again later" }` |
 | `500 Internal Server Error` | Missing env var, or unexpected Supabase error    | `{ "status": "error", "message": "Internal server error" }`  |
 

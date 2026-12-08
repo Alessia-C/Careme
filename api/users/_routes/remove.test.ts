@@ -4,6 +4,7 @@ import {
   expectNoSessionCookie,
   makeReq,
   makeRes,
+  stubRole,
   stubSignedInSupabase,
   stubSupabaseEnv,
   withErrorHandler,
@@ -44,13 +45,6 @@ async function callHandler(
   return res;
 }
 
-function stubRole(role: string) {
-  single.mockResolvedValue({
-    data: { role, first_name: 'Jane', last_name: 'Doe' },
-    error: null,
-  });
-}
-
 // withAuth calls is_active and the handler calls delete_user through the same
 // rpc: the fake answers each one separately.
 function stubDeletion(deletion: { data: unknown; error: unknown }) {
@@ -76,7 +70,7 @@ beforeEach(() => {
     data: { user: { id: adminId, email: 'admin@example.com' } },
     error: null,
   });
-  stubRole('admin');
+  stubRole(single, 'admin');
   stubDeletion({ data: 'deleted', error: null });
 });
 
@@ -192,7 +186,7 @@ describe('DELETE /api/users/:id', () => {
 
   // The invalid id shows that the role is checked first.
   it('should return 403 to a user who is not an admin', async () => {
-    stubRole('user');
+    stubRole(single, 'user');
 
     const res = await callHandler('abc');
 
