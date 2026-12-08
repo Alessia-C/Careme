@@ -341,9 +341,13 @@ test('deleting the account goes to the login with a confirmation', async ({
     .click();
 
   await expect(page).toHaveURL('/login');
-  await expect(page.getByRole('status')).toContainText(
-    'Your account has been deleted',
-  );
+  // Right after the URL changes the previous page can still be in the DOM with
+  // its own live regions, so the status is picked by its message.
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: 'Your account has been deleted' }),
+  ).toBeVisible();
   expect(requests.accountDeletions).toBe(1);
 });
 
