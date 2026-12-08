@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { withMethods } from '../_lib/http.js';
 import create from './_routes/create.js';
+import detail from './_routes/detail.js';
 import list from './_routes/list.js';
 import remove from './_routes/remove.js';
 import update from './_routes/update.js';
@@ -12,5 +13,8 @@ export const usersRouter = Router({ caseSensitive: true });
 
 // GET /api/users and POST /api/users
 usersRouter.all('/', withMethods({ GET: list, POST: create }));
-// PUT /api/users/:id and DELETE /api/users/:id
-usersRouter.all('/:id', withMethods({ PUT: update, DELETE: remove }));
+// GET, PUT and DELETE /api/users/:id
+usersRouter.all(
+  '/:id',
+  withMethods({ GET: detail, PUT: update, DELETE: remove }),
+);
