@@ -1,5 +1,4 @@
 import type { Request, Response } from 'express';
-import * as Sentry from '@sentry/node';
 import {
   handleTokenAndBody,
   withAuth,
@@ -7,6 +6,7 @@ import {
 } from '../../_lib/auth.js';
 import { sendTooManyRequests } from '../../_lib/http.js';
 import { getResetPageUrl } from '../../_lib/reset-page.js';
+import { reportError } from '../../_lib/sentry.js';
 import {
   createAdminClient,
   createAnonClient,
@@ -14,21 +14,25 @@ import {
   isRateLimitError,
   sendQueryError,
 } from '../../_lib/supabase.js';
-import { invalid, type Parsed } from '../../_lib/validation.js';
 import {
-  PROFILE_NAME_MAX_LENGTH,
+  invalid,
+  parseProfileNames,
+  type Parsed,
+} from '../../_lib/validation.js';
+import {
   hasNulCharacter,
   isRole,
   isUserStatus,
   normalizeEmail,
-  profileNameError,
-  readText,
   validateEmail,
   type Role,
   type UserStatus,
 } from '../../../shared/validation.js';
 
 const DUPLICATE_EMAIL_CODES = ['email_exists', 'user_already_exists'];
+// Supabase checks addresses more strictly than validateEmail. The email is the
+// only free text it validates here, so these are the client's fault.
+const REJECTED_EMAIL_CODES = ['email_address_invalid', 'validation_failed'];
 
 type NewUser = {
   firstName: string;
@@ -39,13 +43,9 @@ type NewUser = {
 };
 
 function parseNewUser(body: Record<string, unknown>): Parsed<NewUser> {
-  const firstName = readText(body.first_name, PROFILE_NAME_MAX_LENGTH);
-  if (firstName === undefined) {
-    return invalid(profileNameError('First name'));
-  }
-  const lastName = readText(body.last_name, PROFILE_NAME_MAX_LENGTH);
-  if (lastName === undefined) {
-    return invalid(profileNameError('Last name'));
+  const names = parseProfileNames(body.first_name, body.last_name);
+  if (!names.ok) {
+    return names;
   }
   const { email, role, status } = body;
   if (
@@ -64,8 +64,7 @@ function parseNewUser(body: Record<string, unknown>): Parsed<NewUser> {
   return {
     ok: true,
     value: {
-      firstName,
-      lastName,
+      ...names.value,
       email: normalizeEmail(email),
       role,
       status,
@@ -103,14 +102,11 @@ async function deleteNewUser(userId: string) {
   }
   const { error } = await admin.deleteUser(userId);
   if (error) {
-    Sentry.captureException(
+    await reportError(
       new Error('Failed to delete a partially created user'),
-      {
-        tags: { context: 'delete-orphan-user' },
-        extra: { userId, code: error.code },
-      },
+      'delete-orphan-user',
+      { userId, code: error.code },
     );
-    await Sentry.flush(2000);
   }
 }
 
@@ -130,14 +126,11 @@ async function sendRecoveryEmail(
   }
   if (!isRateLimitError(error)) {
     // Auth messages can quote the address: only the id and the code are sent.
-    Sentry.captureException(
+    await reportError(
       new Error('Failed to send the recovery email to a new user'),
-      {
-        tags: { context: 'new-user-recovery-email' },
-        extra: { userId, code: error.code },
-      },
+      'new-user-recovery-email',
+      { userId, code: error.code },
     );
-    await Sentry.flush(2000);
   }
   return false;
 }
@@ -152,17 +145,24 @@ async function saveUser(res: Response, token: string, newUser: NewUser) {
   const resetPageUrl = status === 'active' ? getResetPageUrl() : undefined;
   const { data, error } = await createAdminClient().createUser({
     email,
-    email_confirm: true,
-    user_metadata: { first_name: firstName, last_name: lastName },
+    firstName,
+    lastName,
   });
   if (error) {
     if (error.code && DUPLICATE_EMAIL_CODES.includes(error.code)) {
       return res.status(409).json({ message: 'Email already registered' });
     }
+    if (error.code && REJECTED_EMAIL_CODES.includes(error.code)) {
+      return res.status(400).json({ message: 'Invalid email' });
+    }
     if (isRateLimitError(error)) {
       return sendTooManyRequests(res);
     }
-    throw error;
+    // Not rethrown as it is: an Auth message can quote the address, and
+    // errorHandler would send it to Sentry.
+    throw new Error(
+      `Failed to create the user (code ${error.code}, status ${error.status})`,
+    );
   }
 
   const userId = data.user.id;

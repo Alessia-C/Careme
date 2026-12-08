@@ -823,7 +823,7 @@ paths:
                       `false` for a `blocked` user, or when the email could not
                       be sent
         '400':
-          description: A field is missing or invalid
+          description: A field is missing or invalid, or Supabase refuses the email
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }

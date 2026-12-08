@@ -1,12 +1,9 @@
 import {
   PASSWORD_POLICY_MESSAGE,
-  PROFILE_NAME_MAX_LENGTH,
   SAME_PASSWORD_MESSAGE,
-  profileNameError,
-  readText,
   validatePassword,
 } from '../../shared/validation.js';
-import { invalid, type Parsed } from '../_lib/validation.js';
+import { invalid, parseProfileNames, type Parsed } from '../_lib/validation.js';
 
 export type AccountInput = {
   first_name: string;
@@ -42,14 +39,11 @@ export function parseAccountInput(
     return invalid('Only first_name and last_name can be updated');
   }
 
-  const firstName = readText(body.first_name, PROFILE_NAME_MAX_LENGTH);
-  if (firstName === undefined) {
-    return invalid(profileNameError('First name'));
+  const names = parseProfileNames(body.first_name, body.last_name);
+  if (!names.ok) {
+    return names;
   }
-  const lastName = readText(body.last_name, PROFILE_NAME_MAX_LENGTH);
-  if (lastName === undefined) {
-    return invalid(profileNameError('Last name'));
-  }
+  const { firstName, lastName } = names.value;
 
   return { ok: true, value: { first_name: firstName, last_name: lastName } };
 }

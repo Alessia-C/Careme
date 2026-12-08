@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Careme: a web app for tracking personal skincare/makeup products (name, brand, category, status). Currently at the foundation milestone: tooling, DB schema, CI and tests exist; the UI (`src/App.tsx`) is a placeholder. `api/` serves the `auth`, `account`, `products` and `users` domains plus smoke endpoints; `GET /api/users` is the first admin-only endpoint (details in `docs/architecture/backend.md`). Code comments and some older docs are in Italian; UI strings are in English.
+Careme: a web app for tracking personal skincare/makeup products (name, brand, category, status). Currently at the foundation milestone: tooling, DB schema, CI and tests exist; the UI (`src/App.tsx`) is a placeholder. `api/` serves the `auth`, `account`, `products` and `users` domains plus smoke endpoints; `GET` and `POST /api/users` are admin-only; `POST` is where the Express apps use the service role, only to create and delete Auth users (details in `docs/architecture/backend.md`). Code comments and some older docs are in Italian; UI strings are in English.
 
 Requires Node 22.13+ (`.nvmrc`); ESLint 10 fails on older Node.
 

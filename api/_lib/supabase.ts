@@ -1,8 +1,4 @@
-import {
-  createClient,
-  type AdminUserAttributes,
-  type PostgrestError,
-} from '@supabase/supabase-js';
+import { createClient, type PostgrestError } from '@supabase/supabase-js';
 import type { Response } from 'express';
 import { sendTooManyRequests } from './http.js';
 
@@ -63,6 +59,8 @@ export function createUserClient(accessToken: string) {
   });
 }
 
+type NewAuthUser = { email: string; firstName: string; lastName: string };
+
 // Service role: bypasses RLS, so only the two Auth admin calls are exposed and
 // the client itself (with .from and .rpc) never leaves this function. The caller
 // must have checked that the requester is an admin.
@@ -79,8 +77,15 @@ export function createAdminClient() {
   }).auth;
 
   return {
-    createUser: (attributes: AdminUserAttributes) =>
-      admin.createUser(attributes),
+    // The attributes are listed one by one, so a password, a role or any other
+    // field of a wider object can never reach Supabase. The email is confirmed
+    // and only the names go in the metadata, which handle_new_user reads.
+    createUser: ({ email, firstName, lastName }: NewAuthUser) =>
+      admin.createUser({
+        email,
+        email_confirm: true,
+        user_metadata: { first_name: firstName, last_name: lastName },
+      }),
     deleteUser: (userId: string) => admin.deleteUser(userId),
   };
 }

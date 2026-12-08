@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeReq, makeRes } from './test-helpers.js';
 import {
   errorHandler,
+  reportError,
   scrubRequestData,
   sentryDataCollection,
 } from './sentry.js';
@@ -20,6 +21,20 @@ vi.mock('@sentry/node', async (importOriginal) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   flush.mockResolvedValue(true);
+});
+
+describe('reportError', () => {
+  it('should send the error with its context and wait for it', async () => {
+    const err = new Error('failed');
+
+    await reportError(err, 'some-context', { userId: 'user-2' });
+
+    expect(captureException).toHaveBeenCalledWith(err, {
+      tags: { context: 'some-context' },
+      extra: { userId: 'user-2' },
+    });
+    expect(flush).toHaveBeenCalledWith(2000);
+  });
 });
 
 describe('errorHandler', () => {

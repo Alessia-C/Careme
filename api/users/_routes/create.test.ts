@@ -259,12 +259,38 @@ describe('POST /api/users', () => {
     expect(res.status).toHaveBeenCalledWith(429);
   });
 
-  it('should return 500 when the creation fails', async () => {
-    stubCreateError(500, 'unexpected_failure');
+  it.each(['email_address_invalid', 'validation_failed'])(
+    'should return 400 when Supabase answers %s',
+    async (code) => {
+      stubCreateError(400, code);
+
+      const res = await callHandler();
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Invalid email' });
+      expect(captureException).not.toHaveBeenCalled();
+    },
+  );
+
+  it('should return 500 without sending the Auth message to Sentry', async () => {
+    createAuthUser.mockResolvedValue({
+      data: { user: null },
+      error: new AuthApiError(
+        'anna@example.com failed',
+        500,
+        'unexpected_failure',
+      ),
+    });
 
     const res = await callHandler();
 
     expect(res.status).toHaveBeenCalledWith(500);
+    expect(captureException).toHaveBeenCalledWith(
+      new Error(
+        'Failed to create the user (code unexpected_failure, status 500)',
+      ),
+      expect.anything(),
+    );
   });
 
   // Also for the default values: the update is the only check by the database

@@ -85,22 +85,23 @@ Sent with `Cache-Control: no-store`.
 
 Errors return JSON shaped `{ "message": string }`, except the `500` responses, which also include `"status": "error"`.
 
-| Status                       | When                                           | Example body                                                  |
-| ---------------------------- | ---------------------------------------------- | ------------------------------------------------------------- |
-| `400 Bad Request`            | Missing or invalid body                        | `{ "message": "Missing or invalid request body" }`            |
-| `400 Bad Request`            | Invalid first or last name                     | `{ "message": "First name is required (max 50 characters)" }` |
-| `400 Bad Request`            | Invalid email                                  | `{ "message": "Invalid email" }`                              |
-| `400 Bad Request`            | Invalid role                                   | `{ "message": "Role must be user or admin" }`                 |
-| `400 Bad Request`            | Invalid status                                 | `{ "message": "Status must be active or blocked" }`           |
-| `401 Unauthorized`           | No token                                       | `{ "message": "Missing or invalid authorization header" }`    |
-| `401 Unauthorized`           | Invalid, expired or revoked token              | `{ "message": "Session expired or invalid" }`                 |
-| `403 Forbidden`              | The account is blocked                         | `{ "message": "Account blocked" }`                            |
-| `403 Forbidden`              | Not an admin                                   | `{ "message": "Admin access required" }`                      |
-| `405 Method Not Allowed`     | Any method other than `GET` and `POST`         | `{ "message": "Method not allowed" }`                         |
-| `409 Conflict`               | The email belongs to an account                | `{ "message": "Email already registered" }`                   |
-| `415 Unsupported Media Type` | The body is not JSON                           | `{ "message": "Content-Type must be application/json" }`      |
-| `429 Too Many Requests`      | Supabase rate limit; no account is left behind | `{ "message": "Too many requests, please try again later" }`  |
-| `500 Internal Server Error`  | Missing env var, or unexpected Supabase error  | `{ "status": "error", "message": "Internal server error" }`   |
+| Status                       | When                                             | Example body                                                  |
+| ---------------------------- | ------------------------------------------------ | ------------------------------------------------------------- |
+| `400 Bad Request`            | Missing or invalid body                          | `{ "message": "Missing or invalid request body" }`            |
+| `400 Bad Request`            | Invalid first or last name                       | `{ "message": "First name is required (max 50 characters)" }` |
+| `400 Bad Request`            | Invalid email                                    | `{ "message": "Invalid email" }`                              |
+| `400 Bad Request`            | Email refused by Supabase                        | `{ "message": "Invalid email" }`                              |
+| `400 Bad Request`            | Invalid role                                     | `{ "message": "Role must be user or admin" }`                 |
+| `400 Bad Request`            | Invalid status                                   | `{ "message": "Status must be active or blocked" }`           |
+| `401 Unauthorized`           | No token                                         | `{ "message": "Missing or invalid authorization header" }`    |
+| `401 Unauthorized`           | Invalid, expired or revoked token                | `{ "message": "Session expired or invalid" }`                 |
+| `403 Forbidden`              | The account is blocked                           | `{ "message": "Account blocked" }`                            |
+| `403 Forbidden`              | Not an admin                                     | `{ "message": "Admin access required" }`                      |
+| `405 Method Not Allowed`     | Any method other than `GET` and `POST`           | `{ "message": "Method not allowed" }`                         |
+| `409 Conflict`               | The email belongs to an account                  | `{ "message": "Email already registered" }`                   |
+| `415 Unsupported Media Type` | The body is not JSON                             | `{ "message": "Content-Type must be application/json" }`      |
+| `429 Too Many Requests`      | Supabase rate limit (see "If saving them fails") | `{ "message": "Too many requests, please try again later" }`  |
+| `500 Internal Server Error`  | Missing env var, or unexpected Supabase error    | `{ "status": "error", "message": "Internal server error" }`   |
 
 ## Example
 
@@ -120,6 +121,7 @@ curl -X POST http://localhost:3000/api/users \
 - **Service role:** used only to create the Auth user and, if needed, to delete it. This bypasses the database, so the admin check of the API is the only one on that call.
 - **Role and status:** saved with the caller's JWT, also when they are the defaults, so RLS and `prevent_privilege_change` check the caller again.
 - **If saving them fails:** the new user is deleted, with one retry. If both attempts fail, an `active` account with role `user` remains, even if `blocked` was asked: Sentry receives its id (tag `delete-orphan-user`) and it must be removed by hand. A new request for that email answers `409`. The same account remains if the function is stopped between the two writes.
+- **Feature:** [user creation](../features/user-create.md).
 - **Requires** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and, for an `active` user, `APP_URL` (see the [README](../../README.md#environment-variables)).
 - **Not checked yet against the real database:** RLS and the trigger on the update, the creation without a password, the recovery email and its delivery. The tests use a fake Supabase.
 - **Performance:** the target is under 1 second. Not measured yet; sending the email is part of the request.

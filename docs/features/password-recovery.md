@@ -30,6 +30,7 @@ Shared pieces: `PasswordFields` and `AuthMessage` in `src/components/`, the `Aut
 - A signed-in user who opens either page is redirected to `/`.
 - The new password follows the signup policy (8-20 characters, uppercase, lowercase, number, special character).
 - A reset revokes every session of the user (done by the API).
+- The same link sets the first password of an account [created by an admin](user-create.md).
 - Neither form asks for confirmation before leaving with typed values: like login and signup, they are excluded from [the unsaved changes rule](../conventions/forms.md).
 
 ## Data
@@ -56,6 +57,7 @@ None: the feature reads and writes the Supabase Auth user through the API. No ta
 
 ## Changelog
 
-| Date       | Change                 | PR      |
-| ---------- | ---------------------- | ------- |
-| 2026-11-30 | Initial implementation | Pending |
+| Date       | Change                                    | PR      |
+| ---------- | ----------------------------------------- | ------- |
+| 2026-11-30 | Initial implementation                    | Pending |
+| 2026-12-08 | Also used by accounts created by an admin | Pending |
