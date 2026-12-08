@@ -14,6 +14,7 @@ import {
   isRateLimitError,
   sendQueryError,
 } from '../../_lib/supabase.js';
+import { sendAdminRequired } from '../../_lib/users.js';
 import {
   invalid,
   parseProfileNames,
@@ -197,7 +198,7 @@ async function createUser(req: Request, res: Response, auth: AuthContext) {
 
   // Fails closed: only the 'admin' role may go on, and before the body is read.
   if (auth.role !== 'admin') {
-    return res.status(403).json({ message: 'Admin access required' });
+    return sendAdminRequired(res);
   }
 
   return handleTokenAndBody(req, res, (token, body) => {

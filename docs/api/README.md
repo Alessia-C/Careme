@@ -1,6 +1,6 @@
 # API documentation
 
-The backend is a set of Vercel serverless functions in [`api/`](../../api/). A standalone endpoint is a file `api/<name>.ts`, served at `/api/<name>`. A domain with several endpoints (today `auth`, `products`, `account` and `users`; `users` has only `index.ts`, as it has no sub-path yet) is one Express app exposed as a catch-all function (`api/auth/[...path].ts`; `products` and `account` have both an `index.ts` and a `[...path].ts`, because a catch-all never matches the domain path itself, e.g. `/api/account`): its router, handlers and tests live in files and folders starting with `_` (`api/auth/_app.ts`, `_router.ts`, `_routes/<endpoint>.ts`), which Vercel does not deploy as functions.
+The backend is a set of Vercel serverless functions in [`api/`](../../api/). A standalone endpoint is a file `api/<name>.ts`, served at `/api/<name>`. A domain with several endpoints (today `auth`, `products`, `account` and `users`) is one Express app exposed as a catch-all function (`api/auth/[...path].ts`; `products`, `account` and `users` have both an `index.ts` and a `[...path].ts`, because a catch-all never matches the domain path itself, e.g. `/api/account`): its router, handlers and tests live in files and folders starting with `_` (`api/auth/_app.ts`, `_router.ts`, `_routes/<endpoint>.ts`), which Vercel does not deploy as functions.
 
 - **Local base URL:** `http://localhost:3000` (run with `vercel dev`, see the [README](../../README.md#running-the-app))
 - **Preview/production base URL:** the Vercel deployment URL
@@ -42,6 +42,7 @@ Swagger UI is for local development only: it is not built or deployed.
 | `DELETE` | [`/api/account`](account-delete.md)            | JWT              | Permanently deletes the caller's account and data        |
 | `GET`    | [`/api/users`](users-list.md)                  | JWT              | Lists all users (admin only), with pagination            |
 | `POST`   | [`/api/users`](users-create.md)                | JWT              | Creates a user account (admin only)                      |
+| `PUT`    | [`/api/users/:id`](users-update.md)            | JWT              | Updates and blocks a user (admin only)                   |
 
 ## Conventions
 

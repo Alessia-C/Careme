@@ -736,8 +736,7 @@ paths:
       summary: Lists all users (admin only)
       description: |
         Every role and status, sorted by last name and first name, ignoring
-        case. `Cache-Control: no-store`. A path under `/api/users` is answered
-        by the 404 of Vercel, not by this app.
+        case. `Cache-Control: no-store`.
       security:
         - bearerAuth: []
         - accessCookie: []
@@ -839,6 +838,83 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
+        '415':
+          description: '`Content-Type must be application/json`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: User id. A value that is not a uuid is a `404`
+        schema: { type: string, format: uuid }
+    put:
+      operationId: updateUser
+      tags: [Users]
+      summary: Updates the names and status of a user (admin only)
+      description: |
+        **Changes real data.** `blocked` blocks the account, `active` unblocks
+        it. Any other field is refused. An admin cannot block their own account.
+        The email is not returned. `Cache-Control: no-store`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [first_name, last_name, status]
+              properties:
+                first_name: { $ref: '#/components/schemas/PersonName' }
+                last_name: { $ref: '#/components/schemas/PersonName' }
+                status: { type: string, enum: [active, blocked] }
+            example:
+              first_name: Anna
+              last_name: Rossi
+              status: blocked
+      responses:
+        '200':
+          description: The updated user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      id: { type: string, format: uuid }
+                      first_name: { type: string }
+                      last_name: { type: string }
+                      role: { type: string, enum: [user, admin] }
+                      status: { type: string, enum: [active, blocked] }
+        '400':
+          description: A field is missing, invalid or not accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: |
+            `Account blocked`, `Admin access required` or `You cannot block your
+            own account`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: '`User not found`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '415':
           description: '`Content-Type must be application/json`'
           content:

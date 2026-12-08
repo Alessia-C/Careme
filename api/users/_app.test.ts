@@ -116,9 +116,38 @@ describe('users app', () => {
     },
   );
 
-  // Checks the app only: on Vercel these paths do not reach it, as the domain
-  // has no [...path].ts.
-  it.each(['/api/users/unknown', '/api/Users'])(
+  // An empty object stops at the validation, before anything is written: it
+  // shows that PUT reaches the handler with its id and parsed body.
+  it('should reach the user update on PUT /api/users/:id', async () => {
+    const res = await fetch(
+      `${server.baseUrl}/api/users/123e4567-e89b-42d3-a456-426614174000`,
+      {
+        method: 'PUT',
+        headers: {
+          authorization: 'Bearer token',
+          'content-type': 'application/json',
+        },
+        body: '{}',
+      },
+    );
+
+    expect(res.status).toBe(400);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(await res.json()).toEqual({
+      message: 'First name is required (max 50 characters)',
+    });
+  });
+
+  it.each(['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'])(
+    'should answer 405 to %s on a single user',
+    async (method) => {
+      const res = await send(method, '/api/users/some-id');
+
+      expect(res.status).toBe(405);
+    },
+  );
+
+  it.each(['/api/users/some-id/extra', '/api/Users'])(
     'should answer 404 with a JSON body on %s',
     async (path) => {
       const res = await send('GET', path);
