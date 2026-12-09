@@ -1,0 +1,11 @@
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  align-items: center;
+}
+
+.action {
+  width: 160px;
+  max-width: 100%;
+}
