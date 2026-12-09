@@ -1,0 +1,50 @@
+.name {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+}
+
+.avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-primary-50);
+  color: var(--color-black-100);
+  font: var(--text-label);
+}
+
+.avatarAdmin {
+  background: var(--color-green-800);
+  color: var(--color-white-100);
+}
+
+.roleAdmin {
+  font-weight: var(--font-weight-semibold);
+}
+
+.status {
+  display: inline-flex;
+  gap: var(--space-8);
+  align-items: center;
+  color: var(--color-black-60);
+  font-weight: var(--font-weight-semibold);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-green-600);
+}
+
+.statusBlocked {
+  color: var(--color-red-800);
+
+  .dot {
+    background: var(--color-red-600);
+  }
+}

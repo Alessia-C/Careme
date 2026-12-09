@@ -34,6 +34,9 @@ const mockApi = (role: Role) => {
         }),
       );
     }
+    if (input.startsWith('/api/users')) {
+      return Promise.resolve(Response.json({ users: [], total: 0 }));
+    }
     return Promise.resolve(Response.json({ products: [], total: 0 }));
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -43,7 +46,8 @@ const mockApi = (role: Role) => {
 const productRequests = (fetchMock: ReturnType<typeof mockApi>) =>
   fetchMock.mock.calls.filter(([url]) => url.startsWith('/api/products'));
 
-const adminHeading = () => screen.queryByRole('heading', { name: 'Users' });
+const adminHeading = () =>
+  screen.queryByRole('heading', { name: 'Users list' });
 
 function renderHomeRoute() {
   render(
@@ -126,7 +130,7 @@ describe('the home page after a reload', () => {
     const router = renderApp('/');
 
     expect(
-      await screen.findByRole('heading', { name: 'Users' }),
+      await screen.findByRole('heading', { name: 'Users list' }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
     expect(productRequests(fetchMock)).toHaveLength(0);
@@ -174,7 +178,7 @@ describe('the home page after a login', () => {
     await signIn();
 
     expect(
-      await screen.findByRole('heading', { name: 'Users' }),
+      await screen.findByRole('heading', { name: 'Users list' }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
     expect(productRequests(fetchMock)).toHaveLength(0);

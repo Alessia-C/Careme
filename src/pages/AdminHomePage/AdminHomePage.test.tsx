@@ -1,19 +1,326 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryCache } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  handleUnauthorized,
+  setUnauthorizedHandler,
+} from '@/lib/api/unauthorized';
 import AdminHomePage from './AdminHomePage';
 
+const makeUsers = (count: number, start = 0) =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `u${start + index}`,
+    first_name: `Name${start + index}`,
+    last_name: 'Rossi',
+    email: `user${start + index}@email.com`,
+    role: 'user',
+    status: 'active',
+  }));
+
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status });
+
+const mockFetch = (...responses: Response[]) => {
+  const fetchMock = vi.fn();
+  for (const response of responses) {
+    fetchMock.mockImplementationOnce(() => Promise.resolve(response));
+  }
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+};
+
+const pagination = () =>
+  screen.getByRole('navigation', { name: 'Table pagination' });
+
+const renderPage = () =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AdminHomePage />
+    </QueryClientProvider>,
+  );
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('AdminHomePage', () => {
-  it('shows the Users heading as the page title', () => {
-    render(<AdminHomePage />);
+  it('shows the Users list heading as the page title', async () => {
+    mockFetch(jsonResponse({ users: makeUsers(1), total: 1 }));
+    renderPage();
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Users' }),
+      screen.getByRole('heading', { level: 1, name: 'Users list' }),
     ).toBeInTheDocument();
+    await screen.findByRole('table');
   });
 
-  it('sets the document title', () => {
-    render(<AdminHomePage />);
+  it('sets the document title', async () => {
+    mockFetch(jsonResponse({ users: makeUsers(1), total: 1 }));
+    renderPage();
 
     expect(document.title).toBe('Users – Careme');
+    await screen.findByRole('table');
+  });
+
+  it('shows the loading state while the first page loads', async () => {
+    mockFetch(jsonResponse({ users: makeUsers(1), total: 1 }));
+    renderPage();
+
+    expect(screen.getByText('Loading users…')).toBeInTheDocument();
+    await screen.findByRole('table');
+  });
+
+  it('shows name, email, role and status of the users', async () => {
+    mockFetch(
+      jsonResponse({
+        users: [
+          {
+            id: 'u1',
+            first_name: 'Chiara',
+            last_name: 'Rossi',
+            email: 'chiara.rossi@email.com',
+            role: 'admin',
+            status: 'blocked',
+          },
+        ],
+        total: 1,
+      }),
+    );
+    renderPage();
+
+    const row = await screen.findByRole('row', { name: /Chiara Rossi/ });
+    expect(within(row).getByText('chiara.rossi@email.com')).toBeInTheDocument();
+    expect(within(row).getByText('Admin')).toBeInTheDocument();
+    expect(within(row).getByText('Blocked')).toBeInTheDocument();
+  });
+
+  it('asks for the default page size of 10', async () => {
+    const fetchMock = mockFetch(
+      jsonResponse({ users: makeUsers(1), total: 1 }),
+    );
+    renderPage();
+
+    await screen.findByRole('table');
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/users?offset=0&limit=10',
+      undefined,
+    );
+    expect(screen.getByLabelText('Rows per page')).toHaveValue('10');
+  });
+
+  it('shows the empty state when there are no users', async () => {
+    mockFetch(jsonResponse({ users: [], total: 0 }));
+    renderPage();
+
+    expect(
+      await screen.findByRole('heading', { name: 'No users yet' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('shows the error and asks again on "Try again"', async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFetch(
+      new Response(null, { status: 500 }),
+      new Response(null, { status: 500 }),
+      jsonResponse({ users: makeUsers(1), total: 1 }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText('We couldn’t load the users', undefined, {
+        timeout: 3000,
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows the range and goes to the next page with Next', async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFetch(
+      jsonResponse({ users: makeUsers(10), total: 12 }),
+      jsonResponse({ users: makeUsers(2, 10), total: 12 }),
+    );
+    renderPage();
+    await screen.findByRole('table');
+    expect(pagination()).toHaveTextContent('1–10 of 12');
+
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+
+    expect(await screen.findByText('Name11 Rossi')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/users?offset=10&limit=10',
+      undefined,
+    );
+    // The table shows the page, not the pages added up.
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+    expect(screen.queryByText('Name0 Rossi')).not.toBeInTheDocument();
+    expect(pagination()).toHaveTextContent('11–12 of 12');
+  });
+
+  it('goes back with Previous without asking the API again', async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFetch(
+      jsonResponse({ users: makeUsers(10), total: 12 }),
+      jsonResponse({ users: makeUsers(2, 10), total: 12 }),
+    );
+    renderPage();
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    await screen.findByText('Name11 Rossi');
+
+    await user.click(screen.getByRole('button', { name: 'Previous page' }));
+
+    expect(await screen.findByText('Name0 Rossi')).toBeInTheDocument();
+    expect(pagination()).toHaveTextContent('1–10 of 12');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('disables both arrows when everything fits in one page', async () => {
+    mockFetch(jsonResponse({ users: makeUsers(3), total: 3 }));
+    renderPage();
+    await screen.findByRole('table');
+
+    expect(pagination()).toHaveTextContent('1–3 of 3');
+    expect(
+      screen.getByRole('button', { name: 'Previous page' }),
+    ).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Next page' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('shows the error when the next page fails, and retries it', async () => {
+    const user = userEvent.setup();
+    mockFetch(
+      jsonResponse({ users: makeUsers(10), total: 12 }),
+      new Response(null, { status: 500 }),
+      new Response(null, { status: 500 }),
+      jsonResponse({ users: makeUsers(2, 10), total: 12 }),
+    );
+    renderPage();
+    await screen.findByRole('table');
+
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+
+    expect(
+      await screen.findByText('We couldn’t load the users', undefined, {
+        timeout: 3000,
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Name11 Rossi')).toBeInTheDocument();
+  });
+
+  it('goes back to the first page with the page size the admin picks', async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFetch(
+      jsonResponse({ users: makeUsers(10), total: 12 }),
+      jsonResponse({ users: makeUsers(2, 10), total: 12 }),
+      jsonResponse({ users: makeUsers(5), total: 12 }),
+    );
+    renderPage();
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    await screen.findByText('Name11 Rossi');
+
+    await user.selectOptions(screen.getByLabelText('Rows per page'), '5');
+
+    await waitFor(() => expect(pagination()).toHaveTextContent('1–5 of 12'));
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/users?offset=0&limit=5',
+      undefined,
+    );
+  });
+
+  it('offers the page sizes 5, 10 and 20', async () => {
+    mockFetch(jsonResponse({ users: makeUsers(1), total: 1 }));
+    renderPage();
+    await screen.findByRole('table');
+
+    const options = within(screen.getByLabelText('Rows per page'))
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    expect(options).toEqual(['5', '10', '20']);
+  });
+
+  it('announces the range', async () => {
+    mockFetch(jsonResponse({ users: makeUsers(10), total: 12 }));
+    renderPage();
+
+    const range = await screen.findByText('1–10');
+    expect(range.parentElement).toHaveAttribute('role', 'status');
+  });
+
+  it('goes back to a page that worked from the error of the next one', async () => {
+    const user = userEvent.setup();
+    mockFetch(
+      jsonResponse({ users: makeUsers(10), total: 12 }),
+      new Response(null, { status: 500 }),
+      new Response(null, { status: 500 }),
+    );
+    renderPage();
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    await screen.findByText('We couldn’t load the users', undefined, {
+      timeout: 3000,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Previous page' }));
+
+    expect(await screen.findByText('Name0 Rossi')).toBeInTheDocument();
+    expect(pagination()).toHaveTextContent('1–10 of 12');
+  });
+
+  it('goes back to the last page when the current one is past it', async () => {
+    const user = userEvent.setup();
+    mockFetch(
+      jsonResponse({ users: makeUsers(10), total: 25 }),
+      jsonResponse({ users: makeUsers(10, 10), total: 25 }),
+      // Users deleted meanwhile: the third page is empty and the total fell.
+      jsonResponse({ users: [], total: 20 }),
+      // The second page, asked again because its total was out of date.
+      jsonResponse({ users: makeUsers(10, 10), total: 20 }),
+    );
+    renderPage();
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    await screen.findByText('Name10 Rossi');
+
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+
+    await waitFor(() => expect(pagination()).toHaveTextContent('11–20 of 20'));
+    expect(screen.getByText('Name10 Rossi')).toBeInTheDocument();
+  });
+
+  it('ends the session when the API answers 403', async () => {
+    const onUnauthorized = vi.fn();
+    const unregister = setUnauthorizedHandler(onUnauthorized);
+    mockFetch(new Response(null, { status: 403 }));
+
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({
+            queryCache: new QueryCache({ onError: handleUnauthorized }),
+          })
+        }
+      >
+        <AdminHomePage />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+    unregister();
   });
 });

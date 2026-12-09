@@ -1,25 +1,35 @@
 # User list
 
-Lets an admin retrieve all registered users, to monitor and manage the accounts. Backend only: the admin page is [#85](https://github.com/Alessia-C/Careme/issues/85).
+Lets an admin see all registered users, to monitor and manage the accounts. The admin home shows them in a read-only table ([#85](https://github.com/Alessia-C/Careme/issues/85)), on top of `GET /api/users`.
 
-|               |                                                      |
-| ------------- | ---------------------------------------------------- |
-| **Status**    | In progress                                          |
-| **Issue**     | [#80](https://github.com/Alessia-C/Careme/issues/80) |
-| **Users**     | Admin                                                |
-| **Pages**     | None yet                                             |
-| **Endpoints** | [`GET /api/users`](../api/users-list.md)             |
+|               |                                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Status**    | In progress                                                                                                             |
+| **Issue**     | [#80](https://github.com/Alessia-C/Careme/issues/80) (API), [#85](https://github.com/Alessia-C/Careme/issues/85) (page) |
+| **Users**     | Admin                                                                                                                   |
+| **Pages**     | Admin home (`/`, role `admin`)                                                                                          |
+| **Endpoints** | [`GET /api/users`](../api/users-list.md)                                                                                |
 
 ## Behavior
 
 1. `GET /api/users` answers `200` with a page of users (`id`, `first_name`, `last_name`, `email`, `role`, `status`) and the `total`.
 2. A page after the last one is empty and keeps the total.
 3. Anyone who is not an active admin gets `401` or `403`, and invalid pagination gets `400`.
+4. The admin home, titled "Users list", shows a table with name, email, role and status of each user. Names are "first last", or a dash when the profile has none, next to an avatar with the initials. The role is plain text, in bold for admins, and the status has a dot, green for Active and red for Blocked.
+5. The table shows one page at a time. Its footer, inside the card, has "Rows per page" on the left and the range ("1–5 of 8") with the arrows "Previous page" and "Next page" on the right. "Previous page" is disabled on the first page and "Next page" on the last. The footer is always there, also with a single page.
+6. "Rows per page" (5, 10 or 20, default 10) changes the page size and goes back to the first page. The previous page stays visible while the new one loads.
+7. While the first page loads the page shows a loading state, with no users it shows "No users yet", and when a page fails it shows an error with "Try again" that asks for the same page again, plus "Previous page" when it is not the first, so the admin can leave a page that fails.
+8. A page seen less than 30 seconds ago is shown at once when the admin goes back to it, without asking the API again.
+9. A screen reader hears the new range ("6–10 of 25") when the page changes.
+10. A `403` (the account was blocked or lost the admin role) ends the session like a `401`: the admin goes to `/login`.
 
 ## Business rules
 
 - Every registered user is listed, admins and `blocked` users included, so that an admin can block and unblock them.
-- Pages hold 10 users by default and 20 at most.
+- Pages hold 10 users by default and 20 at most. "Rows per page" offers 5, 10 and 20.
+- The list can change without the admin (signups, another admin blocking an account), so a page is fresh for 30 seconds only. The page does not poll, and focus and reconnect do not ask again. "Try again" does.
+- If users are deleted and the current page ends up past the last one, the page goes back to the last page, and the other pages already read are asked again, because their totals are out of date.
+- Roles are shown as User and Admin, statuses as Active and Blocked. The Figma mock shows a "Pending" status that the database does not have.
 - Users are sorted by last name and first name, ignoring case. Missing names are returned as empty strings and sorted last.
 
 ## Data
@@ -35,9 +45,10 @@ Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the ema
 
 ## Tests
 
-- Unit tests: [`api/users/_routes/list.test.ts`](../../api/users/_routes/list.test.ts)
+- Unit tests, API: [`api/users/_routes/list.test.ts`](../../api/users/_routes/list.test.ts)
+- Unit tests, frontend: [`usersApi.test.ts`](../../src/lib/users/usersApi.test.ts), [`useUsers.test.tsx`](../../src/hooks/useUsers/useUsers.test.tsx), [`useUsersPagination.test.tsx`](../../src/hooks/useUsersPagination/useUsersPagination.test.tsx), [`UsersListContent.test.tsx`](../../src/pages/AdminHomePage/components/UsersListContent/UsersListContent.test.tsx), [`Table.test.tsx`](../../src/components/Table/Table.test.tsx), [`TablePagination.test.tsx`](../../src/components/Table/TablePagination.test.tsx), [`UsersTable.test.tsx`](../../src/pages/AdminHomePage/components/UsersTable/UsersTable.test.tsx), [`AdminHomePage.test.tsx`](../../src/pages/AdminHomePage/AdminHomePage.test.tsx)
 - Wiring over HTTP: [`api/users/_app.test.ts`](../../api/users/_app.test.ts)
-- E2E tests: None
+- E2E tests: [`e2e/users-list.spec.ts`](../../e2e/users-list.spec.ts) (API mocked, no real data)
 - The SQL function has no automated test.
 - Manual check on 2026-12-07 (Swagger UI, `vercel dev`): the call of an admin works.
 
@@ -47,8 +58,12 @@ Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the ema
 - Refused callers (`user`, blocked admin, revoked session, anonymous), pagination limits and the 500 ms target are not verified against the database (project owner).
 - Whether names may hold control or text direction characters, which are accepted today. [Account](account.md#open-decisions) asks to decide it before admins can list users (project owner).
 
+- Out of scope for now: search, "Add User", the Actions menu on each row and the deletion alert.
+- The table follows the structure of a mock-up screenshot, with the colors of the existing tokens (not the exact colors of a Figma node). To check against the design (project owner).
+
 ## Changelog
 
-| Date       | Change                 | PR  |
-| ---------- | ---------------------- | --- |
-| 2026-12-07 | Initial implementation | TBD |
+| Date       | Change                                                                    | PR  |
+| ---------- | ------------------------------------------------------------------------- | --- |
+| 2026-12-07 | Initial implementation                                                    | TBD |
+| 2026-12-09 | Admin home table with avatar, role pill, status dot and footer pagination | TBD |

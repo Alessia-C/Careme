@@ -1,6 +1,6 @@
 # `GET /api/users`
 
-Returns a page of all registered users, for the admin list view. Admins only. No page calls it yet.
+Returns a page of all registered users, for the admin list view. Admins only. The admin home calls it, a page at a time.
 
 > **Applied.** The migration [`20261207120000_add_list_users.sql`](../../supabase/migrations/20261207120000_add_list_users.sql) is applied to the Supabase project since 2026-12-07. Before that the endpoint answered `500` to an admin.
 
