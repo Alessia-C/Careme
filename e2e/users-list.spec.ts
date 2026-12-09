@@ -78,18 +78,19 @@ test('Next and Previous move between the pages', async ({ page }) => {
   const requests = await mockApi(page, pagesOf(25));
 
   await page.goto('/');
-  await expect(page.getByText('Page 1 of 3')).toBeVisible();
+  const footer = page.getByRole('navigation', { name: 'Table pagination' });
+  await expect(footer).toContainText('1–10 of 25');
   await expect(page.getByRole('row')).toHaveCount(11);
 
-  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Next page' }).click();
 
-  await expect(page.getByText('Page 2 of 3')).toBeVisible();
+  await expect(footer).toContainText('11–20 of 25');
   await expect(page.getByText('Name10 Rossi')).toBeVisible();
   expect(requests.at(-1)).toBe('offset=10&limit=10');
 
-  await page.getByRole('button', { name: 'Previous' }).click();
+  await page.getByRole('button', { name: 'Previous page' }).click();
 
-  await expect(page.getByText('Page 1 of 3')).toBeVisible();
+  await expect(footer).toContainText('1–10 of 25');
   await expect(page.getByText('Name0 Rossi')).toBeVisible();
 });
 
@@ -98,17 +99,18 @@ test('the page size changes the pages and starts from the first', async ({
 }) => {
   const requests = await mockApi(page, pagesOf(25));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByText('Page 2 of 3')).toBeVisible();
+  const footer = page.getByRole('navigation', { name: 'Table pagination' });
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(footer).toContainText('11–20 of 25');
 
-  await page.getByLabel('Users per page').selectOption('5');
+  await page.getByLabel('Rows per page').selectOption('5');
 
-  await expect(page.getByText('Page 1 of 5')).toBeVisible();
+  await expect(footer).toContainText('1–5 of 25');
   await expect(page.getByRole('row')).toHaveCount(6);
   expect(requests.at(-1)).toBe('offset=0&limit=5');
 });
 
-test('there is no pagination when everything fits in one page', async ({
+test('both arrows are disabled when everything fits in one page', async ({
   page,
 }) => {
   await mockApi(page, pagesOf(3));
@@ -116,7 +118,11 @@ test('there is no pagination when everything fits in one page', async ({
   await page.goto('/');
 
   await expect(page.getByRole('row')).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Next page' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
   await expect(
-    page.getByRole('navigation', { name: 'Users pages' }),
-  ).toHaveCount(0);
+    page.getByRole('button', { name: 'Previous page' }),
+  ).toHaveAttribute('aria-disabled', 'true');
 });

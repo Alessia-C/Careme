@@ -19,6 +19,7 @@ const renderContent = (
   const handlers = {
     onPrevious: vi.fn(),
     onNext: vi.fn(),
+    onPageSizeChange: vi.fn(),
     onRetry: vi.fn(),
   };
   render(
@@ -26,7 +27,8 @@ const renderContent = (
       users={[user]}
       total={1}
       page={0}
-      totalPages={1}
+      pageSize={10}
+      pageSizeOptions={[5, 10, 20]}
       isPending={false}
       isError={false}
       isPlaceholderData={false}
@@ -54,18 +56,21 @@ describe('UsersListContent', () => {
   });
 
   it('shows the table and the pagination', () => {
-    renderContent({ total: 25, totalPages: 3 });
+    renderContent({ total: 25 });
 
     expect(screen.getByRole('table')).toBeInTheDocument();
-    expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
+    expect(
+      screen.getByRole('navigation', { name: 'Table pagination' }),
+    ).toHaveTextContent('1–10 of 25');
   });
 
   it('marks the list busy while the next page loads', () => {
     renderContent({ isPlaceholderData: true });
 
-    expect(
-      screen.getByRole('table').parentElement?.parentElement,
-    ).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('table').closest('[aria-busy]')).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
   });
 
   it('shows the error and asks again on "Try again"', async () => {

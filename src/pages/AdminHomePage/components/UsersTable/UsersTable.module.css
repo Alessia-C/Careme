@@ -1,45 +1,63 @@
-/* Scrolls sideways on narrow screens instead of squeezing the columns. It also
-   clips the rows to the rounded corners. */
-.wrapper {
-  overflow-x: auto;
-  border: 1px solid var(--color-grey-300);
-  border-radius: var(--radius-12);
+.name {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
 }
 
-.table {
-  width: 100%;
-  min-width: 560px;
-  border-collapse: collapse;
-  font: var(--text-body-small);
+.avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-primary-50);
   color: var(--color-black-100);
-  text-align: left;
+  font: var(--text-label);
 }
 
-/* Rows are 46px high as in the design: 20px of text and 13px above and below. */
-.table th,
-.table td {
-  padding: 13px var(--space-16);
-  overflow-wrap: anywhere;
-}
-
-.table th {
-  background: var(--color-grey-400);
+.avatarAdmin {
+  background: var(--color-green-800);
   color: var(--color-white-100);
+}
+
+.role {
+  display: inline-block;
+  padding: var(--space-4);
+  border: 1px solid var(--color-grey-300);
+  border-radius: var(--radius-xl);
+  background: var(--color-grey-100);
+  font: var(--text-label);
+  min-width: 80px;
+  text-align: center;
+}
+
+.roleAdmin {
+  border-color: var(--color-green-800);
+  background: var(--color-green-800);
+  color: var(--color-white-100);
+}
+
+.status {
+  display: inline-flex;
+  gap: var(--space-8);
+  align-items: center;
+  color: var(--color-black-60);
   font-weight: var(--font-weight-semibold);
 }
 
-.table td {
-  border-bottom: 1px solid var(--color-grey-300);
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-green-600);
 }
 
-.table tbody tr:last-child td {
-  border-bottom: 0;
-}
+.statusBlocked {
+  color: var(--color-red-800);
 
-.table tbody tr:nth-child(odd) {
-  background: var(--color-white-100);
-}
-
-.table tbody tr:nth-child(even) {
-  background: var(--color-grey-100);
+  .dot {
+    background: var(--color-red-600);
+  }
 }

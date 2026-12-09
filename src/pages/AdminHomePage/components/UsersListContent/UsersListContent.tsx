@@ -1,7 +1,6 @@
 import Button from '@/components/Button/Button';
 import ContentState from '@/components/ContentState/ContentState';
 import type { UserListItem } from '@/lib/users/usersApi';
-import UsersPagination from '../UsersPagination/UsersPagination';
 import UsersTable from '../UsersTable/UsersTable';
 import styles from './UsersListContent.module.css';
 
@@ -10,28 +9,32 @@ interface UsersListContentProps {
   total: number;
   // Counts from 0.
   page: number;
-  totalPages: number;
+  pageSize: number;
+  pageSizeOptions: number[];
   isPending: boolean;
   isError: boolean;
   // True while the shown page is the previous one, waiting for the new one.
   isPlaceholderData: boolean;
   onPrevious: () => void;
   onNext: () => void;
+  onPageSizeChange: (size: number) => void;
   onRetry: () => void;
 }
 
 // What the admin home shows under its title: the loading, error and empty
-// states, or the table with its pagination.
+// states, or the table with its pagination footer.
 const UsersListContent = ({
   users,
   total,
   page,
-  totalPages,
+  pageSize,
+  pageSizeOptions,
   isPending,
   isError,
   isPlaceholderData,
   onPrevious,
   onNext,
+  onPageSizeChange,
   onRetry,
 }: UsersListContentProps) => {
   if (isPending) {
@@ -79,12 +82,17 @@ const UsersListContent = ({
 
   return (
     <div aria-busy={isPlaceholderData}>
-      <UsersTable users={users} />
-      <UsersPagination
-        page={page}
-        totalPages={totalPages}
-        onPrevious={onPrevious}
-        onNext={onNext}
+      <UsersTable
+        users={users}
+        pagination={{
+          page,
+          pageSize,
+          total,
+          pageSizeOptions,
+          onPageSizeChange,
+          onPrevious,
+          onNext,
+        }}
       />
     </div>
   );

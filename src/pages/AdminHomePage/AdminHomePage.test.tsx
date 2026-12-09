@@ -31,6 +31,9 @@ const mockFetch = (...responses: Response[]) => {
   return fetchMock;
 };
 
+const pagination = () =>
+  screen.getByRole('navigation', { name: 'Table pagination' });
+
 const renderPage = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -105,7 +108,7 @@ describe('AdminHomePage', () => {
       '/api/users?offset=0&limit=10',
       undefined,
     );
-    expect(screen.getByLabelText('Users per page')).toHaveValue('10');
+    expect(screen.getByLabelText('Rows per page')).toHaveValue('10');
   });
 
   it('shows the empty state when there are no users', async () => {
@@ -139,7 +142,7 @@ describe('AdminHomePage', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
-  it('shows Page 1 of N and goes to the next page with Next', async () => {
+  it('shows the range and goes to the next page with Next', async () => {
     const user = userEvent.setup();
     const fetchMock = mockFetch(
       jsonResponse({ users: makeUsers(10), total: 12 }),
@@ -147,9 +150,9 @@ describe('AdminHomePage', () => {
     );
     renderPage();
     await screen.findByRole('table');
-    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+    expect(pagination()).toHaveTextContent('1–10 of 12');
 
-    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
 
     expect(await screen.findByText('Name11 Rossi')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenLastCalledWith(
@@ -159,7 +162,7 @@ describe('AdminHomePage', () => {
     // The table shows the page, not the pages added up.
     expect(screen.getAllByRole('row')).toHaveLength(3);
     expect(screen.queryByText('Name0 Rossi')).not.toBeInTheDocument();
-    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+    expect(pagination()).toHaveTextContent('11–12 of 12');
   });
 
   it('goes back with Previous without asking the API again', async () => {
@@ -170,22 +173,29 @@ describe('AdminHomePage', () => {
     );
     renderPage();
     await screen.findByRole('table');
-    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
     await screen.findByText('Name11 Rossi');
 
-    await user.click(screen.getByRole('button', { name: 'Previous' }));
+    await user.click(screen.getByRole('button', { name: 'Previous page' }));
 
     expect(await screen.findByText('Name0 Rossi')).toBeInTheDocument();
-    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+    expect(pagination()).toHaveTextContent('1–10 of 12');
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('has no pagination when everything fits in one page', async () => {
+  it('disables both arrows when everything fits in one page', async () => {
     mockFetch(jsonResponse({ users: makeUsers(3), total: 3 }));
     renderPage();
     await screen.findByRole('table');
 
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(pagination()).toHaveTextContent('1–3 of 3');
+    expect(
+      screen.getByRole('button', { name: 'Previous page' }),
+    ).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Next page' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('shows the error when the next page fails, and retries it', async () => {
@@ -199,7 +209,7 @@ describe('AdminHomePage', () => {
     renderPage();
     await screen.findByRole('table');
 
-    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
 
     expect(
       await screen.findByText('We couldn’t load the users', undefined, {
@@ -217,43 +227,39 @@ describe('AdminHomePage', () => {
     const fetchMock = mockFetch(
       jsonResponse({ users: makeUsers(10), total: 12 }),
       jsonResponse({ users: makeUsers(2, 10), total: 12 }),
-      jsonResponse({ users: makeUsers(2), total: 12 }),
+      jsonResponse({ users: makeUsers(5), total: 12 }),
     );
     renderPage();
     await screen.findByRole('table');
-    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
     await screen.findByText('Name11 Rossi');
 
-    await user.selectOptions(screen.getByLabelText('Users per page'), '2');
+    await user.selectOptions(screen.getByLabelText('Rows per page'), '5');
 
-    await waitFor(() =>
-      expect(screen.getByText('Page 1 of 6')).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(pagination()).toHaveTextContent('1–5 of 12'));
     expect(fetchMock).toHaveBeenLastCalledWith(
-      '/api/users?offset=0&limit=2',
+      '/api/users?offset=0&limit=5',
       undefined,
     );
   });
 
-  it('offers the page sizes 2, 5, 10 and 20', async () => {
+  it('offers the page sizes 5, 10 and 20', async () => {
     mockFetch(jsonResponse({ users: makeUsers(1), total: 1 }));
     renderPage();
     await screen.findByRole('table');
 
-    const options = within(screen.getByLabelText('Users per page'))
+    const options = within(screen.getByLabelText('Rows per page'))
       .getAllByRole('option')
       .map((option) => option.textContent);
-    expect(options).toEqual(['2', '5', '10', '20']);
+    expect(options).toEqual(['5', '10', '20']);
   });
 
-  it('announces the page', async () => {
+  it('announces the range', async () => {
     mockFetch(jsonResponse({ users: makeUsers(10), total: 12 }));
     renderPage();
 
-    expect(await screen.findByText('Page 1 of 2')).toHaveAttribute(
-      'role',
-      'status',
-    );
+    const range = await screen.findByText('1–10');
+    expect(range.parentElement).toHaveAttribute('role', 'status');
   });
 
   it('goes back to a page that worked from the error of the next one', async () => {
@@ -265,7 +271,7 @@ describe('AdminHomePage', () => {
     );
     renderPage();
     await screen.findByRole('table');
-    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
     await screen.findByText('We couldn’t load the users', undefined, {
       timeout: 3000,
     });
@@ -273,31 +279,28 @@ describe('AdminHomePage', () => {
     await user.click(screen.getByRole('button', { name: 'Previous page' }));
 
     expect(await screen.findByText('Name0 Rossi')).toBeInTheDocument();
-    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+    expect(pagination()).toHaveTextContent('1–10 of 12');
   });
 
   it('goes back to the last page when the current one is past it', async () => {
     const user = userEvent.setup();
     mockFetch(
-      jsonResponse({ users: makeUsers(5), total: 5 }),
-      jsonResponse({ users: makeUsers(2), total: 5 }),
-      jsonResponse({ users: makeUsers(2, 2), total: 5 }),
+      jsonResponse({ users: makeUsers(10), total: 25 }),
+      jsonResponse({ users: makeUsers(10, 10), total: 25 }),
       // Users deleted meanwhile: the third page is empty and the total fell.
-      jsonResponse({ users: [], total: 4 }),
+      jsonResponse({ users: [], total: 20 }),
       // The second page, asked again because its total was out of date.
-      jsonResponse({ users: makeUsers(2, 2), total: 4 }),
+      jsonResponse({ users: makeUsers(10, 10), total: 20 }),
     );
     renderPage();
     await screen.findByRole('table');
-    await user.selectOptions(screen.getByLabelText('Users per page'), '2');
-    await screen.findByText('Page 1 of 3');
-    await user.click(screen.getByRole('button', { name: 'Next' }));
-    await screen.findByText('Page 2 of 3');
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    await screen.findByText('Name10 Rossi');
 
-    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
 
-    expect(await screen.findByText('Page 2 of 2')).toBeInTheDocument();
-    expect(screen.getByText('Name2 Rossi')).toBeInTheDocument();
+    await waitFor(() => expect(pagination()).toHaveTextContent('11–20 of 20'));
+    expect(screen.getByText('Name10 Rossi')).toBeInTheDocument();
   });
 
   it('ends the session when the API answers 403', async () => {
