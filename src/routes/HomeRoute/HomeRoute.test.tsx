@@ -110,8 +110,12 @@ describe('HomeRoute', () => {
     renderHomeRoute();
 
     act(() => useAuthStore.getState().clearSession());
+    // Requests start in an effect: wait a tick so a briefly mounted product
+    // list would have sent its request before the count.
+    await act(async () => {});
 
     expect(adminHeading()).toBeNull();
+    expect(screen.queryByText('Your products')).toBeNull();
     expect(productRequests(fetchMock)).toHaveLength(0);
   });
 });
