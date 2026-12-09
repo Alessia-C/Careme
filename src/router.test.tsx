@@ -22,7 +22,8 @@ describe('routes', () => {
   beforeEach(() => {
     vi.mocked(isAuthenticated).mockReturnValue(false);
     // The session restore has its own tests (SessionRestore.test.tsx).
-    useAuthStore.setState({ restoreStatus: 'restored' });
+    // The home page depends on the role, which the mocked session lacks.
+    useAuthStore.setState({ restoreStatus: 'restored', role: 'user' });
     // The home page asks for the list of products: an empty one shows its
     // first access heading. Without the stub the request would leave the test.
     vi.stubGlobal(
@@ -33,6 +34,7 @@ describe('routes', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    useAuthStore.setState({ role: null });
   });
 
   it('redirects to /login keeping the destination when unauthenticated', () => {

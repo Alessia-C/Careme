@@ -14,6 +14,7 @@ Lets a logged-in user see their own products on the home page, newest first, and
 
 ### The page
 
+- This is the home of the role `user`. An admin sees the admin home at `/` instead and never asks for products (see [Role-based home](role-based-home.md)).
 - `/` shows the title "Your products", an "Add product" button, the search field and the list. The title, the button and the search appear after the first load; until then (loading) and in the first access state the page has no `h1`: the design has no title there, and the state's own heading (an `h2`) and the `<title>` identify the page. The document `<title>` is always "Your products – Careme".
 - The list is a grid of cards: 1 column below 768px (mobile), 2 columns from 768px (tablet), 3 columns from 1024px (desktop). Each card shows the name, the category (Skincare or Makeup), a status badge (New, Used or Finished), the brand and two buttons, both `Button` with `size="large"` and `fullWidth` (as the "Load more" button and the state actions). The badge text is darker than in the Figma design so it reaches the 4.5:1 contrast of WCAG AA; the backgrounds are the design ones.
 - "Detail" opens the read-only detail drawer of the product (see [Product detail](product-detail.md)); the chosen id is kept in `selectedProductId`.
