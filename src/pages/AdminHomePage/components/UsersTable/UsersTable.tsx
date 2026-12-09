@@ -63,9 +63,7 @@ const COLUMNS: TableColumn<UserListItem>[] = [
     id: 'role',
     header: 'Role',
     cell: (user) => (
-      <span
-        className={`${styles.role} ${user.role === 'admin' ? styles.roleAdmin : ''}`}
-      >
+      <span className={user.role === 'admin' ? styles.roleAdmin : undefined}>
         {ROLE_LABELS[user.role]}
       </span>
     ),

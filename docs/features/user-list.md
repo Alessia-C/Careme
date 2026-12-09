@@ -15,7 +15,7 @@ Lets an admin see all registered users, to monitor and manage the accounts. The 
 1. `GET /api/users` answers `200` with a page of users (`id`, `first_name`, `last_name`, `email`, `role`, `status`) and the `total`.
 2. A page after the last one is empty and keeps the total.
 3. Anyone who is not an active admin gets `401` or `403`, and invalid pagination gets `400`.
-4. The admin home, titled "Users list", shows a table with name, email, role and status of each user. Names are "first last", or a dash when the profile has none, next to an avatar with the initials. The role is a pill (dark for admins) and the status has a dot, green for Active and red for Blocked.
+4. The admin home, titled "Users list", shows a table with name, email, role and status of each user. Names are "first last", or a dash when the profile has none, next to an avatar with the initials. The role is plain text, in bold for admins, and the status has a dot, green for Active and red for Blocked.
 5. The table shows one page at a time. Its footer, inside the card, has "Rows per page" on the left and the range ("1–5 of 8") with the arrows "Previous page" and "Next page" on the right. "Previous page" is disabled on the first page and "Next page" on the last. The footer is always there, also with a single page.
 6. "Rows per page" (5, 10 or 20, default 10) changes the page size and goes back to the first page. The previous page stays visible while the new one loads.
 7. While the first page loads the page shows a loading state, with no users it shows "No users yet", and when a page fails it shows an error with "Try again" that asks for the same page again, plus "Previous page" when it is not the first, so the admin can leave a page that fails.
