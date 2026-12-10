@@ -73,3 +73,47 @@ export async function listUsers({
     ? { ok: true, users: body.users, total: body.total }
     : { ok: false, reason: 'failed' };
 }
+
+export interface UserInput {
+  first_name: string;
+  last_name: string;
+  email: string;
+  role: Role;
+  status: UserStatus;
+}
+
+// `duplicate-email`: the 409 of an email that already has an account. Only an
+// admin reaches it, and an admin already sees every email in the list, so it
+// reveals nothing new (unlike signup, which hides it on purpose).
+export type CreateUserFailure =
+  ApiFailure | { ok: false; reason: 'duplicate-email' };
+
+export type CreateUserResult =
+  // false for a blocked user (no email is sent) or when the email failed.
+  { ok: true; recoveryEmailSent: boolean } | CreateUserFailure;
+
+export async function createUser(input: UserInput): Promise<CreateUserResult> {
+  const response = await request('/api/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  // Like the list: a 403 means the account is blocked or no longer an admin.
+  if (response?.status === 403) {
+    throw new UnauthorizedError();
+  }
+  if (response?.status === 409) {
+    return { ok: false, reason: 'duplicate-email' };
+  }
+  if (!response?.ok) {
+    return toFailure(response);
+  }
+
+  // The account exists whatever the body says: an unreadable body must not
+  // look like a failure, or a retry would meet its own 409.
+  const body: unknown = await response.json().catch(() => null);
+  return {
+    ok: true,
+    recoveryEmailSent: isObject(body) && body.recoveryEmailSent === true,
+  };
+}

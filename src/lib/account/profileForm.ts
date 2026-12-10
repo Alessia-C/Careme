@@ -16,7 +16,7 @@ export type ProfileFieldName = 'firstName' | 'lastName';
 
 // The same rule as the API (readText in shared/validation.ts): the server
 // stays the one that decides, this only saves the user a round trip.
-const isName = (value: string) =>
+export const isName = (value: string) =>
   readText(value, PROFILE_NAME_MAX_LENGTH) !== undefined;
 
 export const PROFILE_FORM_RULES: Record<

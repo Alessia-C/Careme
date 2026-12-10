@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { QueryCache } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   handleUnauthorized,
@@ -34,12 +35,17 @@ const mockFetch = (...responses: Response[]) => {
 const pagination = () =>
   screen.getByRole('navigation', { name: 'Table pagination' });
 
-const renderPage = () =>
+// A data router: the drawer asks it to confirm leaving with unsaved changes.
+const renderWithClient = (client: QueryClient) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <AdminHomePage />
+    <QueryClientProvider client={client}>
+      <RouterProvider
+        router={createMemoryRouter([{ path: '/', element: <AdminHomePage /> }])}
+      />
     </QueryClientProvider>,
   );
+
+const renderPage = () => renderWithClient(new QueryClient());
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -308,19 +314,67 @@ describe('AdminHomePage', () => {
     const unregister = setUnauthorizedHandler(onUnauthorized);
     mockFetch(new Response(null, { status: 403 }));
 
-    render(
-      <QueryClientProvider
-        client={
-          new QueryClient({
-            queryCache: new QueryCache({ onError: handleUnauthorized }),
-          })
-        }
-      >
-        <AdminHomePage />
-      </QueryClientProvider>,
+    renderWithClient(
+      new QueryClient({
+        queryCache: new QueryCache({ onError: handleUnauthorized }),
+      }),
     );
 
     await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
     unregister();
+  });
+
+  it('opens the Create User drawer from the header button', async () => {
+    const user = userEvent.setup();
+    mockFetch(jsonResponse({ users: makeUsers(1), total: 1 }));
+    renderPage();
+    await screen.findByRole('table');
+
+    await user.click(screen.getByRole('button', { name: 'Create user' }));
+
+    const drawer = screen.getByRole('dialog', { name: 'Create User' });
+    expect(within(drawer).getByLabelText('First name*')).toBeInTheDocument();
+    expect(within(drawer).getByLabelText('Email*')).toBeInTheDocument();
+  });
+
+  it('creates a user, shows the success message and asks the list again', async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFetch(
+      jsonResponse({ users: makeUsers(1), total: 1 }),
+      jsonResponse({ user: { id: 'n1' }, recoveryEmailSent: true }, 201),
+      jsonResponse({ users: makeUsers(2), total: 2 }),
+    );
+    renderPage();
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Create user' }));
+
+    await user.type(screen.getByLabelText('First name*'), 'Anna');
+    await user.type(screen.getByLabelText('Last name*'), 'Rossi');
+    await user.type(screen.getByLabelText('Email*'), 'anna@example.com');
+    await user.click(screen.getByRole('button', { name: 'Create User' }));
+
+    expect(
+      await screen.findByText('User created successfully'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('An email to set the password was sent.'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(pagination()).toHaveTextContent('1–2 of 2'));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('starts every drawer with an empty form', async () => {
+    const user = userEvent.setup();
+    mockFetch(jsonResponse({ users: makeUsers(1), total: 1 }));
+    renderPage();
+    await screen.findByRole('table');
+
+    await user.click(screen.getByRole('button', { name: 'Create user' }));
+    await user.type(screen.getByLabelText('First name*'), 'Anna');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    await user.click(screen.getByRole('button', { name: 'Create user' }));
+
+    expect(screen.getByLabelText('First name*')).toHaveValue('');
   });
 });

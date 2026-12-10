@@ -1,6 +1,6 @@
 # `POST /api/users`
 
-Creates a user account with a chosen role and status, for onboarding or testing. Admins only. No page calls it yet.
+Creates a user account with a chosen role and status, for onboarding or testing. Admins only. The "Create User" drawer of the admin home calls it ([user creation](../features/user-create.md)).
 
 |            |                                                                                          |
 | ---------- | ---------------------------------------------------------------------------------------- |
@@ -121,6 +121,7 @@ curl -X POST http://localhost:3000/api/users \
 - **Service role:** used only to create the Auth user and, if needed, to delete it. This bypasses the database, so the admin check of the API is the only one on that call.
 - **Role and status:** saved with the caller's JWT, also when they are the defaults, so RLS and `prevent_privilege_change` check the caller again.
 - **If saving them fails:** the new user is deleted, with one retry. If both attempts fail, an `active` account with role `user` remains, even if `blocked` was asked: Sentry receives its id (tag `delete-orphan-user`) and it must be removed by hand. A new request for that email answers `409`. The same account remains if the function is stopped between the two writes.
+- **Duplicate email:** the `409` is shown to the admin as is, because only an admin can call this endpoint and the users list already shows every email. Signup answers a generic `400` instead, on purpose ([`auth-signup`](auth-signup.md)). If this endpoint opens to other roles, answer the same generic way.
 - **Feature:** [user creation](../features/user-create.md).
 - **Requires** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and, for an `active` user, `APP_URL` (see the [README](../../README.md#environment-variables)).
 - **Not checked yet against the real database:** RLS and the trigger on the update, the creation without a password, the recovery email and its delivery. The tests use a fake Supabase.

@@ -58,7 +58,8 @@ Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the ema
 - Refused callers (`user`, blocked admin, revoked session, anonymous), pagination limits and the 500 ms target are not verified against the database (project owner).
 - Whether names may hold control or text direction characters, which are accepted today. [Account](account.md#open-decisions) asks to decide it before admins can list users (project owner).
 
-- Out of scope for now: search, "Add User", the Actions menu on each row and the deletion alert.
+- "Create user" in the header opens the drawer of [user creation](user-create.md).
+- Out of scope for now: search, the Actions menu on each row and the deletion alert.
 - The table follows the structure of a mock-up screenshot, with the colors of the existing tokens (not the exact colors of a Figma node). To check against the design (project owner).
 
 ## Changelog
