@@ -170,8 +170,8 @@ test('the admin opens the detail of a user from the Actions column and updates i
 
   const drawer = page.getByRole('dialog', { name: 'Chiara Rossi' });
   await expect(drawer).toContainText('chiara.rossi@email.com');
-  // Deleting a user is not built yet: the button is in the design, disabled.
-  await expect(drawer.getByRole('button', { name: 'Delete' })).toBeDisabled();
+  // A user (not an admin) can be deleted: the button is there and enabled.
+  await expect(drawer.getByRole('button', { name: 'Delete' })).toBeEnabled();
 
   await drawer.getByRole('button', { name: 'Update' }).click();
   const form = page.getByRole('dialog', { name: 'Update User' });
