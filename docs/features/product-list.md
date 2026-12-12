@@ -15,7 +15,7 @@ Lets a logged-in user see their own products on the home page, newest first, and
 ### The page
 
 - This is the home of the role `user`. An admin sees the admin home at `/` instead and never asks for products (see [Role-based home](role-based-home.md)).
-- `/` shows the title "Your products", an "Add product" button, the search field and the list. The title, the button and the search appear after the first load; until then (loading) and in the first access state the page has no `h1`: the design has no title there, and the state's own heading (an `h2`) and the `<title>` identify the page. The document `<title>` is always "Your products – Careme".
+- `/` has a visually hidden `h1` "Your products" in every state, because the design draws no title; the state headings (`h2`) sit below it. After the first load it shows the search field (named "Search products by name or brand") and an "Add" button on the same row (its accessible name is "Add product"), and the list. The button has a minimum width of 150px. While loading and in the first access state there is no toolbar: the first access state has its own "Add product" button. The document `<title>` is always "Your products – Careme".
 - The list is a grid of cards: 1 column below 768px (mobile), 2 columns from 768px (tablet), 3 columns from 1024px (desktop). Each card shows the name, the category (Skincare or Makeup), a status badge (New, Used or Finished), the brand and two buttons, both `Button` with `size="large"` and `fullWidth` (as the "Load more" button and the state actions). The badge text is darker than in the Figma design so it reaches the 4.5:1 contrast of WCAG AA; the backgrounds are the design ones.
 - "Detail" opens the read-only detail drawer of the product (see [Product detail](product-detail.md)); the chosen id is kept in `selectedProductId`.
 - "Delete" opens the confirmation modal of [Product delete](product-delete.md). After a deletion the list is asked again and "Product deleted successfully" appears at the bottom left for 8 seconds.
@@ -30,9 +30,7 @@ Lets a logged-in user see their own products on the home page, newest first, and
 
 ### Search
 
-> The search field is shown **disabled** for now: the search has its own issue. The behavior below is implemented in `ProductSearch` and `useProducts`, and is turned on by that issue.
-
-- The search field (placeholder "Search by name or brand") is applied when the user presses Enter, on the product name and brand. The term is trimmed first.
+- The search field (placeholder "Search by name or brand") is applied on the product name and brand, ignoring the case. It searches when the user presses Enter, or 400 ms after the last key (`SEARCH_DEBOUNCE_MS` in `ProductSearch`), whichever comes first. The term is trimmed first.
 - Clearing the field restores the full list without pressing Enter.
 - While a new search loads, the previous list stays on screen (no loader, the field keeps the focus).
 - Before sending, the client rejects what the API would reject, with an inline error under the field and no request: a term with `%`, `_`, `\`, `*`, `"`, `,`, `(`, `)` or a NUL character shows "Search contains invalid characters"; a term longer than 100 characters shows "Search is too long (max 100 characters)". Typing again dismisses the error.
@@ -58,7 +56,7 @@ The client calls `GET /api/products` with `search` (only if not empty), `limit` 
 - A user only sees their own products; the owner filter never comes from the request.
 - Sorted by creation date, newest first; the id breaks the ties so pages stay stable.
 - Page size: `limit` from 1 to 20, default 10; `offset` default 0. Out-of-range or non-numeric values are rejected with `400`, not corrected.
-- `search` finds the text inside the `name` (case insensitive) or inside the `brand` (case sensitive). A blank search means no search.
+- `search` finds the text inside the `name` or inside the `brand` (both case insensitive). A blank search means no search.
 - `search` cannot contain `%`, `_`, `\`, `*`, `"`, `,`, `(`, `)` or a NUL character: it is rejected with `400`.
 - `category` is `skincare`, `makeup` or `all`; `all` and a missing value mean no filter.
 - `total` counts the products that match `search` and `category`, not only the page.
@@ -93,8 +91,8 @@ The page keeps the pages in the React Query cache under `['products', 'list', <s
   - [`src/components/VisuallyHiddenStatus/VisuallyHiddenStatus.test.tsx`](../../src/components/VisuallyHiddenStatus/VisuallyHiddenStatus.test.tsx)
   - [`src/components/Button/Button.test.tsx`](../../src/components/Button/Button.test.tsx) (`size="large"` and `fullWidth`)
   - [`src/components/ContentState/ContentState.test.tsx`](../../src/components/ContentState/ContentState.test.tsx)
-  - [`src/components/PageHeader/PageHeader.test.tsx`](../../src/components/PageHeader/PageHeader.test.tsx)
-- E2E tests: [`e2e/products-list.spec.ts`](../../e2e/products-list.spec.ts) (list, disabled search field, Load more, retry after an error)
+  - [`src/components/VisuallyHidden/VisuallyHidden.test.tsx`](../../src/components/VisuallyHidden/VisuallyHidden.test.tsx) (the hidden `h1`)
+- E2E tests: [`e2e/products-list.spec.ts`](../../e2e/products-list.spec.ts) (list, search with and without Enter, no match, forbidden characters, Load more, retry after an error)
 
 ## Open decisions
 

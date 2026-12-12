@@ -5,6 +5,18 @@ export const PRODUCT_NOTE_MAX_LENGTH = 500;
 
 // Product list: search term length and page size.
 export const PRODUCT_SEARCH_MAX_LENGTH = 100;
+
+// Characters that are wildcards in LIKE (% _ \), in the PostgREST filter
+// syntax (* , ( ) ") or that would close the quoted value. They are rejected
+// instead of escaped: a product search never needs them.
+// This is a security barrier, not only a functional choice: search is pasted
+// into the .or() filter of GET /api/products, so allowing " or , would let a
+// caller add conditions to it. Do not remove a character without changing how
+// the filter is built. The API decides; the client uses it only to save the
+// user a round trip and a misleading generic error.
+// Never add the g (or y) flag: .test() would remember lastIndex between calls
+// and, with one regex shared by many modules, skip characters at random.
+export const SEARCH_FORBIDDEN_CHARACTERS = /[%_\\*",()]/;
 export const PRODUCTS_DEFAULT_LIMIT = 10;
 export const PRODUCTS_MAX_LIMIT = 20;
 

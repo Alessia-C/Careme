@@ -11,6 +11,13 @@ describe('SearchInput', () => {
     ).toBeInTheDocument();
   });
 
+  it('can be named by the page instead of "Search"', () => {
+    render(<SearchInput aria-label="Search products" />);
+    expect(
+      screen.getByRole('searchbox', { name: 'Search products' }),
+    ).toBeInTheDocument();
+  });
+
   it('shows the placeholder', () => {
     render(<SearchInput />);
     expect(screen.getByRole('searchbox')).toHaveAttribute(
