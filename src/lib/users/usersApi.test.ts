@@ -1,6 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UnauthorizedError } from '@/lib/api/apiFetch';
-import { createUser, listUsers, type UserInput } from './usersApi';
+import { QueryClient } from '@tanstack/react-query';
+import {
+  cacheUpdatedUser,
+  createUser,
+  getUser,
+  listUsers,
+  updateUser,
+  userDetailKey,
+  USERS_LIST_QUERY_KEY,
+  type UserChanges,
+  type UserInput,
+} from './usersApi';
 
 const user = {
   id: 'u1',
@@ -206,5 +217,171 @@ describe('createUser', () => {
     mockFetch(new Response(null, { status: 403 }));
 
     await expect(createUser(input)).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+});
+
+describe('getUser', () => {
+  it('asks for the user by id', async () => {
+    const fetchMock = mockFetch(jsonResponse({ user }));
+
+    await getUser('u 1');
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/users/u%201', undefined);
+  });
+
+  it('returns the user', async () => {
+    mockFetch(jsonResponse({ user }));
+
+    expect(await getUser('u1')).toEqual({ ok: true, user });
+  });
+
+  it('reports a user that does not exist on 404', async () => {
+    mockFetch(new Response(null, { status: 404 }));
+
+    expect(await getUser('u1')).toEqual({ ok: false, reason: 'not-found' });
+  });
+
+  it('reports the rate limit on 429', async () => {
+    mockFetch(new Response(null, { status: 429 }));
+
+    expect(await getUser('u1')).toEqual({ ok: false, reason: 'rate-limited' });
+  });
+
+  it('fails on a server error, a network error and a body that is not a user', async () => {
+    mockFetch(
+      new Response(null, { status: 500 }),
+      new TypeError('network'),
+      jsonResponse({ user: { id: 'u1' } }),
+      new Response('<html></html>', { status: 200 }),
+    );
+
+    for (let attempt = 0; attempt < 4; attempt++) {
+      expect(await getUser('u1')).toEqual({ ok: false, reason: 'failed' });
+    }
+  });
+
+  it('throws UnauthorizedError on 403, so the session ends', async () => {
+    mockFetch(new Response(null, { status: 403 }));
+
+    await expect(getUser('u1')).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+});
+
+describe('updateUser', () => {
+  const changes: UserChanges = {
+    first_name: 'Anna',
+    last_name: 'Rossi',
+    status: 'blocked',
+  };
+  // What the PUT answers with: the user without the email.
+  const updated = {
+    id: 'u1',
+    first_name: 'Chiara',
+    last_name: 'Rossi',
+    role: 'user',
+    status: 'active',
+  };
+
+  it('sends the changes with PUT', async () => {
+    const fetchMock = mockFetch(jsonResponse({ user: updated }));
+
+    await updateUser('u1', changes);
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/users/u1', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(changes),
+    });
+  });
+
+  it('returns the updated user', async () => {
+    mockFetch(jsonResponse({ user: updated }));
+
+    expect(await updateUser('u1', changes)).toEqual({
+      ok: true,
+      user: updated,
+    });
+  });
+
+  it('reports a user that does not exist on 404', async () => {
+    mockFetch(new Response(null, { status: 404 }));
+
+    expect(await updateUser('u1', changes)).toEqual({
+      ok: false,
+      reason: 'not-found',
+    });
+  });
+
+  it('reports the admin blocking their own account, without ending the session', async () => {
+    mockFetch(
+      jsonResponse({ message: 'You cannot block your own account' }, 403),
+    );
+
+    expect(await updateUser('u1', changes)).toEqual({
+      ok: false,
+      reason: 'own-account',
+    });
+  });
+
+  it('throws UnauthorizedError on any other 403, so the session ends', async () => {
+    mockFetch(
+      jsonResponse({ message: 'Admin access required' }, 403),
+      new Response(null, { status: 403 }),
+    );
+
+    await expect(updateUser('u1', changes)).rejects.toBeInstanceOf(
+      UnauthorizedError,
+    );
+    await expect(updateUser('u1', changes)).rejects.toBeInstanceOf(
+      UnauthorizedError,
+    );
+  });
+
+  it('reports the rate limit on 429', async () => {
+    mockFetch(new Response(null, { status: 429 }));
+
+    expect(await updateUser('u1', changes)).toEqual({
+      ok: false,
+      reason: 'rate-limited',
+    });
+  });
+
+  it('fails on 400, on a server error, on a network error and on a body that is not a user', async () => {
+    mockFetch(
+      jsonResponse({ message: 'Invalid' }, 400),
+      new Response(null, { status: 500 }),
+      new TypeError('network'),
+      jsonResponse({ user: { id: 'u1' } }),
+    );
+
+    for (let attempt = 0; attempt < 4; attempt++) {
+      expect(await updateUser('u1', changes)).toEqual({
+        ok: false,
+        reason: 'failed',
+      });
+    }
+  });
+});
+
+describe('cacheUpdatedUser', () => {
+  const updated = {
+    id: 'u1',
+    first_name: 'Anna',
+    last_name: 'Rossi',
+    role: 'user',
+    status: 'blocked',
+  } as const;
+
+  it('writes the detail with the email it had, and asks the list again', () => {
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+
+    cacheUpdatedUser(queryClient, updated, 'chiara.rossi@email.com');
+
+    expect(queryClient.getQueryData(userDetailKey('u1'))).toEqual({
+      ...updated,
+      email: 'chiara.rossi@email.com',
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: USERS_LIST_QUERY_KEY });
   });
 });

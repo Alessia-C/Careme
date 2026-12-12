@@ -1,13 +1,13 @@
 # User detail
 
-Lets an admin read the details of a single user. Backend only: it supports the admin user drawer (MK-049).
+Lets an admin read the details of a single user, from the admin home. Backend `GET /api/users/:id` and the detail drawer.
 
 |               |                                                        |
 | ------------- | ------------------------------------------------------ |
 | **Status**    | In progress                                            |
 | **Issue**     | [#250](https://github.com/Alessia-C/Careme/issues/250) |
 | **Users**     | Admin                                                  |
-| **Pages**     | None yet                                               |
+| **Pages**     | Admin home (`/`, drawer)                               |
 | **Endpoints** | [`GET /api/users/:id`](../api/users-detail.md)         |
 
 ## Behavior
@@ -15,6 +15,10 @@ Lets an admin read the details of a single user. Backend only: it supports the a
 1. `GET /api/users/:id` answers `200` with the user (`id`, `first_name`, `last_name`, `email`, `role`, `status`).
 2. An id that is malformed or belongs to nobody gets `404`.
 3. Anyone who is not an active admin gets `401` or `403`.
+4. The admin home table has an "Actions" column, with a button of three dots on each row (named "Open details of" the user). It opens the detail drawer, which has the name of the user as title and shows the email, the role and the status. It is shown at once with the name of the list, and the detail is loaded under it.
+5. The drawer has "Update" (see [User update](user-update.md)) and "Delete", disabled: it is in the design, but deleting a user from the page is not built yet.
+6. A user that is not found says "User not found". A failure to load says "We couldn’t load the user" with "Try again". A `403` ends the session, like in the list.
+7. Esc, the X and "Close" close it. A click outside does not.
 
 ## Business rules
 
@@ -36,7 +40,8 @@ Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the ema
 
 - Unit tests: [`api/users/_routes/detail.test.ts`](../../api/users/_routes/detail.test.ts)
 - Wiring over HTTP: [`api/users/_app.test.ts`](../../api/users/_app.test.ts)
-- E2E tests: None
+- Drawer: [`UserDetailDrawer.test.tsx`](../../src/pages/AdminHomePage/components/UserDetailDrawer/UserDetailDrawer.test.tsx), [`useUser.test.tsx`](../../src/hooks/useUser/useUser.test.tsx), [`usersApi.test.ts`](../../src/lib/users/usersApi.test.ts)
+- E2E tests: [`e2e/users-list.spec.ts`](../../e2e/users-list.spec.ts)
 - The SQL function has no automated test.
 
 ## Open decisions
@@ -46,6 +51,7 @@ Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the ema
 
 ## Changelog
 
-| Date       | Change                 | PR   |
-| ---------- | ---------------------- | ---- |
-| 2026-12-08 | Initial implementation | #252 |
+| Date       | Change                          | PR      |
+| ---------- | ------------------------------- | ------- |
+| 2026-12-08 | Initial implementation          | #252    |
+| 2026-12-12 | Detail drawer in the admin home | Pending |

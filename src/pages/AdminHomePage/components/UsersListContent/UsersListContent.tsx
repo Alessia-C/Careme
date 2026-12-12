@@ -19,6 +19,8 @@ interface UsersListContentProps {
   onNext: () => void;
   onPageSizeChange: (size: number) => void;
   onRetry: () => void;
+  // The admin chose a user to see.
+  onSelect: (user: UserListItem) => void;
 }
 
 // What the admin home shows under its title: the loading, error and empty
@@ -36,6 +38,7 @@ const UsersListContent = ({
   onNext,
   onPageSizeChange,
   onRetry,
+  onSelect,
 }: UsersListContentProps) => {
   if (isPending) {
     return <ContentState status="loading" title="Loading users…" />;
@@ -84,6 +87,7 @@ const UsersListContent = ({
     <div aria-busy={isPlaceholderData}>
       <UsersTable
         users={users}
+        onSelect={onSelect}
         pagination={{
           page,
           pageSize,

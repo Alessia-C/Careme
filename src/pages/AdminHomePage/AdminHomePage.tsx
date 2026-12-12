@@ -5,8 +5,10 @@ import VisuallyHiddenStatus from '@/components/VisuallyHiddenStatus/VisuallyHidd
 import { useTimedFlag } from '@/hooks/useTimedFlag/useTimedFlag';
 import { useUsersPagination } from '@/hooks/useUsersPagination/useUsersPagination';
 import type { UserCreatedNotice } from '@/lib/users/userForm';
+import type { UserListItem } from '@/lib/users/usersApi';
 import { USERS_DEFAULT_LIMIT } from '@shared/users';
 import AddUserDrawer from './components/AddUserDrawer/AddUserDrawer';
+import UserDetailDrawer from './components/UserDetailDrawer/UserDetailDrawer';
 import UsersListContent from './components/UsersListContent/UsersListContent';
 import styles from './AdminHomePage.module.css';
 
@@ -21,6 +23,11 @@ const AdminHomePage = () => {
   // opens. The drawer is not remounted on close: the native dialog gives the
   // focus back to the Add user button.
   const [drawerKey, setDrawerKey] = useState(0);
+  // The user whose detail is open. A new key remounts the drawer, so the view
+  // starts over, with the cached user shown at once, every time it opens.
+  const [selectedUser, setSelectedUser] = useState<UserListItem | null>(null);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [detailKey, setDetailKey] = useState(0);
   const [notice, setNotice] = useState<UserCreatedNotice | null>(null);
   // Only a success goes away by itself. An info message (the email to set the
   // password was not sent) is something the admin may have to act on, so it
@@ -46,6 +53,12 @@ const AdminHomePage = () => {
     setIsDrawerOpen(true);
   }, []);
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
+  const openDetail = useCallback((user: UserListItem) => {
+    setSelectedUser(user);
+    setDetailKey((key) => key + 1);
+    setIsDetailOpen(true);
+  }, []);
+  const closeDetail = useCallback(() => setIsDetailOpen(false), []);
   const showNotice = useCallback(
     (created: UserCreatedNotice) => {
       setNotice(created);
@@ -86,13 +99,23 @@ const AdminHomePage = () => {
         onNext={goToNext}
         onPageSizeChange={changePageSize}
         onRetry={retry}
+        onSelect={openDetail}
       />
 
+      {/* The keys have a prefix: both counters start at 0, and siblings
+          cannot share a key. */}
       <AddUserDrawer
-        key={drawerKey}
+        key={`add-${drawerKey}`}
         open={isDrawerOpen}
         onClose={closeDrawer}
         onCreated={showNotice}
+      />
+
+      <UserDetailDrawer
+        key={`detail-${detailKey}`}
+        open={isDetailOpen}
+        selected={selectedUser}
+        onClose={closeDetail}
       />
 
       {/* Always in the page, and only its content changes, like the status

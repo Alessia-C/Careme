@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import type { UserListItem } from '@/lib/users/usersApi';
 import UsersTable from './UsersTable';
 
@@ -24,17 +25,43 @@ const pagination = {
 };
 
 describe('UsersTable', () => {
-  it('has the four column headers', () => {
-    render(<UsersTable users={[makeUser()]} pagination={pagination} />);
+  it('tells which user was chosen when its menu button is pressed', async () => {
+    const onSelect = vi.fn();
+    const user = makeUser();
+    render(
+      <UsersTable users={[user]} pagination={pagination} onSelect={onSelect} />,
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Open details of Chiara Rossi' }),
+    );
+
+    expect(onSelect).toHaveBeenCalledWith(user);
+  });
+
+  it('has the five column headers', () => {
+    render(
+      <UsersTable
+        users={[makeUser()]}
+        pagination={pagination}
+        onSelect={vi.fn()}
+      />,
+    );
 
     const headers = screen
       .getAllByRole('columnheader')
       .map((header) => header.textContent);
-    expect(headers).toEqual(['Name', 'Email', 'Role', 'Status']);
+    expect(headers).toEqual(['Name', 'Email', 'Role', 'Status', 'Actions']);
   });
 
   it('shows the full name, email, role and status of a user', () => {
-    render(<UsersTable users={[makeUser()]} pagination={pagination} />);
+    render(
+      <UsersTable
+        users={[makeUser()]}
+        pagination={pagination}
+        onSelect={vi.fn()}
+      />,
+    );
 
     const row = screen.getByRole('row', { name: /Chiara Rossi/ });
     expect(within(row).getByText('Chiara Rossi')).toBeInTheDocument();
@@ -48,6 +75,7 @@ describe('UsersTable', () => {
       <UsersTable
         users={[makeUser({ role: 'admin', status: 'blocked' })]}
         pagination={pagination}
+        onSelect={vi.fn()}
       />,
     );
 
@@ -55,11 +83,28 @@ describe('UsersTable', () => {
     expect(screen.getByText('Blocked')).toBeInTheDocument();
   });
 
+  it('names the button of a profile without a name by its email', () => {
+    render(
+      <UsersTable
+        users={[makeUser({ first_name: '', last_name: '' })]}
+        pagination={pagination}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Open details of chiara.rossi@email.com',
+      }),
+    ).toBeInTheDocument();
+  });
+
   it('shows a dash for a profile without a name', () => {
     render(
       <UsersTable
         users={[makeUser({ first_name: '', last_name: '' })]}
         pagination={pagination}
+        onSelect={vi.fn()}
       />,
     );
 
@@ -71,6 +116,7 @@ describe('UsersTable', () => {
       <UsersTable
         users={[makeUser({ first_name: '' })]}
         pagination={pagination}
+        onSelect={vi.fn()}
       />,
     );
 
@@ -82,6 +128,7 @@ describe('UsersTable', () => {
       <UsersTable
         users={[makeUser(), makeUser({ id: 'u2', email: 'a@email.com' })]}
         pagination={pagination}
+        onSelect={vi.fn()}
       />,
     );
 
@@ -89,19 +136,37 @@ describe('UsersTable', () => {
   });
 
   it('is named Users for assistive technology', () => {
-    render(<UsersTable users={[makeUser()]} pagination={pagination} />);
+    render(
+      <UsersTable
+        users={[makeUser()]}
+        pagination={pagination}
+        onSelect={vi.fn()}
+      />,
+    );
 
     expect(screen.getByRole('table', { name: 'Users' })).toBeInTheDocument();
   });
 
   it('shows the initials of the user in the avatar', () => {
-    render(<UsersTable users={[makeUser()]} pagination={pagination} />);
+    render(
+      <UsersTable
+        users={[makeUser()]}
+        pagination={pagination}
+        onSelect={vi.fn()}
+      />,
+    );
 
     expect(screen.getByText('CR')).toBeInTheDocument();
   });
 
   it('has the pagination in the footer', () => {
-    render(<UsersTable users={[makeUser()]} pagination={pagination} />);
+    render(
+      <UsersTable
+        users={[makeUser()]}
+        pagination={pagination}
+        onSelect={vi.fn()}
+      />,
+    );
 
     expect(
       screen.getByRole('navigation', { name: 'Table pagination' }),

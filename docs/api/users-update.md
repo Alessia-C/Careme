@@ -1,6 +1,6 @@
 # `PUT /api/users/:id`
 
-Updates the names and the status of a user, to block or unblock an account. Admins only. No page calls it yet.
+Updates the names and the status of a user, to block or unblock an account. Admins only. Called by the update form of the user detail drawer.
 
 |            |                                                                                          |
 | ---------- | ---------------------------------------------------------------------------------------- |

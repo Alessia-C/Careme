@@ -48,3 +48,20 @@
     background: var(--color-red-600);
   }
 }
+
+/* The three dots of the design, 60 x 26. Only the focus ring says that it is
+   a button. */
+.menuButton {
+  display: block;
+  width: 60px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}

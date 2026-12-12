@@ -1,3 +1,4 @@
+import menuButton from '@/assets/icons/menu-button.svg';
 import Table, { type TableColumn } from '@/components/Table/Table';
 import TablePagination from '@/components/Table/TablePagination';
 import { getUserInitials } from '@/lib/account/userInitials';
@@ -19,6 +20,8 @@ interface UsersTablePagination {
 interface UsersTableProps {
   users: UserListItem[];
   pagination: UsersTablePagination;
+  // The admin chose a user to see.
+  onSelect: (user: UserListItem) => void;
 }
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -37,7 +40,16 @@ function getFullName({ first_name, last_name }: UserListItem) {
   return fullName === '' ? '—' : fullName;
 }
 
-const COLUMNS: TableColumn<UserListItem>[] = [
+// What names the user to a screen reader: the email stands in for a missing
+// name, so every button has a different, non-empty name.
+const getLabelOf = (user: UserListItem) => {
+  const fullName = getFullName(user);
+  return fullName === '—' ? user.email : fullName;
+};
+
+const getColumns = (
+  onSelect: (user: UserListItem) => void,
+): TableColumn<UserListItem>[] => [
   {
     id: 'name',
     header: 'Name',
@@ -80,15 +92,30 @@ const COLUMNS: TableColumn<UserListItem>[] = [
       </span>
     ),
   },
+  {
+    id: 'actions',
+    header: 'Actions',
+    cell: (user) => (
+      <button
+        type="button"
+        className={styles.menuButton}
+        aria-label={`Open details of ${getLabelOf(user)}`}
+        onClick={() => onSelect(user)}
+      >
+        {/* Decorative: the button has its own name. */}
+        <img src={menuButton} alt="" />
+      </button>
+    ),
+  },
 ];
 
 const getUserKey = (user: UserListItem) => user.id;
 
-// The users of the admin list, read only, with the pagination in its footer.
-const UsersTable = ({ users, pagination }: UsersTableProps) => (
+// The users of the admin list, with the pagination in its footer.
+const UsersTable = ({ users, pagination, onSelect }: UsersTableProps) => (
   <Table
     label="Users"
-    columns={COLUMNS}
+    columns={getColumns(onSelect)}
     rows={users}
     getRowKey={getUserKey}
     footer={<TablePagination {...pagination} />}
