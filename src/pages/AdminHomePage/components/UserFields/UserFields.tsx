@@ -113,6 +113,9 @@ const ROLE_LABELS: Record<Role, string> = {
   admin: 'Admin',
 };
 
+// A read only input is read as any other: this says it cannot be changed.
+const READ_ONLY_HELPER = 'This can’t be changed.';
+
 interface UserEditFieldsProps {
   // From `useForm().field`, with the rules of USER_EDIT_FORM_RULES.
   field: (name: UserEditFieldName) => FieldBinding;
@@ -137,8 +140,18 @@ export const UserEditFields = ({
       fields={[getFirstNameField(false, firstNameRef), LAST_NAME_FIELD]}
       field={field}
     />
-    <Input label="Email" value={user.email} readOnly />
-    <Input label="Role" value={ROLE_LABELS[user.role]} readOnly />
+    <Input
+      label="Email"
+      value={user.email}
+      readOnly
+      helperText={READ_ONLY_HELPER}
+    />
+    <Input
+      label="Role"
+      value={ROLE_LABELS[user.role]}
+      readOnly
+      helperText={READ_ONLY_HELPER}
+    />
     <FormFields fields={[STATUS_FIELD]} field={field} />
   </>
 );

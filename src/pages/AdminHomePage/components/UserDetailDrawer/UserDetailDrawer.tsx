@@ -240,12 +240,14 @@ const UserDetailDrawer = ({
   const announcement =
     loaded && selected ? `${getFullName(selected)}, loaded` : '';
 
+  const title = isEditing ? 'Update User' : shown ? getFullName(shown) : 'User';
+
   return (
     <>
       <Drawer
         data-testid="user-detail-drawer"
         open={open}
-        title={isEditing ? 'Update User' : shown ? getFullName(shown) : 'User'}
+        title={title}
         onClose={handleDrawerClose}
         // No Cancel button here: on a phone the X is the only way to close it.
         showCloseOnMobile
@@ -271,7 +273,15 @@ const UserDetailDrawer = ({
           )
         }
       >
-        <div ref={contentRef} tabIndex={-1} className={styles.content}>
+        {/* The focus can land here when the button it was on is gone: the
+            name, the same as the title, tells where it is. */}
+        <div
+          ref={contentRef}
+          tabIndex={-1}
+          role="group"
+          aria-label={title}
+          className={styles.content}
+        >
           {content}
         </div>
         {/* Always in the drawer, and only its text changes: the loader and

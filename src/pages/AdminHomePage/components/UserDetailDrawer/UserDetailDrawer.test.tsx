@@ -160,6 +160,17 @@ describe('UserDetailDrawer', () => {
     expect(region).toHaveAttribute('tabindex', '0');
   });
 
+  it('gives the content a name, the one of the title, for the focus that lands on it', async () => {
+    mockApi();
+    renderDrawer();
+
+    const content = await screen.findByRole('group', {
+      name: 'Chiara Rossi',
+    });
+
+    expect(content).toHaveAttribute('tabindex', '-1');
+  });
+
   it('shows Update enabled and Delete disabled, because deleting is not built yet', async () => {
     mockApi();
     renderDrawer();
@@ -268,6 +279,23 @@ describe('UserDetailDrawer: update', () => {
     expect(email).toHaveAttribute('readonly');
     expect(role).toHaveValue('Admin');
     expect(role).toHaveAttribute('readonly');
+  });
+
+  it('says that the email and the role cannot be changed', async () => {
+    mockApi();
+    const actor = userEvent.setup();
+    renderDrawer();
+
+    await startEdit(actor);
+
+    for (const label of ['Email', 'Role']) {
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(
+        'This can’t be changed.',
+      );
+    }
+    expect(
+      screen.getByLabelText('First name*'),
+    ).not.toHaveAccessibleDescription('This can’t be changed.');
   });
 
   it('puts the focus on the first name when the form opens', async () => {

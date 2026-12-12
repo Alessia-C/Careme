@@ -25,7 +25,7 @@ Lets an admin see all registered users, to monitor and manage the accounts. The 
 
 ## Business rules
 
-- Every registered user is listed, other admins and `blocked` users included, so that an admin can block and unblock them. The admin who is signed in is not: the database function leaves them out of the page and of the total, so they cannot block themselves from the list. The migration [`20261212130000_exclude_caller_from_list_users.sql`](../../supabase/migrations/20261212130000_exclude_caller_from_list_users.sql), applied on 2026-12-12.
+- Every registered user is listed, other admins and `blocked` users included, so that an admin can block and unblock them. The admin who is signed in is not: the database function leaves them out of the page and of the total, so they cannot block themselves from the list. It is done by the migration [`20261212130000_exclude_caller_from_list_users.sql`](../../supabase/migrations/20261212130000_exclude_caller_from_list_users.sql), applied on 2026-12-12.
 - Pages hold 10 users by default and 20 at most. "Rows per page" offers 5, 10 and 20.
 - The list can change without the admin (signups, another admin blocking an account), so a page is fresh for 30 seconds only. The page does not poll, and focus and reconnect do not ask again. "Try again" does.
 - If users are deleted and the current page ends up past the last one, the page goes back to the last page, and the other pages already read are asked again, because their totals are out of date.
@@ -70,3 +70,4 @@ Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the ema
 | 2026-12-07 | Initial implementation                                                    | TBD |
 | 2026-12-09 | Admin home table with avatar, role pill, status dot and footer pagination | TBD |
 | 2026-12-12 | List sorted by creation date, newest first                                | TBD |
+| 2026-12-12 | List without the signed-in admin                                          | TBD |

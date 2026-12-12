@@ -695,9 +695,10 @@ paths:
     get:
       operationId: listUsers
       tags: [Users]
-      summary: Lists all users (admin only)
+      summary: Lists the users except the caller (admin only)
       description: |
-        Every role and status, sorted by creation date, newest first.
+        Every role and status, but not the admin who asks, sorted by creation
+        date, newest first.
         `Cache-Control: no-store`.
       security:
         - bearerAuth: []
@@ -722,7 +723,7 @@ paths:
                     items: { $ref: '#/components/schemas/ListedUser' }
                   total:
                     type: integer
-                    description: All registered users, all pages
+                    description: All users but the caller, all pages
         '400':
           description: |
             `Limit must be between 1 and 20` or `Offset must be a non-negative

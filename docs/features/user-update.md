@@ -12,7 +12,7 @@ Lets an admin correct the names of a user and block or unblock the account, from
 
 ## Behavior
 
-1. In the [detail drawer](user-detail.md) the admin presses "Update". The drawer, titled "Update User", shows first name, last name and status to change, and the email and the role as read only text: the API does not accept them.
+1. In the [detail drawer](user-detail.md) the admin presses "Update". The drawer, titled "Update User", shows first name, last name and status to change, and the email and the role as read only text, each with the note "This can’t be changed.": the API does not accept them.
 2. "Update" sends first name, last name and status for the user. The drawer goes back to the details, with "User updated successfully", and the list asks for its page again.
 3. The saved user is returned. An unknown id is answered with "User not found". A `blocked` user is refused on their next request and on their next login with "Account blocked".
 4. An error leaves the form as it is: a server error, the rate limit ("Too many attempts"), a user that is gone ("User not found") or an admin who blocks their own account ("Action not allowed").
