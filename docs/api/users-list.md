@@ -3,6 +3,7 @@
 Returns a page of all registered users, for the admin list view. Admins only. The admin home calls it, a page at a time.
 
 > **Applied.** The migration [`20261207120000_add_list_users.sql`](../../supabase/migrations/20261207120000_add_list_users.sql) is applied to the Supabase project since 2026-12-07. Before that the endpoint answered `500` to an admin.
+> The order by creation date comes from [`20261212120000_order_list_users_by_creation.sql`](../../supabase/migrations/20261212120000_order_list_users_by_creation.sql), applied on 2026-12-12.
 
 |            |                                                                                          |
 | ---------- | ---------------------------------------------------------------------------------------- |
@@ -54,7 +55,7 @@ Sent with `Cache-Control: no-store`.
 | `users[].status`     | `string`  | `active` or `blocked`              |
 | `total`              | `integer` | All registered users, all pages    |
 
-All users are listed, whatever their role and status. They are sorted by last name, then first name, ignoring case, with missing names last and the id as tie-break.
+All users are listed, whatever their role and status. They are sorted by creation date, newest first, with the id as tie-break, so the pages are stable. A user just created ([`POST /api/users`](users-create.md)) is the first one of the first page.
 
 ```json
 {

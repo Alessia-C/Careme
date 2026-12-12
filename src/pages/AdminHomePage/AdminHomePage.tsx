@@ -19,7 +19,7 @@ const AdminHomePage = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   // A new key remounts the drawer, so the form starts empty every time it
   // opens. The drawer is not remounted on close: the native dialog gives the
-  // focus back to the Create user button.
+  // focus back to the Add user button.
   const [drawerKey, setDrawerKey] = useState(0);
   // The message stays set after it disappears, so its box does not empty
   // before it is gone.
@@ -58,7 +58,7 @@ const AdminHomePage = () => {
       <title>Users – Careme</title>
       <PageHeader
         title="Users list"
-        actionLabel="Create user"
+        actionLabel="Add user"
         onAction={openDrawer}
       />
 

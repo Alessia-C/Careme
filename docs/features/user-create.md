@@ -14,12 +14,12 @@ Lets an admin create an account by hand, for onboarding or testing, choosing its
 
 This is the creation by an admin. A person who registers by themselves uses [signup](signup.md), which is a different flow.
 
-1. On the admin home, "Create user" opens the "Create User" drawer with first name, last name, email, role (User or Admin, default User) and status (Active or Blocked, default Active). The admin sends them.
+1. On the admin home, "Add user" opens the "Create User" drawer with first name, last name, email, role (User or Admin, default User) and status (Active or Blocked, default Active). The admin sends them.
 2. The account is created with its email already confirmed and without a password.
 3. An `active` user receives the password recovery email and sets a password from its link (see [password recovery](password-recovery.md)). A `blocked` user receives nothing.
 4. The answer says whether the email was sent. If it was not, the account stays and the user can ask for the link from "Forgot password?".
 5. An email that already has an account is refused with "Email already registered". The drawer stays open, keeps what was typed and shows this in the feedback box under the fields, not under the email field.
-6. On success the drawer closes, the users list is asked again and a message tells the admin the user was created. It also says whether the email to set the password was sent: for a blocked user it says nothing about the email, and when it was not sent it explains that the user can ask for a new link with "Forgot password?". Because the list is sorted by name, the new user can be on any page.
+6. On success the drawer closes, the users list is asked again and a message tells the admin the user was created. It also says whether the email to set the password was sent: for a blocked user it says nothing about the email, and when it was not sent it explains that the user can ask for a new link with "Forgot password?". The list is sorted by creation date, newest first, so the new user is the first one of the first page; the admin sees them there when the page is the first one.
 7. Empty or invalid fields show their error next to the field, and the button stays disabled until the form is valid. Any other failure shows a generic message and the admin can retry. A `403` ends the session, like in the list.
 8. Closing the drawer with typed text asks before discarding it (Cancel, X, Esc, backdrop).
 

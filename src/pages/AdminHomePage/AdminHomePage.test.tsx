@@ -330,7 +330,7 @@ describe('AdminHomePage', () => {
     renderPage();
     await screen.findByRole('table');
 
-    await user.click(screen.getByRole('button', { name: 'Create user' }));
+    await user.click(screen.getByRole('button', { name: 'Add user' }));
 
     const drawer = screen.getByRole('dialog', { name: 'Create User' });
     expect(within(drawer).getByLabelText('First name*')).toBeInTheDocument();
@@ -346,7 +346,7 @@ describe('AdminHomePage', () => {
     );
     renderPage();
     await screen.findByRole('table');
-    await user.click(screen.getByRole('button', { name: 'Create user' }));
+    await user.click(screen.getByRole('button', { name: 'Add user' }));
 
     await user.type(screen.getByLabelText('First name*'), 'Anna');
     await user.type(screen.getByLabelText('Last name*'), 'Rossi');
@@ -369,11 +369,11 @@ describe('AdminHomePage', () => {
     renderPage();
     await screen.findByRole('table');
 
-    await user.click(screen.getByRole('button', { name: 'Create user' }));
+    await user.click(screen.getByRole('button', { name: 'Add user' }));
     await user.type(screen.getByLabelText('First name*'), 'Anna');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await user.click(screen.getByRole('button', { name: 'Discard' }));
-    await user.click(screen.getByRole('button', { name: 'Create user' }));
+    await user.click(screen.getByRole('button', { name: 'Add user' }));
 
     expect(screen.getByLabelText('First name*')).toHaveValue('');
   });
