@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { UnauthorizedError } from '@/lib/api/apiFetch';
 import { request, toFailure, type ApiFailure } from '@/lib/api/apiRequest';
+import { OWN_ACCOUNT_BLOCK_MESSAGE } from '@shared/users';
 import {
   isObject,
   isRole,
@@ -119,7 +120,7 @@ export async function createUser(input: UserInput): Promise<CreateUserResult> {
   };
 }
 
-// Prefix of the user detail queries, one per user.
+// Key of the detail of one user.
 export const userDetailKey = (id: string | null) =>
   ['users', 'detail', id] as const;
 
@@ -173,10 +174,8 @@ const isUpdatedUser = (item: unknown): item is UpdatedUser =>
   isRole(item.role) &&
   isUserStatus(item.status);
 
-// The message of the 403 that api/users/_routes/update.ts sends for it. Every
-// other 403 means the session of the admin is over.
-const OWN_ACCOUNT_BLOCK_MESSAGE = 'You cannot block your own account';
-
+// Every 403 but the one with the message of the own-account block means the
+// session of the admin is over.
 export async function updateUser(
   id: string,
   changes: UserChanges,

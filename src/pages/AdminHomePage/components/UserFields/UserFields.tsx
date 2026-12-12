@@ -5,8 +5,9 @@ import FormFields, {
 import Input from '@/components/Input/Input';
 import type { FieldBinding } from '@/hooks/useForm/useForm';
 import type { UserEditFieldName, UserFieldName } from '@/lib/users/userForm';
+import { ROLE_LABELS, STATUS_LABELS } from '@/lib/users/userLabels';
 import type { User } from '@/lib/users/usersApi';
-import { PROFILE_NAME_MAX_LENGTH, type Role } from '@shared/validation';
+import { PROFILE_NAME_MAX_LENGTH } from '@shared/validation';
 
 interface UserFieldsProps {
   // From `useForm().field`, with the rules of USER_FORM_RULES.
@@ -14,6 +15,14 @@ interface UserFieldsProps {
   // The dialog moves the focus to it when it opens: see Dialog.
   autoFocusFirstName?: boolean;
 }
+
+// One option per label, in the order of the labels.
+const toOptions = (labels: Record<string, string>) =>
+  Object.entries(labels).map(([value, label]) => (
+    <option key={value} value={value}>
+      {label}
+    </option>
+  ));
 
 // One descriptor per field, typed with its own name so the add form and the
 // edit form (which has fewer fields) can both take them.
@@ -64,14 +73,7 @@ const ROLE_FIELD: FieldDescriptor<'role'> = {
   props: {
     label: 'Role*',
     required: true,
-    children: [
-      <option key="user" value="user">
-        User
-      </option>,
-      <option key="admin" value="admin">
-        Admin
-      </option>,
-    ],
+    children: toOptions(ROLE_LABELS),
   },
 };
 
@@ -81,14 +83,7 @@ const STATUS_FIELD: FieldDescriptor<'status'> = {
   props: {
     label: 'Status*',
     required: true,
-    children: [
-      <option key="active" value="active">
-        Active
-      </option>,
-      <option key="blocked" value="blocked">
-        Blocked
-      </option>,
-    ],
+    children: toOptions(STATUS_LABELS),
   },
 };
 
@@ -107,11 +102,6 @@ const UserFields = ({ field, autoFocusFirstName }: UserFieldsProps) => (
 );
 
 export default UserFields;
-
-const ROLE_LABELS: Record<Role, string> = {
-  user: 'User',
-  admin: 'Admin',
-};
 
 // A read only input is read as any other: this says it cannot be changed.
 const READ_ONLY_HELPER = 'This can’t be changed.';

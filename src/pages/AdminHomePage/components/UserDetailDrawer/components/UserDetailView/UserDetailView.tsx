@@ -1,17 +1,7 @@
 import type { ReactNode } from 'react';
+import { ROLE_LABELS, STATUS_LABELS } from '@/lib/users/userLabels';
 import type { User } from '@/lib/users/usersApi';
-import type { Role, UserStatus } from '@shared/validation';
 import styles from './UserDetailView.module.css';
-
-const ROLE_LABELS: Record<Role, string> = {
-  user: 'User',
-  admin: 'Admin',
-};
-
-const STATUS_LABELS: Record<UserStatus, string> = {
-  active: 'Active',
-  blocked: 'Blocked',
-};
 
 interface UserDetailViewProps {
   user: User;

@@ -12,6 +12,7 @@ import {
   parseProfileNames,
   type Parsed,
 } from '../../_lib/validation.js';
+import { OWN_ACCOUNT_BLOCK_MESSAGE } from '../../../shared/users.js';
 import { isUserStatus, type UserStatus } from '../../../shared/validation.js';
 
 const ALLOWED_FIELDS = ['first_name', 'last_name', 'status'];
@@ -92,9 +93,7 @@ function updateUser(req: Request, res: Response, auth: AuthContext) {
     // Lowercased because Postgres reads an uppercase uuid as the same user.
     const isOwnAccount = id.toLowerCase() === auth.id;
     if (isOwnAccount && parsed.value.status === 'blocked') {
-      return res
-        .status(403)
-        .json({ message: 'You cannot block your own account' });
+      return res.status(403).json({ message: OWN_ACCOUNT_BLOCK_MESSAGE });
     }
     return saveChanges(res, token, id, parsed.value);
   });
