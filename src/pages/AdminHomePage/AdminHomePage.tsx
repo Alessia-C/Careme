@@ -8,6 +8,7 @@ import type { UserCreatedNotice } from '@/lib/users/userForm';
 import type { UserListItem } from '@/lib/users/usersApi';
 import { USERS_DEFAULT_LIMIT } from '@shared/users';
 import AddUserDrawer from './components/AddUserDrawer/AddUserDrawer';
+import DeleteUserModal from './components/DeleteUserModal/DeleteUserModal';
 import UserDetailDrawer from './components/UserDetailDrawer/UserDetailDrawer';
 import UsersListContent from './components/UsersListContent/UsersListContent';
 import styles from './AdminHomePage.module.css';
@@ -28,6 +29,9 @@ const AdminHomePage = () => {
   const [selectedUser, setSelectedUser] = useState<UserListItem | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [detailKey, setDetailKey] = useState(0);
+  // Asked to confirm: the modal is open while there is one. It opens over the
+  // detail drawer too, which stays below until the user is deleted.
+  const [userToDelete, setUserToDelete] = useState<UserListItem | null>(null);
   const [notice, setNotice] = useState<UserCreatedNotice | null>(null);
   // Only a success goes away by itself. An info message (the email to set the
   // password was not sent) is something the admin may have to act on, so it
@@ -59,6 +63,11 @@ const AdminHomePage = () => {
     setIsDetailOpen(true);
   }, []);
   const closeDetail = useCallback(() => setIsDetailOpen(false), []);
+  const requestDelete = useCallback(
+    (user: UserListItem) => setUserToDelete(user),
+    [],
+  );
+  const cancelDelete = useCallback(() => setUserToDelete(null), []);
   const showNotice = useCallback(
     (created: UserCreatedNotice) => {
       setNotice(created);
@@ -67,6 +76,13 @@ const AdminHomePage = () => {
     [setIsSuccessShown],
   );
   const closeNotice = useCallback(() => setNotice(null), []);
+  const handleDeleted = useCallback(() => {
+    setUserToDelete(null);
+    // The user is gone: the drawer closes and stops asking for it.
+    setIsDetailOpen(false);
+    setSelectedUser(null);
+    showNotice({ status: 'success', title: 'User deleted successfully' });
+  }, [showNotice]);
   const isInfoNotice = notice?.status === 'info';
 
   return (
@@ -116,6 +132,13 @@ const AdminHomePage = () => {
         open={isDetailOpen}
         selected={selectedUser}
         onClose={closeDetail}
+        onDelete={requestDelete}
+      />
+
+      <DeleteUserModal
+        user={userToDelete}
+        onCancel={cancelDelete}
+        onDeleted={handleDeleted}
       />
 
       {/* Always in the page, and only its content changes, like the status
