@@ -21,10 +21,11 @@ const AdminHomePage = () => {
   // opens. The drawer is not remounted on close: the native dialog gives the
   // focus back to the Add user button.
   const [drawerKey, setDrawerKey] = useState(0);
-  // The message stays set after it disappears, so its box does not empty
-  // before it is gone.
   const [notice, setNotice] = useState<UserCreatedNotice | null>(null);
-  const [isNoticeShown, setIsNoticeShown] = useTimedFlag();
+  // Only a success goes away by itself. An info message (the email to set the
+  // password was not sent) is something the admin may have to act on, so it
+  // stays until they close it.
+  const [isSuccessShown, setIsSuccessShown] = useTimedFlag();
 
   const {
     users,
@@ -48,10 +49,12 @@ const AdminHomePage = () => {
   const showNotice = useCallback(
     (created: UserCreatedNotice) => {
       setNotice(created);
-      setIsNoticeShown(true);
+      setIsSuccessShown(created.status === 'success');
     },
-    [setIsNoticeShown],
+    [setIsSuccessShown],
   );
+  const closeNotice = useCallback(() => setNotice(null), []);
+  const isInfoNotice = notice?.status === 'info';
 
   return (
     <div className={styles.page}>
@@ -96,7 +99,12 @@ const AdminHomePage = () => {
           above: a live region that appears already filled is not announced by
           many screen readers. */}
       <div className={styles.notice} aria-live="polite">
-        {isNoticeShown && notice && <Feedback {...notice} />}
+        {notice && (isInfoNotice || isSuccessShown) && (
+          <Feedback
+            {...notice}
+            onClose={isInfoNotice ? closeNotice : undefined}
+          />
+        )}
       </div>
     </div>
   );
