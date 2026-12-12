@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Button from '@/components/Button/Button';
 import Feedback from '@/components/Feedback/Feedback';
-import PageHeader from '@/components/PageHeader/PageHeader';
+import VisuallyHidden from '@/components/VisuallyHidden/VisuallyHidden';
+import SearchField from '@/components/SearchField/SearchField';
 import VisuallyHiddenStatus from '@/components/VisuallyHiddenStatus/VisuallyHiddenStatus';
 import { useTimedFlag } from '@/hooks/useTimedFlag/useTimedFlag';
 import { useUsersPagination } from '@/hooks/useUsersPagination/useUsersPagination';
@@ -48,12 +50,14 @@ const AdminHomePage = () => {
     total,
     page,
     pageSize,
+    search,
     isPending,
     isError,
     isPlaceholderData,
     goToPrevious,
     goToNext,
     changePageSize,
+    changeSearch,
     retry,
   } = useUsersPagination();
 
@@ -89,6 +93,12 @@ const AdminHomePage = () => {
     showNotice({ status: 'success', title: 'User deleted successfully' });
     setFocusPageCount((count) => count + 1);
   }, [showNotice]);
+  let statusMessage = '';
+  if (isPlaceholderData) {
+    statusMessage = 'Loading users…';
+  } else if (search !== '' && !isPending && !isError && total === 0) {
+    statusMessage = 'No users found';
+  }
   const isInfoNotice = notice?.status === 'info';
 
   // After the dialogs, whose effects run first and give the focus back to the
@@ -102,19 +112,35 @@ const AdminHomePage = () => {
   return (
     <div ref={pageRef} tabIndex={-1} className={styles.page}>
       <title>Users – Careme</title>
-      <PageHeader
-        title="Users list"
-        actionLabel="Add user"
-        onAction={openDrawer}
-      />
+      {/* The design has no visible title: the page keeps its h1 for assistive
+          technology, like the products page. */}
+      <VisuallyHidden as="h1">Users list</VisuallyHidden>
+      <div className={styles.toolbar}>
+        <SearchField
+          label="Search users by name or email"
+          placeholder="Search by name or email"
+          onSearch={changeSearch}
+        />
+        {/* The label is short, as in the design; the accessible name says what
+            is added. It contains the visible text (WCAG 2.5.3). */}
+        <div className={styles.addAction}>
+          <Button
+            label="Add"
+            aria-label="Add user"
+            size="large"
+            fullWidth
+            onClick={openDrawer}
+          />
+        </div>
+      </div>
 
       {/* Always in the page, and only its text changes: a live region that
           appears already filled is not announced by many screen readers. The
           first load has its own status, in the loading state, and the range
-          announces itself (see TablePagination). */}
-      <VisuallyHiddenStatus>
-        {isPlaceholderData ? 'Loading users…' : ''}
-      </VisuallyHiddenStatus>
+          announces itself (see TablePagination). A search with no match has
+          its own message: nothing else would tell a screen reader the list
+          changed. */}
+      <VisuallyHiddenStatus>{statusMessage}</VisuallyHiddenStatus>
 
       <UsersListContent
         users={users}
@@ -122,6 +148,7 @@ const AdminHomePage = () => {
         page={page}
         pageSize={pageSize}
         pageSizeOptions={PAGE_SIZES}
+        search={search}
         isPending={isPending}
         isError={isError}
         isPlaceholderData={isPlaceholderData}

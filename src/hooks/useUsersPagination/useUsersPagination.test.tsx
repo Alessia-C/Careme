@@ -156,4 +156,73 @@ describe('useUsersPagination', () => {
     });
     expect(result.current.page).toBe(1);
   });
+
+  it('asks for the search and goes back to the first page when it changes', async () => {
+    const fetchMock = mockFetch(
+      jsonResponse({ users: makeUsers(10), total: 25 }),
+      jsonResponse({ users: makeUsers(10, 10), total: 25 }),
+      jsonResponse({ users: makeUsers(1), total: 1 }),
+    );
+    const { result } = renderPagination();
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    act(() => result.current.goToNext());
+    await waitFor(() => expect(result.current.isPlaceholderData).toBe(false));
+
+    act(() => result.current.changeSearch('anna@email.com'));
+
+    expect(result.current.page).toBe(0);
+    expect(result.current.search).toBe('anna@email.com');
+    await waitFor(() => expect(result.current.total).toBe(1));
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/users?offset=0&limit=10&search=anna%40email.com',
+      undefined,
+    );
+  });
+
+  it('keeps the previous list on screen while a search loads', async () => {
+    let answerSearch: (response: Response) => void = () => undefined;
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ users: makeUsers(10), total: 25 }))
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            answerSearch = resolve;
+          }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderPagination();
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+
+    act(() => result.current.changeSearch('rossi'));
+
+    await waitFor(() => expect(result.current.isPlaceholderData).toBe(true));
+    expect(result.current.users).toHaveLength(10);
+    expect(result.current.total).toBe(25);
+
+    act(() => answerSearch(jsonResponse({ users: [], total: 0 })));
+    await waitFor(() => expect(result.current.isPlaceholderData).toBe(false));
+    expect(result.current.total).toBe(0);
+  });
+
+  it('does not send an empty search', async () => {
+    const fetchMock = mockFetch(
+      jsonResponse({ users: makeUsers(10), total: 25 }),
+      jsonResponse({ users: makeUsers(1), total: 1 }),
+    );
+    const { result } = renderPagination();
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    act(() => result.current.changeSearch('anna'));
+    await waitFor(() => expect(result.current.isPlaceholderData).toBe(false));
+
+    act(() => result.current.changeSearch(''));
+
+    expect(result.current.search).toBe('');
+    // The list without a search is in the cache already.
+    expect(result.current.total).toBe(25);
+    expect(fetchMock.mock.calls[0]).toEqual([
+      '/api/users?offset=0&limit=10',
+      undefined,
+    ]);
+  });
 });

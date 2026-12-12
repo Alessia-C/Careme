@@ -55,6 +55,28 @@ describe('listUsers', () => {
     );
   });
 
+  it('sends the search, encoded, when there is one', async () => {
+    const fetchMock = mockFetch(jsonResponse({ users: [], total: 0 }));
+
+    await listUsers({ offset: 0, limit: 10, search: 'anna+1@email.com' });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/users?offset=0&limit=10&search=anna%2B1%40email.com',
+      undefined,
+    );
+  });
+
+  it('sends no search when it is empty', async () => {
+    const fetchMock = mockFetch(jsonResponse({ users: [], total: 0 }));
+
+    await listUsers({ offset: 0, limit: 10, search: '' });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/users?offset=0&limit=10',
+      undefined,
+    );
+  });
+
   it('returns the users and the total', async () => {
     mockFetch(jsonResponse({ users: [user], total: 5 }));
 

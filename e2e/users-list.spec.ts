@@ -110,6 +110,76 @@ test('the page size changes the pages and starts from the first', async ({
   expect(requests.at(-1)).toBe('offset=0&limit=5');
 });
 
+test('searching filters the list from the first page and clearing restores it', async ({
+  page,
+}) => {
+  const requests = await mockApi(page, (params) => {
+    if (params.get('search') === 'name3') {
+      return { users: makeUsers(1, 3), total: 1 };
+    }
+    return pagesOf(25)(params);
+  });
+  await page.goto('/');
+  const footer = page.getByRole('navigation', { name: 'Table pagination' });
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(footer).toContainText('11–20 of 25');
+
+  const search = page.getByRole('searchbox', {
+    name: 'Search users by name or email',
+  });
+  await search.fill('  name3 ');
+  await search.press('Enter');
+
+  await expect(footer).toContainText('1–1 of 1');
+  await expect(page.getByRole('row')).toHaveCount(2);
+  expect(requests.at(-1)).toBe('offset=0&limit=10&search=name3');
+
+  await search.clear();
+
+  await expect(footer).toContainText('1–10 of 25');
+});
+
+test('a search with no match shows an empty state and keeps the field', async ({
+  page,
+}) => {
+  await mockApi(page, (params) =>
+    params.get('search') === 'zzz'
+      ? { users: [], total: 0 }
+      : pagesOf(3)(params),
+  );
+  await page.goto('/');
+  const search = page.getByRole('searchbox', {
+    name: 'Search users by name or email',
+  });
+
+  await search.fill('zzz');
+  await search.press('Enter');
+
+  await expect(
+    page.getByRole('heading', { name: 'No users found' }),
+  ).toBeVisible();
+  await expect(search).toHaveValue('zzz');
+});
+
+test('a term the API would reject shows an error and sends no request', async ({
+  page,
+}) => {
+  const requests = await mockApi(page, pagesOf(3));
+  await page.goto('/');
+  await expect(page.getByRole('row')).toHaveCount(4);
+  const search = page.getByRole('searchbox', {
+    name: 'Search users by name or email',
+  });
+
+  await search.fill('50%');
+  await search.press('Enter');
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'Search contains invalid characters',
+  );
+  expect(requests).toHaveLength(1);
+});
+
 test('both arrows are disabled when everything fits in one page', async ({
   page,
 }) => {

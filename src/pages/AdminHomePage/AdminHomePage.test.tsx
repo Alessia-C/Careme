@@ -128,6 +128,139 @@ describe('AdminHomePage', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
+  describe('search', () => {
+    const getSearchbox = () =>
+      screen.getByRole('searchbox', { name: 'Search users by name or email' });
+
+    it('searches on Enter and goes back to the first page', async () => {
+      const user = userEvent.setup();
+      const fetchMock = mockFetch(
+        jsonResponse({ users: makeUsers(10), total: 25 }),
+        jsonResponse({ users: makeUsers(10, 10), total: 25 }),
+        jsonResponse({ users: makeUsers(1), total: 1 }),
+      );
+      renderPage();
+      await screen.findByRole('table');
+      await user.click(screen.getByRole('button', { name: 'Next page' }));
+      await waitFor(() =>
+        expect(pagination()).toHaveTextContent('11–20 of 25'),
+      );
+
+      await user.type(getSearchbox(), '  anna{Enter}');
+
+      await waitFor(() => expect(pagination()).toHaveTextContent('1–1 of 1'));
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/users?offset=0&limit=10&search=anna',
+        undefined,
+      );
+    });
+
+    it('shows the empty state of a search and announces it', async () => {
+      const user = userEvent.setup();
+      mockFetch(
+        jsonResponse({ users: makeUsers(2), total: 2 }),
+        jsonResponse({ users: [], total: 0 }),
+      );
+      renderPage();
+      await screen.findByRole('table');
+
+      await user.type(getSearchbox(), 'zzz{Enter}');
+
+      expect(
+        await screen.findByRole('heading', { name: 'No users found' }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('No users found');
+      // The field stays, to try another term.
+      expect(getSearchbox()).toHaveValue('zzz');
+    });
+
+    it('keeps the list and announces the loading while it searches', async () => {
+      const user = userEvent.setup();
+      let answerSearch: (response: Response) => void = () => undefined;
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValueOnce(
+            jsonResponse({ users: makeUsers(2), total: 2 }),
+          )
+          .mockImplementationOnce(
+            () =>
+              new Promise<Response>((resolve) => {
+                answerSearch = resolve;
+              }),
+          ),
+      );
+      renderPage();
+      await screen.findByRole('table');
+
+      await user.type(getSearchbox(), 'name1{Enter}');
+
+      expect(await screen.findByText('Loading users…')).toBeInTheDocument();
+      expect(screen.getByRole('table')).toBeInTheDocument();
+
+      act(() =>
+        answerSearch(jsonResponse({ users: makeUsers(1, 1), total: 1 })),
+      );
+      await waitFor(() =>
+        expect(screen.queryByText('Loading users…')).not.toBeInTheDocument(),
+      );
+    });
+
+    it('restores the full list when the field is cleared', async () => {
+      const user = userEvent.setup();
+      const fetchMock = mockFetch(
+        jsonResponse({ users: makeUsers(2), total: 2 }),
+        jsonResponse({ users: makeUsers(1), total: 1 }),
+      );
+      renderPage();
+      await screen.findByRole('table');
+      await user.type(getSearchbox(), 'name1{Enter}');
+      await waitFor(() => expect(pagination()).toHaveTextContent('1–1 of 1'));
+
+      await user.clear(getSearchbox());
+
+      // Back at once from the cache, with no new request.
+      await waitFor(() => expect(pagination()).toHaveTextContent('1–2 of 2'));
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('shows an inline error and sends no request for a forbidden character', async () => {
+      const user = userEvent.setup();
+      const fetchMock = mockFetch(
+        jsonResponse({ users: makeUsers(2), total: 2 }),
+      );
+      renderPage();
+      await screen.findByRole('table');
+
+      await user.type(getSearchbox(), '50%{Enter}');
+
+      expect(getSearchbox()).toBeInvalid();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Search contains invalid characters',
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not send a term longer than 100 characters', async () => {
+      const user = userEvent.setup();
+      const fetchMock = mockFetch(
+        jsonResponse({ users: makeUsers(2), total: 2 }),
+      );
+      renderPage();
+      await screen.findByRole('table');
+
+      await user.click(getSearchbox());
+      await user.paste('a'.repeat(101));
+      await user.keyboard('{Enter}');
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Search is too long (max 100 characters)',
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('shows the error and asks again on "Try again"', async () => {
     const user = userEvent.setup();
     const fetchMock = mockFetch(

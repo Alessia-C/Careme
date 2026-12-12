@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Feedback from '@/components/Feedback/Feedback';
 import Button from '@/components/Button/Button';
+import SearchField from '@/components/SearchField/SearchField';
 import VisuallyHidden from '@/components/VisuallyHidden/VisuallyHidden';
 import VisuallyHiddenStatus from '@/components/VisuallyHiddenStatus/VisuallyHiddenStatus';
 import { useProducts } from '@/hooks/useProducts/useProducts';
@@ -13,7 +14,6 @@ import AddProductDrawer from './components/AddProductDrawer/AddProductDrawer';
 import DeleteProductModal from './components/DeleteProductModal/DeleteProductModal';
 import ProductDetailDrawer from './components/ProductDetailDrawer/ProductDetailDrawer';
 import ProductListSection from './components/ProductListSection/ProductListSection';
-import ProductSearch from './components/ProductSearch/ProductSearch';
 import ProductsEmptyState from './components/ProductsEmptyState/ProductsEmptyState';
 import { FEEDBACK_AUTO_CLOSE_MS } from '@/lib/feedbackMessages';
 import styles from './HomePage.module.css';
@@ -131,7 +131,11 @@ function HomePage() {
       <VisuallyHidden as="h1">Your products</VisuallyHidden>
       {showToolbar && (
         <div className={styles.toolbar}>
-          <ProductSearch onSearch={setSearch} />
+          <SearchField
+            label="Search products by name or brand"
+            placeholder="Search by name or brand"
+            onSearch={setSearch}
+          />
           {/* The label is short, as in the design; the accessible name says
                 what is added. It contains the visible text (WCAG 2.5.3). */}
           <div className={styles.addAction}>

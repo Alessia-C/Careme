@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  SEARCH_FORBIDDEN_CHARACTERS,
   isCategory,
   isCategoryFilter,
   isProductStatus,
@@ -79,27 +78,5 @@ describe('isUuid', () => {
     ['undefined', undefined],
   ])('should return false for %s', (_reason, value) => {
     expect(isUuid(value)).toBe(false);
-  });
-});
-
-describe('SEARCH_FORBIDDEN_CHARACTERS', () => {
-  // Wildcards of LIKE, syntax of the PostgREST filter, and the quote and the
-  // backslash that would let a search term leave its quoted value.
-  it.each(['%', '_', '\\', '*', '"', ',', '(', ')'])(
-    'should match %s',
-    (character) => {
-      expect(SEARCH_FORBIDDEN_CHARACTERS.test(`cream ${character} 30`)).toBe(
-        true,
-      );
-    },
-  );
-
-  it.each([
-    ['letters and spaces', 'Smart Fusion'],
-    ['digits', 'n34'],
-    ['accented letters', 'Crème'],
-    ['an apostrophe, a dot and a dash', "L'Oréal Paris v.2 - 30ml"],
-  ])('should not match %s', (_reason, term) => {
-    expect(SEARCH_FORBIDDEN_CHARACTERS.test(term)).toBe(false);
   });
 });

@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { useUsers } from '@/hooks/useUsers/useUsers';
 import { USERS_DEFAULT_LIMIT } from '@shared/users';
 
-// The page and the page size of the admin users list, with the data of the
-// page. `page` counts from 0.
+// The page, the page size and the search of the admin users list, with the
+// data of the page. `page` counts from 0.
 export function useUsersPagination() {
   const [pageSize, setPageSize] = useState(USERS_DEFAULT_LIMIT);
   const [page, setPage] = useState(0);
+  const [search, setSearch] = useState('');
 
   const { users, total, isPending, isError, isPlaceholderData, refetch } =
-    useUsers(page, pageSize);
+    useUsers(page, pageSize, search);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -33,6 +34,13 @@ export function useUsersPagination() {
     setPage(0);
   };
 
+  // Another search is another list: start again from the first page. The
+  // previous page stays on screen while it loads (see useUsers).
+  const changeSearch = (term: string) => {
+    setSearch(term);
+    setPage(0);
+  };
+
   const retry = () => void refetch();
 
   return {
@@ -40,6 +48,7 @@ export function useUsersPagination() {
     total,
     page,
     pageSize,
+    search,
     totalPages,
     isPending,
     isError,
@@ -47,6 +56,7 @@ export function useUsersPagination() {
     goToPrevious,
     goToNext,
     changePageSize,
+    changeSearch,
     retry,
   };
 }

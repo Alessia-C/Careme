@@ -8,14 +8,12 @@ import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
 import { invalid, type Parsed } from '../../_lib/validation.js';
 import {
   PRODUCT_LIST_COLUMNS,
-  PRODUCT_SEARCH_MAX_LENGTH,
   PRODUCTS_DEFAULT_LIMIT,
   PRODUCTS_MAX_LIMIT,
-  SEARCH_FORBIDDEN_CHARACTERS,
   isCategoryFilter,
   type Category,
 } from '../../../shared/products.js';
-import { hasNulCharacter } from '../../../shared/validation.js';
+import { getSearchError } from '../../../shared/search.js';
 
 type ListFilters = {
   search: string | null;
@@ -77,16 +75,9 @@ function parseListFilters(query: Request['query']): Parsed<ListFilters> {
       return invalid('Search must be a string');
     }
     const trimmedSearch = query.search.trim();
-    if (trimmedSearch.length > PRODUCT_SEARCH_MAX_LENGTH) {
-      return invalid(
-        `Search is too long (max ${PRODUCT_SEARCH_MAX_LENGTH} characters)`,
-      );
-    }
-    if (
-      hasNulCharacter(trimmedSearch) ||
-      SEARCH_FORBIDDEN_CHARACTERS.test(trimmedSearch)
-    ) {
-      return invalid('Search contains invalid characters');
+    const searchError = getSearchError(trimmedSearch);
+    if (searchError) {
+      return invalid(searchError);
     }
     search = trimmedSearch === '' ? null : trimmedSearch;
   }

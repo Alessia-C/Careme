@@ -78,6 +78,7 @@ describe('users app', () => {
     expect(rpc).toHaveBeenLastCalledWith('list_users', {
       p_limit: 5,
       p_offset: 5,
+      p_search: null,
     });
   });
 
