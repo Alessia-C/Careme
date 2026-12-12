@@ -121,9 +121,9 @@ async function listProducts(req: Request, res: Response, auth: AuthContext) {
     query = query.eq('category', category);
   }
   if (search) {
-    // The name ignores the case, the brand does not. The value is quoted so
-    // that the PostgREST syntax characters are read as text.
-    query = query.or(`name.ilike."*${search}*",brand.like."*${search}*"`);
+    // Both ignore the case. The value is quoted so that the PostgREST syntax
+    // characters are read as text.
+    query = query.or(`name.ilike."*${search}*",brand.ilike."*${search}*"`);
   }
 
   // id breaks the ties, so the pages stay stable when created_at repeats.

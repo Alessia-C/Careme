@@ -1,9 +1,19 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
-import ProductSearch from './ProductSearch';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import ProductSearch, { SEARCH_DEBOUNCE_MS } from './ProductSearch';
 
 const getSearchbox = () => screen.getByRole('searchbox', { name: 'Search' });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+// Typing with a fake clock, so the pause after the last key is under control.
+const setupWithFakeTimers = () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+};
 
 describe('ProductSearch', () => {
   it('is a search landmark with the placeholder of the design', () => {
@@ -15,17 +25,79 @@ describe('ProductSearch', () => {
     );
   });
 
-  it('can be disabled', () => {
-    render(<ProductSearch onSearch={vi.fn()} disabled />);
-    expect(getSearchbox()).toBeDisabled();
+  it('is enabled', () => {
+    render(<ProductSearch onSearch={vi.fn()} />);
+    expect(getSearchbox()).toBeEnabled();
   });
 
-  it('does not search while typing', async () => {
+  it('does not search on every key', async () => {
+    const user = setupWithFakeTimers();
     const onSearch = vi.fn();
     render(<ProductSearch onSearch={onSearch} />);
 
-    await userEvent.type(getSearchbox(), 'serum');
+    await user.type(getSearchbox(), 'serum');
 
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('searches the trimmed term after a pause in typing', async () => {
+    const user = setupWithFakeTimers();
+    const onSearch = vi.fn();
+    render(<ProductSearch onSearch={onSearch} />);
+
+    await user.type(getSearchbox(), '  serum ');
+    act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
+
+    expect(onSearch).toHaveBeenCalledExactlyOnceWith('serum');
+  });
+
+  it('restarts the pause on every key', async () => {
+    const user = setupWithFakeTimers();
+    const onSearch = vi.fn();
+    render(<ProductSearch onSearch={onSearch} />);
+
+    await user.type(getSearchbox(), 'se');
+    act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 100));
+    await user.type(getSearchbox(), 'rum');
+    act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
+
+    expect(onSearch).toHaveBeenCalledExactlyOnceWith('serum');
+  });
+
+  it('searches at once on Enter and not again after the pause', async () => {
+    const user = setupWithFakeTimers();
+    const onSearch = vi.fn();
+    render(<ProductSearch onSearch={onSearch} />);
+
+    await user.type(getSearchbox(), 'serum{Enter}');
+    act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
+
+    expect(onSearch).toHaveBeenCalledExactlyOnceWith('serum');
+  });
+
+  it('does not search after it is removed from the page', async () => {
+    const user = setupWithFakeTimers();
+    const onSearch = vi.fn();
+    const { unmount } = render(<ProductSearch onSearch={onSearch} />);
+    await user.type(getSearchbox(), 'serum');
+
+    unmount();
+    act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
+
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('shows the error after the pause for a forbidden character', async () => {
+    const user = setupWithFakeTimers();
+    const onSearch = vi.fn();
+    render(<ProductSearch onSearch={onSearch} />);
+
+    await user.type(getSearchbox(), 'a%');
+    // Not while the user is still typing.
+    expect(getSearchbox()).toBeValid();
+    act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
+
+    expect(getSearchbox()).toBeInvalid();
     expect(onSearch).not.toHaveBeenCalled();
   });
 
@@ -39,12 +111,15 @@ describe('ProductSearch', () => {
   });
 
   it('restores the full list when the field is cleared', async () => {
+    const user = setupWithFakeTimers();
     const onSearch = vi.fn();
     render(<ProductSearch onSearch={onSearch} />);
-    await userEvent.type(getSearchbox(), 'serum{Enter}');
+    await user.type(getSearchbox(), 'serum{Enter}');
     onSearch.mockClear();
 
-    await userEvent.clear(getSearchbox());
+    await user.clear(getSearchbox());
+    // At once, and not a second time after the pause.
+    act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
 
     expect(onSearch).toHaveBeenCalledExactlyOnceWith('');
   });

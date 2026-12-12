@@ -186,7 +186,7 @@ describe('HomePage: product list', () => {
     expect(within(second).getByText('Used')).toBeInTheDocument();
   });
 
-  it('shows the title, the search and the Add product button', async () => {
+  it('shows the search and the Add button on one row, with a hidden title', async () => {
     mockProducts(makeProducts(1));
     renderPage();
 
@@ -195,10 +195,12 @@ describe('HomePage: product list', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Your products' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('search')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Add product' }),
-    ).toBeInTheDocument();
+    const search = screen.getByRole('search');
+    const addButton = screen.getByRole('button', { name: 'Add product' });
+    // The visible text is "Add"; the accessible name keeps the product.
+    expect(addButton).toHaveTextContent(/^Add$/);
+    // The button is wrapped to get its minimum width: the toolbar is above it.
+    expect(addButton.parentElement?.parentElement).toBe(search.parentElement);
   });
 
   it('announces how many products are shown', async () => {
@@ -306,13 +308,112 @@ describe('HomePage: product list', () => {
 });
 
 describe('HomePage: search', () => {
-  // The search has its own issue: until then the field is shown, disabled.
-  it('shows the search field disabled', async () => {
+  // Answers by the search term, like the API: no term, every product.
+  const mockSearchApi = () =>
+    mockProductsApi((url) => {
+      const term = url.searchParams.get('search');
+      const products = makeProducts(3).filter(
+        (product) => !term || product.name.includes(term),
+      );
+      return jsonResponse({ products, total: products.length });
+    });
+
+  const getSearchbox = () => screen.getByRole('searchbox', { name: 'Search' });
+
+  it('enables the search field', async () => {
     mockProducts(makeProducts(3));
     renderPage();
     await screen.findAllByRole('article');
 
-    expect(screen.getByRole('searchbox', { name: 'Search' })).toBeDisabled();
+    expect(getSearchbox()).toBeEnabled();
+  });
+
+  it('filters the list on Enter, with the term trimmed', async () => {
+    const fetchMock = mockSearchApi();
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole('article');
+
+    await user.type(getSearchbox(), '  Product 1  {Enter}');
+
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
+    expect(fetchMock).toHaveBeenCalledWith(
+      `/api/products?offset=0&limit=${PRODUCTS_PAGE_SIZE}&search=Product+1`,
+      undefined,
+    );
+  });
+
+  it('restores the full list when the field is cleared', async () => {
+    mockSearchApi();
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole('article');
+    await user.type(getSearchbox(), 'Product 1{Enter}');
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
+
+    await user.clear(getSearchbox());
+
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(3));
+  });
+
+  it('shows an error and sends no request for a term the API rejects', async () => {
+    const fetchMock = mockSearchApi();
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole('article');
+    fetchMock.mockClear();
+
+    await user.type(getSearchbox(), '50%{Enter}');
+
+    expect(getSearchbox()).toBeInvalid();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the field and the Add button when nothing matches', async () => {
+    mockSearchApi();
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole('article');
+
+    await user.type(getSearchbox(), 'zzz{Enter}');
+
+    expect(
+      await screen.findByRole('heading', { name: 'No product found' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Try a different name or brand'),
+    ).toBeInTheDocument();
+    expect(getSearchbox()).toHaveValue('zzz');
+    expect(
+      screen.getByRole('button', { name: 'Add product' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the previous list while a new search loads', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string) => {
+        const url = new URL(input, 'http://localhost');
+        if (url.searchParams.get('search')) {
+          await gate;
+          return jsonResponse({ products: makeProducts(1), total: 1 });
+        }
+        return jsonResponse({ products: makeProducts(3), total: 3 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole('article');
+
+    await user.type(getSearchbox(), 'Product 1{Enter}');
+
+    expect(screen.getAllByRole('article')).toHaveLength(3);
+    release();
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
   });
 });
 

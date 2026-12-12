@@ -65,13 +65,70 @@ test('the list shows the products of the user', async ({ page }) => {
   await expect(cards.nth(1)).toContainText('Used');
 });
 
-// The search has its own issue: until then the field is shown, disabled.
-test('the search field is disabled', async ({ page }) => {
-  await mockApi(page, () => ({ products: makeProducts(3), total: 3 }));
+test('the search filters the list and clearing it restores it', async ({
+  page,
+}) => {
+  const requests = await mockApi(page, (params) => {
+    const term = params.get('search');
+    const products = makeProducts(3).filter(
+      (product) => !term || product.name.includes(term),
+    );
+    return { products, total: products.length };
+  });
   await page.goto('/');
   await expect(page.getByRole('article')).toHaveCount(3);
 
-  await expect(page.getByRole('searchbox', { name: 'Search' })).toBeDisabled();
+  const search = page.getByRole('searchbox', { name: 'Search' });
+  await search.fill('  Product 1  ');
+  await search.press('Enter');
+  await expect(page.getByRole('article')).toHaveCount(1);
+  expect(requests.some((query) => query.includes('search=Product+1'))).toBe(
+    true,
+  );
+
+  await search.fill('');
+  await expect(page.getByRole('article')).toHaveCount(3);
+});
+
+test('a search with no match keeps the field and the Add button', async ({
+  page,
+}) => {
+  await mockApi(page, (params) =>
+    params.get('search')
+      ? { products: [], total: 0 }
+      : { products: makeProducts(3), total: 3 },
+  );
+  await page.goto('/');
+  await expect(page.getByRole('article')).toHaveCount(3);
+
+  const search = page.getByRole('searchbox', { name: 'Search' });
+  await search.fill('zzz');
+  await search.press('Enter');
+
+  await expect(
+    page.getByRole('heading', { name: 'No product found' }),
+  ).toBeVisible();
+  await expect(search).toHaveValue('zzz');
+  await expect(page.getByRole('button', { name: 'Add product' })).toBeVisible();
+});
+
+test('a term with forbidden characters shows an error and sends no request', async ({
+  page,
+}) => {
+  const requests = await mockApi(page, () => ({
+    products: makeProducts(3),
+    total: 3,
+  }));
+  await page.goto('/');
+  await expect(page.getByRole('article')).toHaveCount(3);
+  const before = requests.length;
+
+  const search = page.getByRole('searchbox', { name: 'Search' });
+  await search.fill('50%');
+  await search.press('Enter');
+
+  await expect(search).toHaveAttribute('aria-invalid', 'true');
+  expect(requests).toHaveLength(before);
 });
 
 test('Load more adds the next page', async ({ page }) => {

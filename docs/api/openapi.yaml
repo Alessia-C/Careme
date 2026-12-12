@@ -377,8 +377,8 @@ paths:
       tags: [Products]
       summary: Lists the caller's products
       description: |
-        Newest first. Each query parameter may appear once. The name search ignores
-        case, the brand search does not.
+        Newest first. Each query parameter may appear once. The name and the brand
+        searches both ignore case.
       security:
         - bearerAuth: []
         - accessCookie: []

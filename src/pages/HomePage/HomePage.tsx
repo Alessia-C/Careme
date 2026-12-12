@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Feedback from '@/components/Feedback/Feedback';
-import PageHeader from '@/components/PageHeader/PageHeader';
+import Button from '@/components/Button/Button';
+import VisuallyHidden from '@/components/VisuallyHidden/VisuallyHidden';
 import VisuallyHiddenStatus from '@/components/VisuallyHiddenStatus/VisuallyHiddenStatus';
 import { useProducts } from '@/hooks/useProducts/useProducts';
 import type { ProductListItem } from '@/lib/products/productsApi';
@@ -117,21 +118,32 @@ function HomePage() {
     total,
     isFirstSearch: search === '' && !isPlaceholderData,
   });
-  // The header and the search come after the first load, and not on the first
-  // access state, which has its own title and Add product button.
-  const showHeader = view !== 'loading' && view !== 'first-access';
+  // The toolbar comes after the first load, and not on the first access
+  // state, which has its own title and Add product button.
+  const showToolbar = view !== 'loading' && view !== 'first-access';
 
   return (
     <div ref={pageRef} tabIndex={-1} className={styles.page}>
       <title>Your products – Careme</title>
-      {showHeader && (
+      {showToolbar && (
         <>
-          <PageHeader
-            title="Your products"
-            actionLabel="Add product"
-            onAction={openDrawer}
-          />
-          <ProductSearch disabled onSearch={setSearch} />
+          {/* The design has no visible title: the page keeps its h1 for
+              assistive technology. */}
+          <VisuallyHidden as="h1">Your products</VisuallyHidden>
+          <div className={styles.toolbar}>
+            <ProductSearch onSearch={setSearch} />
+            {/* The label is short, as in the design; the accessible name says
+                what is added. It contains the visible text (WCAG 2.5.3). */}
+            <div className={styles.addAction}>
+              <Button
+                label="Add"
+                aria-label="Add product"
+                size="large"
+                fullWidth
+                onClick={openDrawer}
+              />
+            </div>
+          </div>
         </>
       )}
 
