@@ -4,8 +4,10 @@
   flex-direction: column;
   min-height: 0;
 
-  /* Only a target for the focus after "Try again": it is not a control. */
-  &:focus {
+  /* A target for the focus after "Try again" and when the edit ends: it is not
+     a control, so a click that lands here shows no ring, but a keyboard user
+     keeps the global one (base.css) to see where the focus is. */
+  &:focus:not(:focus-visible) {
     outline: none;
   }
 }
