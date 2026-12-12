@@ -18,8 +18,12 @@ interface DeleteUserModalProps {
   onDeleted: () => void;
 }
 
+// A profile can have no name: the email still says which account it is.
+const getUserLabel = ({ first_name, last_name, email }: UserListItem) =>
+  `${first_name} ${last_name}`.trim() || email;
+
 // Confirmation before deleting. A failure keeps it open, so "Try again" asks
-// the API again, from the list as well as from the detail drawer.
+// the API again.
 const DeleteUserModal = ({
   user,
   onCancel,
@@ -37,7 +41,7 @@ const DeleteUserModal = ({
     <Modal
       open={user !== null}
       title="Delete user"
-      description="This permanently deletes the account and all its data. This cannot be undone."
+      description={`${user ? getUserLabel(user) : 'This user'} will be deleted permanently, with all their data. This cannot be undone.`}
       confirmLabel={
         isDeleting ? 'Deleting…' : errorReason ? 'Try again' : 'Delete'
       }

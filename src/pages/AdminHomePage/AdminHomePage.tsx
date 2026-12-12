@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Feedback from '@/components/Feedback/Feedback';
 import PageHeader from '@/components/PageHeader/PageHeader';
 import VisuallyHiddenStatus from '@/components/VisuallyHiddenStatus/VisuallyHiddenStatus';
@@ -32,6 +32,11 @@ const AdminHomePage = () => {
   // Asked to confirm: the modal is open while there is one. It opens over the
   // detail drawer too, which stays below until the user is deleted.
   const [userToDelete, setUserToDelete] = useState<UserListItem | null>(null);
+  // The button that opened the modal is gone after a deletion, and the focus
+  // would fall to the body: it goes to the page, counted so that a second
+  // deletion moves it again.
+  const [focusPageCount, setFocusPageCount] = useState(0);
+  const pageRef = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState<UserCreatedNotice | null>(null);
   // Only a success goes away by itself. An info message (the email to set the
   // password was not sent) is something the admin may have to act on, so it
@@ -82,11 +87,20 @@ const AdminHomePage = () => {
     setIsDetailOpen(false);
     setSelectedUser(null);
     showNotice({ status: 'success', title: 'User deleted successfully' });
+    setFocusPageCount((count) => count + 1);
   }, [showNotice]);
   const isInfoNotice = notice?.status === 'info';
 
+  // After the dialogs, whose effects run first and give the focus back to the
+  // button that opened them.
+  useEffect(() => {
+    if (focusPageCount > 0) {
+      pageRef.current?.focus();
+    }
+  }, [focusPageCount]);
+
   return (
-    <div className={styles.page}>
+    <div ref={pageRef} tabIndex={-1} className={styles.page}>
       <title>Users – Careme</title>
       <PageHeader
         title="Users list"

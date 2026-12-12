@@ -421,9 +421,11 @@ describe('deleteUser', () => {
   it('throws UnauthorizedError on any other 403, so the session ends', async () => {
     mockFetch(
       jsonResponse({ message: 'Admin access required' }, 403),
+      jsonResponse({ message: 'User cannot be deleted' }, 403),
       new Response(null, { status: 403 }),
     );
 
+    await expect(deleteUser('u1')).rejects.toBeInstanceOf(UnauthorizedError);
     await expect(deleteUser('u1')).rejects.toBeInstanceOf(UnauthorizedError);
     await expect(deleteUser('u1')).rejects.toBeInstanceOf(UnauthorizedError);
   });

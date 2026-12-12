@@ -265,8 +265,9 @@ const UserDetailDrawer = ({
                 ref={updateButtonRef}
                 onClick={startEdit}
               />
-              {/* Admins can only be blocked: the API refuses to delete them. */}
-              {loaded.role !== 'admin' && (
+              {/* Only a user can be deleted, as in the API: admins can only be
+                  blocked. */}
+              {loaded.role === 'user' && (
                 <Button
                   label="Delete"
                   variant="error"

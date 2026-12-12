@@ -49,7 +49,7 @@ describe('DeleteUserModal', () => {
     expect(
       screen.getByRole('alertdialog', { name: 'Delete user' }),
     ).toHaveAccessibleDescription(
-      'This permanently deletes the account and all its data. This cannot be undone.',
+      'Chiara Rossi will be deleted permanently, with all their data. This cannot be undone.',
     );
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();

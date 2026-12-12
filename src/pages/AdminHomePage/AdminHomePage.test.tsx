@@ -547,6 +547,14 @@ describe('AdminHomePage', () => {
     expect(
       screen.queryByRole('alertdialog', { name: 'Delete user' }),
     ).not.toBeInTheDocument();
+    // The button that had the focus is gone: the page takes it.
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole('heading', { level: 1, name: 'Users list' })
+          .closest('[tabindex="-1"]'),
+      ).toHaveFocus(),
+    );
     const listCalls = fetchMock.mock.calls.filter(([url]) =>
       url.startsWith('/api/users?'),
     );
