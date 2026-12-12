@@ -16,7 +16,7 @@ Lets an admin read the details of a single user, from the admin home. Backend `G
 2. An id that is malformed or belongs to nobody gets `404`.
 3. Anyone who is not an active admin gets `401` or `403`.
 4. The admin home table has an "Actions" column, with a button of three dots on each row (named "Open details of" the user). It opens the detail drawer, which has the name of the user as title and shows the email, the role and the status. It is shown at once with the name of the list, and the detail is loaded under it.
-5. The drawer has "Update" (see [User update](user-update.md)) and "Delete", disabled: it is in the design, but deleting a user from the page is not built yet.
+5. The drawer has "Update" (see [User update](user-update.md)) and "Delete" (see [User delete](user-delete.md)). "Delete" is not shown for an admin account.
 6. A user that is not found says "User not found". A failure to load says "We couldn’t load the user" with "Try again". A `403` ends the session, like in the list.
 7. Esc, the X and "Close" close it. A click outside does not.
 

@@ -513,4 +513,51 @@ describe('AdminHomePage', () => {
 
     expect(screen.getByLabelText('First name*')).toHaveValue('');
   });
+
+  it('deletes a user from the detail, closes it and asks the list again', async () => {
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (init?.method === 'DELETE') {
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (url.startsWith('/api/users/u0')) {
+        return Promise.resolve(jsonResponse({ user: makeUsers(1)[0] }));
+      }
+      return Promise.resolve(jsonResponse({ users: makeUsers(1), total: 1 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Open details of Name0/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Delete' }),
+    );
+    const modal = screen.getByRole('alertdialog', { name: 'Delete user' });
+    await userEvent.click(
+      within(modal).getByRole('button', { name: 'Delete' }),
+    );
+
+    expect(
+      await screen.findByText('User deleted successfully'),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/users/u0', {
+      method: 'DELETE',
+    });
+    expect(
+      screen.queryByRole('alertdialog', { name: 'Delete user' }),
+    ).not.toBeInTheDocument();
+    // The button that had the focus is gone: the page takes it.
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole('heading', { level: 1, name: 'Users list' })
+          .closest('[tabindex="-1"]'),
+      ).toHaveFocus(),
+    );
+    const listCalls = fetchMock.mock.calls.filter(([url]) =>
+      url.startsWith('/api/users?'),
+    );
+    await waitFor(() => expect(listCalls.length).toBeGreaterThan(1));
+  });
 });

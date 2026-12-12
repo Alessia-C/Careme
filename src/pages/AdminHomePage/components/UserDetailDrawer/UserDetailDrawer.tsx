@@ -71,6 +71,8 @@ interface UserDetailDrawerProps {
   // moment, and what is loaded takes over.
   selected: UserListItem | null;
   onClose: () => void;
+  // The admin asked to delete the user: the page asks to confirm.
+  onDelete: (user: UserListItem) => void;
 }
 
 // Detail of one user, which can be edited. The page gives it a new key on
@@ -80,6 +82,7 @@ const UserDetailDrawer = ({
   open,
   selected,
   onClose,
+  onDelete,
 }: UserDetailDrawerProps) => {
   const queryClient = useQueryClient();
   const { user, isPending, isError, isNotFound, refetch } = useUser(
@@ -262,13 +265,16 @@ const UserDetailDrawer = ({
                 ref={updateButtonRef}
                 onClick={startEdit}
               />
-              {/* In the design, but deleting a user is not built yet. */}
-              <Button
-                label="Delete"
-                variant="error"
-                appearance="outline"
-                disabled
-              />
+              {/* Only a user can be deleted, as in the API: admins can only be
+                  blocked. */}
+              {loaded.role === 'user' && (
+                <Button
+                  label="Delete"
+                  variant="error"
+                  appearance="outline"
+                  onClick={() => onDelete(loaded)}
+                />
+              )}
             </div>
           )
         }

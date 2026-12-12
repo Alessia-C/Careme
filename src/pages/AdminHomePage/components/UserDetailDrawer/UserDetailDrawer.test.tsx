@@ -53,9 +53,11 @@ const putCalls = (fetchMock: ReturnType<typeof mockApi>) =>
 const renderDrawer = ({
   selected = user,
   onClose = vi.fn(),
+  onDelete = vi.fn(),
 }: {
   selected?: UserListItem | null;
   onClose?: () => void;
+  onDelete?: () => void;
 } = {}) => {
   const queryClient = new QueryClient({
     // No wait between the attempts, so a retry does not slow the test down.
@@ -64,7 +66,14 @@ const renderDrawer = ({
   const router = createMemoryRouter([
     {
       path: '/',
-      element: <UserDetailDrawer open selected={selected} onClose={onClose} />,
+      element: (
+        <UserDetailDrawer
+          open
+          selected={selected}
+          onClose={onClose}
+          onDelete={onDelete}
+        />
+      ),
     },
     { path: '/other', element: <p>Other page</p> },
   ]);
@@ -74,7 +83,7 @@ const renderDrawer = ({
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { onClose, invalidate, queryClient, router };
+  return { onClose, onDelete, invalidate, queryClient, router };
 };
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -171,12 +180,29 @@ describe('UserDetailDrawer', () => {
     expect(content).toHaveAttribute('tabindex', '-1');
   });
 
-  it('shows Update enabled and Delete disabled, because deleting is not built yet', async () => {
+  it('shows Update and Delete for a user, and asks to delete it', async () => {
+    const regular: UserListItem = { ...user, role: 'user' };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(jsonResponse({ user: regular }))),
+    );
+    const { onDelete } = renderDrawer({ selected: regular });
+
+    expect(await screen.findByRole('button', { name: 'Update' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(onDelete).toHaveBeenCalledWith(regular);
+  });
+
+  it('has no Delete for an admin, who can only be blocked', async () => {
     mockApi();
     renderDrawer();
 
-    expect(await screen.findByRole('button', { name: 'Update' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
+    await screen.findByRole('button', { name: 'Update' });
+
+    expect(
+      screen.queryByRole('button', { name: 'Delete' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows a user that is not found, without a way to try again', async () => {

@@ -7,16 +7,16 @@ Lets an admin permanently delete the account of a user and their data.
 | **Status**    | In progress                                          |
 | **Issue**     | [#83](https://github.com/Alessia-C/Careme/issues/83) |
 | **Users**     | Admin                                                |
-| **Pages**     | None yet                                             |
+| **Pages**     | Admin home (`/`, detail drawer)                      |
 | **Endpoints** | [`DELETE /api/users/:id`](../api/users-delete.md)    |
 
 ## Behavior
 
-There is no page yet: the admin calls the endpoint.
-
-1. The admin sends the id of a user.
-2. The account is deleted and the answer is empty. An unknown id is answered with "User not found".
-3. The deleted user is refused from their next request.
+1. In the [detail drawer](user-detail.md) of a user the admin presses "Delete". The button is not shown for an admin account, and the list has no delete button.
+2. A confirmation, "Delete user", warns that the account and its data are deleted for good. "Cancel" closes it without calling the API.
+3. "Delete" sends `DELETE /api/users/:id`. The modal, the drawer and the cached detail close, the list asks for its page again and the page shows "User deleted successfully". A user that is already gone (404) counts as deleted.
+4. A failure keeps the modal open with the error and "Try again". A 403 that is not about the target (blocked or no longer admin) ends the session.
+5. The deleted user is refused from their next request.
 
 ## Business rules
 
@@ -42,7 +42,7 @@ There is no page yet: the admin calls the endpoint.
 
 ## Tests
 
-- Unit tests: [`api/users/_routes/remove.test.ts`](../../api/users/_routes/remove.test.ts), [`api/users/_app.test.ts`](../../api/users/_app.test.ts)
+- Unit tests: [`useDeleteUser`](../../src/hooks/useDeleteUser/useDeleteUser.test.tsx), [`DeleteUserModal`](../../src/pages/AdminHomePage/components/DeleteUserModal/DeleteUserModal.test.tsx), [`usersApi`](../../src/lib/users/usersApi.test.ts), [`UserDetailDrawer`](../../src/pages/AdminHomePage/components/UserDetailDrawer/UserDetailDrawer.test.tsx), [`AdminHomePage`](../../src/pages/AdminHomePage/AdminHomePage.test.tsx), [`api/users/_routes/remove.test.ts`](../../api/users/_routes/remove.test.ts), [`api/users/_app.test.ts`](../../api/users/_app.test.ts)
 - E2E tests: None
 
 ## Open decisions
@@ -51,6 +51,7 @@ There is no page yet: the admin calls the endpoint.
 
 ## Changelog
 
-| Date       | Change                 | PR      |
-| ---------- | ---------------------- | ------- |
-| 2026-12-08 | Initial implementation | Pending |
+| Date       | Change                        | PR      |
+| ---------- | ----------------------------- | ------- |
+| 2026-12-08 | Initial implementation        | Pending |
+| 2026-12-12 | Delete from the detail drawer | Pending |

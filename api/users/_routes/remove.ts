@@ -6,9 +6,13 @@ import {
 } from '../../_lib/auth.js';
 import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
 import { requireAdminTargetId, sendUserNotFound } from '../../_lib/users.js';
+import {
+  ADMIN_DELETE_MESSAGE,
+  OWN_ACCOUNT_DELETE_MESSAGE,
+} from '../../../shared/users.js';
 
 const sendAdminTarget = (res: Response) =>
-  res.status(403).json({ message: 'Admin accounts cannot be deleted' });
+  res.status(403).json({ message: ADMIN_DELETE_MESSAGE });
 
 async function deleteTarget(res: Response, token: string, id: string) {
   // Acts as the caller, never with the service role, so RLS applies to the read
@@ -66,9 +70,7 @@ function removeUser(req: Request, res: Response, auth: AuthContext) {
   // The database refuses it too. Lowercased because Postgres reads an uppercase
   // uuid as the same user.
   if (id.toLowerCase() === auth.id) {
-    return res
-      .status(403)
-      .json({ message: 'You cannot delete your own account' });
+    return res.status(403).json({ message: OWN_ACCOUNT_DELETE_MESSAGE });
   }
 
   return deleteTarget(res, requireAccessToken(req), id);

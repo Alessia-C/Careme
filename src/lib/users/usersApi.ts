@@ -1,7 +1,11 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { UnauthorizedError } from '@/lib/api/apiFetch';
 import { request, toFailure, type ApiFailure } from '@/lib/api/apiRequest';
-import { OWN_ACCOUNT_BLOCK_MESSAGE } from '@shared/users';
+import {
+  ADMIN_DELETE_MESSAGE,
+  OWN_ACCOUNT_BLOCK_MESSAGE,
+  OWN_ACCOUNT_DELETE_MESSAGE,
+} from '@shared/users';
 import {
   isObject,
   isRole,
@@ -219,4 +223,34 @@ export function cacheUpdatedUser(
   void queryClient.cancelQueries({ queryKey: detailKey });
   queryClient.setQueryData<User>(detailKey, { ...updated, email });
   void queryClient.invalidateQueries({ queryKey: USERS_LIST_QUERY_KEY });
+}
+
+// `not-allowed`: the API refuses the target (an admin, or the own account).
+// The list does not offer those, so it is only a race or a stale page.
+export type DeleteUserResult =
+  ApiFailure | { ok: true } | { ok: false; reason: 'not-allowed' };
+
+const DELETE_TARGET_MESSAGES: unknown[] = [
+  ADMIN_DELETE_MESSAGE,
+  OWN_ACCOUNT_DELETE_MESSAGE,
+];
+
+// Every 403 but the ones about the target means the session of the admin is
+// over.
+export async function deleteUser(id: string): Promise<DeleteUserResult> {
+  const response = await request(`/api/users/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  if (response?.status === 403) {
+    const body: unknown = await response.json().catch(() => null);
+    if (isObject(body) && DELETE_TARGET_MESSAGES.includes(body.message)) {
+      return { ok: false, reason: 'not-allowed' };
+    }
+    throw new UnauthorizedError();
+  }
+  // A 404 is a success for the user: the account is already gone (deleted by
+  // another admin), and either way it is not in the list.
+  return response?.ok || response?.status === 404
+    ? { ok: true }
+    : toFailure(response);
 }

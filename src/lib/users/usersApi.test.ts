@@ -4,6 +4,7 @@ import { QueryClient } from '@tanstack/react-query';
 import {
   cacheUpdatedUser,
   createUser,
+  deleteUser,
   getUser,
   listUsers,
   updateUser,
@@ -383,5 +384,62 @@ describe('cacheUpdatedUser', () => {
       email: 'chiara.rossi@email.com',
     });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: USERS_LIST_QUERY_KEY });
+  });
+});
+
+describe('deleteUser', () => {
+  it('sends DELETE and succeeds on 204', async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 204 }));
+
+    expect(await deleteUser('u1')).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledWith('/api/users/u1', {
+      method: 'DELETE',
+    });
+  });
+
+  it('is a success on 404: the account is already gone', async () => {
+    mockFetch(new Response(null, { status: 404 }));
+
+    expect(await deleteUser('u1')).toEqual({ ok: true });
+  });
+
+  it.each([
+    'Admin accounts cannot be deleted',
+    'You cannot delete your own account',
+  ])(
+    'reports not-allowed on the 403 "%s", without ending the session',
+    async (message) => {
+      mockFetch(jsonResponse({ message }, 403));
+
+      expect(await deleteUser('u1')).toEqual({
+        ok: false,
+        reason: 'not-allowed',
+      });
+    },
+  );
+
+  it('throws UnauthorizedError on any other 403, so the session ends', async () => {
+    mockFetch(
+      jsonResponse({ message: 'Admin access required' }, 403),
+      jsonResponse({ message: 'User cannot be deleted' }, 403),
+      new Response(null, { status: 403 }),
+    );
+
+    await expect(deleteUser('u1')).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(deleteUser('u1')).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(deleteUser('u1')).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it('reports the rate limit on 429 and a failure on 500', async () => {
+    mockFetch(
+      new Response(null, { status: 429 }),
+      new Response(null, { status: 500 }),
+    );
+
+    expect(await deleteUser('u1')).toEqual({
+      ok: false,
+      reason: 'rate-limited',
+    });
+    expect(await deleteUser('u1')).toEqual({ ok: false, reason: 'failed' });
   });
 });

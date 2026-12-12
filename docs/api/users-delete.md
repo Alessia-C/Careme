@@ -1,6 +1,6 @@
 # `DELETE /api/users/:id`
 
-Permanently deletes the account of a user with role `user` and their data. Admins only; admin accounts can be blocked, not deleted. No page calls it yet.
+Permanently deletes the account of a user with role `user` and their data. Admins only; admin accounts can be blocked, not deleted. The "Delete" button of the user detail drawer calls it ([User delete](../features/user-delete.md)).
 
 |            |                                                                                          |
 | ---------- | ---------------------------------------------------------------------------------------- |
