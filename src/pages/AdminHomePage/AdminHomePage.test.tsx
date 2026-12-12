@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { QueryCache } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   handleUnauthorized,
   setUnauthorizedHandler,
 } from '@/lib/api/unauthorized';
+import { FEEDBACK_AUTO_CLOSE_MS } from '@/lib/feedbackMessages';
 import AdminHomePage from './AdminHomePage';
 
 const makeUsers = (count: number, start = 0) =>
@@ -34,12 +36,17 @@ const mockFetch = (...responses: Response[]) => {
 const pagination = () =>
   screen.getByRole('navigation', { name: 'Table pagination' });
 
-const renderPage = () =>
+// A data router: the drawer asks it to confirm leaving with unsaved changes.
+const renderWithClient = (client: QueryClient) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <AdminHomePage />
+    <QueryClientProvider client={client}>
+      <RouterProvider
+        router={createMemoryRouter([{ path: '/', element: <AdminHomePage /> }])}
+      />
     </QueryClientProvider>,
   );
+
+const renderPage = () => renderWithClient(new QueryClient());
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -308,19 +315,131 @@ describe('AdminHomePage', () => {
     const unregister = setUnauthorizedHandler(onUnauthorized);
     mockFetch(new Response(null, { status: 403 }));
 
-    render(
-      <QueryClientProvider
-        client={
-          new QueryClient({
-            queryCache: new QueryCache({ onError: handleUnauthorized }),
-          })
-        }
-      >
-        <AdminHomePage />
-      </QueryClientProvider>,
+    renderWithClient(
+      new QueryClient({
+        queryCache: new QueryCache({ onError: handleUnauthorized }),
+      }),
     );
 
     await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
     unregister();
+  });
+
+  it('opens the Create User drawer from the header button', async () => {
+    const user = userEvent.setup();
+    mockFetch(jsonResponse({ users: makeUsers(1), total: 1 }));
+    renderPage();
+    await screen.findByRole('table');
+
+    await user.click(screen.getByRole('button', { name: 'Add user' }));
+
+    const drawer = screen.getByRole('dialog', { name: 'Create User' });
+    expect(within(drawer).getByLabelText('First name*')).toBeInTheDocument();
+    expect(within(drawer).getByLabelText('Email*')).toBeInTheDocument();
+  });
+
+  it('creates a user, shows the success message and asks the list again', async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFetch(
+      jsonResponse({ users: makeUsers(1), total: 1 }),
+      jsonResponse({ user: { id: 'n1' }, recoveryEmailSent: true }, 201),
+      jsonResponse({ users: makeUsers(2), total: 2 }),
+    );
+    renderPage();
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Add user' }));
+
+    await user.type(screen.getByLabelText('First name*'), 'Anna');
+    await user.type(screen.getByLabelText('Last name*'), 'Rossi');
+    await user.type(screen.getByLabelText('Email*'), 'anna@example.com');
+    await user.click(screen.getByRole('button', { name: 'Create User' }));
+
+    expect(
+      await screen.findByText('User created successfully'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('An email to set the password was sent.'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(pagination()).toHaveTextContent('1–2 of 2'));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  describe('the message after creating a user', () => {
+    const createUser = async (user: ReturnType<typeof userEvent.setup>) => {
+      await screen.findByRole('table');
+      await user.click(screen.getByRole('button', { name: 'Add user' }));
+      await user.type(screen.getByLabelText('First name*'), 'Anna');
+      await user.type(screen.getByLabelText('Last name*'), 'Rossi');
+      await user.type(screen.getByLabelText('Email*'), 'anna@example.com');
+      await user.click(screen.getByRole('button', { name: 'Create User' }));
+    };
+
+    const setup = (recoveryEmailSent: boolean) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      mockFetch(
+        jsonResponse({ users: makeUsers(1), total: 1 }),
+        jsonResponse({ user: { id: 'n1' }, recoveryEmailSent }, 201),
+        jsonResponse({ users: makeUsers(2), total: 2 }),
+      );
+      renderPage();
+      return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    };
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('goes away by itself when the user was created and the email sent', async () => {
+      const user = setup(true);
+      await createUser(user);
+      const message = await screen.findByText('User created successfully');
+
+      act(() => {
+        vi.advanceTimersByTime(FEEDBACK_AUTO_CLOSE_MS + 1000);
+      });
+
+      expect(message).not.toBeInTheDocument();
+    });
+
+    it('stays when the email was not sent, until the admin closes it', async () => {
+      const user = setup(false);
+      await createUser(user);
+      expect(await screen.findByText(/could not be sent/)).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(FEEDBACK_AUTO_CLOSE_MS * 3);
+      });
+
+      expect(screen.getByText(/could not be sent/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Close message' }));
+
+      expect(screen.queryByText(/could not be sent/)).not.toBeInTheDocument();
+    });
+
+    it('has no close button on the success message', async () => {
+      const user = setup(true);
+      await createUser(user);
+      await screen.findByText('User created successfully');
+
+      expect(
+        screen.queryByRole('button', { name: 'Close message' }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it('starts every drawer with an empty form', async () => {
+    const user = userEvent.setup();
+    mockFetch(jsonResponse({ users: makeUsers(1), total: 1 }));
+    renderPage();
+    await screen.findByRole('table');
+
+    await user.click(screen.getByRole('button', { name: 'Add user' }));
+    await user.type(screen.getByLabelText('First name*'), 'Anna');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    await user.click(screen.getByRole('button', { name: 'Add user' }));
+
+    expect(screen.getByLabelText('First name*')).toHaveValue('');
   });
 });

@@ -30,11 +30,11 @@ Lets an admin see all registered users, to monitor and manage the accounts. The 
 - The list can change without the admin (signups, another admin blocking an account), so a page is fresh for 30 seconds only. The page does not poll, and focus and reconnect do not ask again. "Try again" does.
 - If users are deleted and the current page ends up past the last one, the page goes back to the last page, and the other pages already read are asked again, because their totals are out of date.
 - Roles are shown as User and Admin, statuses as Active and Blocked. The Figma mock shows a "Pending" status that the database does not have.
-- Users are sorted by last name and first name, ignoring case. Missing names are returned as empty strings and sorted last.
+- Users are sorted by creation date, newest first, with the id as tie-break. A user just created is the first one of the first page. Missing names are returned as empty strings.
 
 ## Data
 
-Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the email of `auth.users`, through the `list_users` function ([migration](../../supabase/migrations/20261207120000_add_list_users.sql)). Writes nothing.
+Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the email of `auth.users`, through the `list_users` function ([migration](../../supabase/migrations/20261207120000_add_list_users.sql), order changed by [this one](../../supabase/migrations/20261212120000_order_list_users_by_creation.sql)), and `profiles.created_at` for the order. Writes nothing.
 
 ## Security and access
 
@@ -55,10 +55,12 @@ Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the ema
 ## Open decisions
 
 - **Done on 2026-12-07:** the migration is applied to the Supabase project with `supabase db push`, approved by the project owner.
+- **Done on 2026-12-12:** [`20261212120000_order_list_users_by_creation.sql`](../../supabase/migrations/20261212120000_order_list_users_by_creation.sql) (order by creation date) is applied with `supabase db push`, approved by the project owner.
 - Refused callers (`user`, blocked admin, revoked session, anonymous), pagination limits and the 500 ms target are not verified against the database (project owner).
 - Whether names may hold control or text direction characters, which are accepted today. [Account](account.md#open-decisions) asks to decide it before admins can list users (project owner).
 
-- Out of scope for now: search, "Add User", the Actions menu on each row and the deletion alert.
+- "Add user" in the header opens the drawer of [user creation](user-create.md).
+- Out of scope for now: search, the Actions menu on each row and the deletion alert.
 - The table follows the structure of a mock-up screenshot, with the colors of the existing tokens (not the exact colors of a Figma node). To check against the design (project owner).
 
 ## Changelog
@@ -67,3 +69,4 @@ Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the ema
 | ---------- | ------------------------------------------------------------------------- | --- |
 | 2026-12-07 | Initial implementation                                                    | TBD |
 | 2026-12-09 | Admin home table with avatar, role pill, status dot and footer pagination | TBD |
+| 2026-12-12 | List sorted by creation date, newest first                                | TBD |

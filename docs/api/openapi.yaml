@@ -697,8 +697,8 @@ paths:
       tags: [Users]
       summary: Lists all users (admin only)
       description: |
-        Every role and status, sorted by last name and first name, ignoring
-        case. `Cache-Control: no-store`.
+        Every role and status, sorted by creation date, newest first.
+        `Cache-Control: no-store`.
       security:
         - bearerAuth: []
         - accessCookie: []
