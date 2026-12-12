@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ProductSearch, { SEARCH_DEBOUNCE_MS } from './ProductSearch';
 
-const getSearchbox = () => screen.getByRole('searchbox', { name: 'Search' });
+const getSearchbox = () =>
+  screen.getByRole('searchbox', { name: 'Search products by name or brand' });
 
 afterEach(() => {
   vi.useRealTimers();

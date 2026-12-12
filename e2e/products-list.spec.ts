@@ -78,7 +78,9 @@ test('the search filters the list and clearing it restores it', async ({
   await page.goto('/');
   await expect(page.getByRole('article')).toHaveCount(3);
 
-  const search = page.getByRole('searchbox', { name: 'Search' });
+  const search = page.getByRole('searchbox', {
+    name: 'Search products by name or brand',
+  });
   await search.fill('  Product 1  ');
   await search.press('Enter');
   await expect(page.getByRole('article')).toHaveCount(1);
@@ -88,6 +90,26 @@ test('the search filters the list and clearing it restores it', async ({
 
   await search.fill('');
   await expect(page.getByRole('article')).toHaveCount(3);
+});
+
+test('the search filters the list after a pause, without Enter', async ({
+  page,
+}) => {
+  await mockApi(page, (params) => {
+    const term = params.get('search');
+    const products = makeProducts(3).filter(
+      (product) => !term || product.name.includes(term),
+    );
+    return { products, total: products.length };
+  });
+  await page.goto('/');
+  await expect(page.getByRole('article')).toHaveCount(3);
+
+  await page
+    .getByRole('searchbox', { name: 'Search products by name or brand' })
+    .fill('Product 1');
+
+  await expect(page.getByRole('article')).toHaveCount(1);
 });
 
 test('a search with no match keeps the field and the Add button', async ({
@@ -101,7 +123,9 @@ test('a search with no match keeps the field and the Add button', async ({
   await page.goto('/');
   await expect(page.getByRole('article')).toHaveCount(3);
 
-  const search = page.getByRole('searchbox', { name: 'Search' });
+  const search = page.getByRole('searchbox', {
+    name: 'Search products by name or brand',
+  });
   await search.fill('zzz');
   await search.press('Enter');
 
@@ -123,7 +147,9 @@ test('a term with forbidden characters shows an error and sends no request', asy
   await expect(page.getByRole('article')).toHaveCount(3);
   const before = requests.length;
 
-  const search = page.getByRole('searchbox', { name: 'Search' });
+  const search = page.getByRole('searchbox', {
+    name: 'Search products by name or brand',
+  });
   await search.fill('50%');
   await search.press('Enter');
 

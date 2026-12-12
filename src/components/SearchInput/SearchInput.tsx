@@ -13,11 +13,13 @@ interface SearchInputProps extends Omit<
   status?: FieldStatus;
 }
 
-// No visible label in the design: the input is named through aria-label.
+// No visible label in the design: the input is named through aria-label,
+// "Search" unless the page gives a more specific one.
 const SearchInput = ({
   helperText = 'Type and press Enter to search',
   status = 'default',
   disabled,
+  'aria-label': ariaLabel = 'Search',
   ...rest
 }: SearchInputProps) => {
   const id = useId();
@@ -44,7 +46,7 @@ const SearchInput = ({
         id={id}
         disabled={disabled}
         type="search"
-        aria-label="Search"
+        aria-label={ariaLabel}
         className={fieldStyles.control}
         aria-invalid={status === 'error' || undefined}
         aria-describedby={helperText ? `${id}-helper` : undefined}

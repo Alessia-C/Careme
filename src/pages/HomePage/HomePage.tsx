@@ -125,26 +125,25 @@ function HomePage() {
   return (
     <div ref={pageRef} tabIndex={-1} className={styles.page}>
       <title>Your products – Careme</title>
+      {/* The design has no visible title: the page keeps its h1 for assistive
+          technology, in every state, so the headings of the states (h2) always
+          have one above them. */}
+      <VisuallyHidden as="h1">Your products</VisuallyHidden>
       {showToolbar && (
-        <>
-          {/* The design has no visible title: the page keeps its h1 for
-              assistive technology. */}
-          <VisuallyHidden as="h1">Your products</VisuallyHidden>
-          <div className={styles.toolbar}>
-            <ProductSearch onSearch={setSearch} />
-            {/* The label is short, as in the design; the accessible name says
+        <div className={styles.toolbar}>
+          <ProductSearch onSearch={setSearch} />
+          {/* The label is short, as in the design; the accessible name says
                 what is added. It contains the visible text (WCAG 2.5.3). */}
-            <div className={styles.addAction}>
-              <Button
-                label="Add"
-                aria-label="Add product"
-                size="large"
-                fullWidth
-                onClick={openDrawer}
-              />
-            </div>
+          <div className={styles.addAction}>
+            <Button
+              label="Add"
+              aria-label="Add product"
+              size="large"
+              fullWidth
+              onClick={openDrawer}
+            />
           </div>
-        </>
+        </div>
       )}
 
       {/* Always in the page, and only its text changes: a live region that

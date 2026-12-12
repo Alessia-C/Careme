@@ -60,9 +60,10 @@ describe('HomePage: loading', () => {
       'role',
       'status',
     );
+    // The page title is there from the start, for assistive technology.
     expect(
-      screen.queryByRole('heading', { level: 1, name: 'Your products' }),
-    ).not.toBeInTheDocument();
+      screen.getByRole('heading', { level: 1, name: 'Your products' }),
+    ).toBeInTheDocument();
   });
 
   it('keeps its own live region in the page, empty', () => {
@@ -94,8 +95,8 @@ describe('HomePage: first access', () => {
       await screen.findByRole('heading', { name: 'Add your product' }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { level: 1, name: 'Your products' }),
-    ).not.toBeInTheDocument();
+      screen.getByRole('heading', { level: 1, name: 'Your products' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         'Start by adding your first product to manage your catalog',
@@ -318,7 +319,8 @@ describe('HomePage: search', () => {
       return jsonResponse({ products, total: products.length });
     });
 
-  const getSearchbox = () => screen.getByRole('searchbox', { name: 'Search' });
+  const getSearchbox = () =>
+    screen.getByRole('searchbox', { name: 'Search products by name or brand' });
 
   it('enables the search field', async () => {
     mockProducts(makeProducts(3));
@@ -341,6 +343,21 @@ describe('HomePage: search', () => {
       `/api/products?offset=0&limit=${PRODUCTS_PAGE_SIZE}&search=Product+1`,
       undefined,
     );
+  });
+
+  it('filters the list after a pause in typing, without Enter', async () => {
+    const fetchMock = mockSearchApi();
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole('article');
+
+    await user.type(getSearchbox(), 'Product 1');
+
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
+    // One request for the whole term: none for the keys in between.
+    expect(
+      fetchMock.mock.calls.filter(([url]) => String(url).includes('search=')),
+    ).toHaveLength(1);
   });
 
   it('restores the full list when the field is cleared', async () => {
@@ -366,6 +383,9 @@ describe('HomePage: search', () => {
     await user.type(getSearchbox(), '50%{Enter}');
 
     expect(getSearchbox()).toBeInvalid();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Search contains invalid characters',
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -412,6 +432,7 @@ describe('HomePage: search', () => {
     await user.type(getSearchbox(), 'Product 1{Enter}');
 
     expect(screen.getAllByRole('article')).toHaveLength(3);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading products…');
     release();
     await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
   });

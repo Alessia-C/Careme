@@ -69,6 +69,7 @@ const ProductSearch = ({ onSearch }: ProductSearchProps) => {
       <SearchInput
         value={term}
         onChange={handleChange}
+        aria-label="Search products by name or brand"
         placeholder="Search by name or brand"
         autoComplete="off"
         helperText={error ?? ''}
