@@ -1,10 +1,8 @@
-import { PRODUCT_SEARCH_MAX_LENGTH } from '@shared/products';
+import {
+  PRODUCT_SEARCH_MAX_LENGTH,
+  SEARCH_FORBIDDEN_CHARACTERS,
+} from '@shared/products';
 import { hasNulCharacter } from '@shared/validation';
-
-// The same characters the API rejects (SEARCH_FORBIDDEN_CHARACTERS in
-// api/products/_routes/list.ts): the server stays the one that decides, this
-// only saves the user a round trip and a misleading generic error.
-const SEARCH_FORBIDDEN_CHARACTERS = /[%_\\*",()]/;
 
 // Returns the message to show for an invalid search term, null when it is fine.
 export function getSearchError(term: string): string | null {
