@@ -30,7 +30,7 @@ Lets an admin see all registered users, to monitor and manage the accounts. The 
 ## Business rules
 
 - Every registered user is listed, other admins and `blocked` users included, so that an admin can block and unblock them. The admin who is signed in is not: the database function leaves them out of the page and of the total, so they cannot block themselves from the list. It is done by the migration [`20261212130000_exclude_caller_from_list_users.sql`](../../supabase/migrations/20261212130000_exclude_caller_from_list_users.sql), applied on 2026-12-12.
-- The search runs in the `list_users` function, because the emails are in `auth.users`. `%`, `_` and `\` are escaped there, so they never act as wildcards (the API also rejects them, as the product search does). Admins and `blocked` users are found too; the signed-in admin is still left out. The term is not logged or sent to Sentry, because it can be an email. The rules of the term are in `shared/search.ts`, used by the product list too. The migration [`20261212140000_add_search_to_list_users.sql`](../../supabase/migrations/20261212140000_add_search_to_list_users.sql) replaces the function (a new `p_search` argument) and is **not applied yet**.
+- The search runs in the `list_users` function, because the emails are in `auth.users`. `%`, `_` and `\` are escaped there, so they never act as wildcards (the API also rejects them, as the product search does). Admins and `blocked` users are found too; the signed-in admin is still left out. The term is not logged or sent to Sentry, because it can be an email. The rules of the term are in `shared/search.ts`, used by the product list too. The migration [`20261212140000_add_search_to_list_users.sql`](../../supabase/migrations/20261212140000_add_search_to_list_users.sql) replaces the function (a new `p_search` argument), applied on 2026-12-12.
 - Pages hold 10 users by default and 20 at most. "Rows per page" offers 5, 10 and 20.
 - The list can change without the admin (signups, another admin blocking an account), so a page is fresh for 30 seconds only. The page does not poll, and focus and reconnect do not ask again. "Try again" does.
 - If users are deleted and the current page ends up past the last one, the page goes back to the last page, and the other pages already read are asked again, because their totals are out of date.
@@ -54,14 +54,14 @@ Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the ema
 - Unit tests, frontend: [`usersApi.test.ts`](../../src/lib/users/usersApi.test.ts), [`useUsers.test.tsx`](../../src/hooks/useUsers/useUsers.test.tsx), [`useUsersPagination.test.tsx`](../../src/hooks/useUsersPagination/useUsersPagination.test.tsx), [`SearchField.test.tsx`](../../src/components/SearchField/SearchField.test.tsx), [`search.test.ts`](../../shared/search.test.ts), [`UsersListContent.test.tsx`](../../src/pages/AdminHomePage/components/UsersListContent/UsersListContent.test.tsx), [`Table.test.tsx`](../../src/components/Table/Table.test.tsx), [`TablePagination.test.tsx`](../../src/components/Table/TablePagination.test.tsx), [`UsersTable.test.tsx`](../../src/pages/AdminHomePage/components/UsersTable/UsersTable.test.tsx), [`AdminHomePage.test.tsx`](../../src/pages/AdminHomePage/AdminHomePage.test.tsx)
 - Wiring over HTTP: [`api/users/_app.test.ts`](../../api/users/_app.test.ts)
 - E2E tests: [`e2e/users-list.spec.ts`](../../e2e/users-list.spec.ts) (API mocked, no real data)
-- The SQL function has no automated test, and the search has not been checked against the database yet.
+- The SQL function has no automated test, and the search results (partial and case-insensitive match, escaped wildcards, filtered `total`) have not been checked against the database yet.
 - Manual check on 2026-12-07 (Swagger UI, `vercel dev`): the call of an admin works.
 
 ## Open decisions
 
 - **Done on 2026-12-07:** the migration is applied to the Supabase project with `supabase db push`, approved by the project owner.
 - **Done on 2026-12-12:** [`20261212120000_order_list_users_by_creation.sql`](../../supabase/migrations/20261212120000_order_list_users_by_creation.sql) (order by creation date) is applied with `supabase db push`, approved by the project owner.
-- **To do:** apply [`20261212140000_add_search_to_list_users.sql`](../../supabase/migrations/20261212140000_add_search_to_list_users.sql) with `supabase db push`, once the project owner approves. Until then `GET /api/users` fails with a 500 in an environment that has the new API code, because the three-argument function does not exist (project owner).
+- **Done on 2026-12-12:** [`20261212140000_add_search_to_list_users.sql`](../../supabase/migrations/20261212140000_add_search_to_list_users.sql) (search) is applied with `supabase db push`, approved by the project owner.
 - Refused callers (`user`, blocked admin, revoked session, anonymous), pagination limits and the 500 ms target are not verified against the database (project owner).
 - Whether names may hold control or text direction characters, which are accepted today. [Account](account.md#open-decisions) asks to decide it before admins can list users (project owner).
 
