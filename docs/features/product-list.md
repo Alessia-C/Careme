@@ -33,6 +33,7 @@ Lets a logged-in user see their own products on the home page, newest first, and
 - The search field (placeholder "Search by name or brand") is applied on the product name and brand, ignoring the case. It searches when the user presses Enter, or 400 ms after the last key (`SEARCH_DEBOUNCE_MS` in `ProductSearch`), whichever comes first. The term is trimmed first.
 - Clearing the field restores the full list without pressing Enter.
 - While a new search loads, the previous list stays on screen (no loader, the field keeps the focus).
+- When the term changes, the request still running for the previous term is cancelled (React Query passes an `AbortSignal` down to `fetch`); a cancelled request never shows an error.
 - Before sending, the client rejects what the API would reject, with an inline error under the field and no request: a term with `%`, `_`, `\`, `*`, `"`, `,`, `(`, `)` or a NUL character shows "Search contains invalid characters"; a term longer than 100 characters shows "Search is too long (max 100 characters)". Typing again dismisses the error.
 
 ### States

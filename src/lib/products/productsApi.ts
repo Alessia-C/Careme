@@ -60,11 +60,12 @@ const isProductListPage = (
   body.products.every(isProductListItem) &&
   typeof body.total === 'number';
 
-export async function listProducts({
-  search,
-  offset,
-  limit,
-}: ListProductsParams): Promise<ListProductsResult> {
+// The signal cancels the request: React Query passes it so a search that is
+// replaced by a newer one stops its fetch.
+export async function listProducts(
+  { search, offset, limit }: ListProductsParams,
+  signal?: AbortSignal,
+): Promise<ListProductsResult> {
   const params = new URLSearchParams({
     offset: String(offset),
     limit: String(limit),
@@ -73,7 +74,10 @@ export async function listProducts({
     params.set('search', search);
   }
 
-  const response = await request(`/api/products?${params}`);
+  const response = await request(
+    `/api/products?${params}`,
+    signal ? { signal } : undefined,
+  );
   if (!response?.ok) {
     return toFailure(response);
   }

@@ -117,6 +117,17 @@ describe('listProducts', () => {
     );
   });
 
+  it('passes the abort signal to fetch', async () => {
+    const fetchMock = mockFetch(jsonResponse(page));
+    const { signal } = new AbortController();
+
+    await listProducts({ search: '', offset: 0, limit: 12 }, signal);
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/products?offset=0&limit=12', {
+      signal,
+    });
+  });
+
   it('sends the search term, encoded', async () => {
     const fetchMock = mockFetch(jsonResponse(page));
 
