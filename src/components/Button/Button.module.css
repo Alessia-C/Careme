@@ -41,7 +41,7 @@
 
 /* red-600 gives white text only 4.47:1: the base is red-800 (9.32:1). */
 .error {
-  --btn-base: var(--color-red-800);
+  --btn-base: var(--color-red-600);
   --btn-hover: var(--color-red-800);
   --btn-press: var(--color-red-900);
   --btn-focus: var(--color-red-900);

@@ -46,9 +46,12 @@ async function mockApi(page: Page, updateStatus = 200) {
 const editDrawer = (page: Page) =>
   page.getByRole('dialog', { name: 'Update Product' });
 
+// With the keyboard, because WebKit does not focus a button on a click: there
+// is then no button to give the focus back to, whatever the drawer does.
 async function openEdit(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Detail Eye Palette' }).click();
+  await page.getByRole('button', { name: 'Detail Eye Palette' }).focus();
+  await page.keyboard.press('Enter');
   await page
     .getByRole('dialog', { name: 'Eye Palette' })
     .getByRole('button', { name: 'Update' })
@@ -140,14 +143,7 @@ test('Cancel with changes asks first, and Discard goes back to the details', asy
 // the drawer then gives the focus to the button that opened it.
 test('Discard after Esc closes the drawer and gives the focus back to Detail', async ({
   page,
-  browserName,
 }) => {
-  // WebKit does not give the focus back to the button that opened the drawer
-  // after Discard: the drawer closes with the focus on the page.
-  test.fixme(
-    browserName === 'webkit',
-    'the focus is lost on WebKit after Discard',
-  );
   const updated = await mockApi(page);
   await openEdit(page);
   await editDrawer(page).getByLabel('Name*').fill('Lip Gloss');
@@ -167,14 +163,7 @@ test('Discard after Esc closes the drawer and gives the focus back to Detail', a
 
 test('Discard after the close button closes the drawer and gives the focus back to Detail', async ({
   page,
-  browserName,
 }) => {
-  // WebKit does not give the focus back to the button that opened the drawer
-  // after Discard: the drawer closes with the focus on the page.
-  test.fixme(
-    browserName === 'webkit',
-    'the focus is lost on WebKit after Discard',
-  );
   await mockApi(page);
   await openEdit(page);
   await editDrawer(page).getByLabel('Name*').fill('Lip Gloss');
