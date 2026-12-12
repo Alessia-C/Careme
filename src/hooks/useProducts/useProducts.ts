@@ -33,12 +33,11 @@ export function useProducts(search: string) {
   const query = useInfiniteQuery({
     queryKey: [...PRODUCTS_LIST_QUERY_KEY, search],
     initialPageParam: 0,
-    queryFn: async ({ pageParam }) => {
-      const result = await listProducts({
-        search,
-        offset: pageParam,
-        limit: PRODUCTS_PAGE_SIZE,
-      });
+    queryFn: async ({ pageParam, signal }) => {
+      const result = await listProducts(
+        { search, offset: pageParam, limit: PRODUCTS_PAGE_SIZE },
+        signal,
+      );
       // listProducts reports failures as values; React Query needs a throw to
       // enter the error state.
       if (!result.ok) {

@@ -232,7 +232,7 @@ describe('HomePage: product list', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       `/api/products?offset=0&limit=${PRODUCTS_PAGE_SIZE}`,
-      undefined,
+      { signal: expect.any(AbortSignal) },
     );
   });
 
@@ -341,7 +341,7 @@ describe('HomePage: search', () => {
     await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
     expect(fetchMock).toHaveBeenCalledWith(
       `/api/products?offset=0&limit=${PRODUCTS_PAGE_SIZE}&search=Product+1`,
-      undefined,
+      { signal: expect.any(AbortSignal) },
     );
   });
 

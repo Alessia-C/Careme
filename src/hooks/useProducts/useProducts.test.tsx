@@ -51,7 +51,7 @@ describe('useProducts', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       `/api/products?offset=0&limit=${PRODUCTS_PAGE_SIZE}`,
-      undefined,
+      { signal: expect.any(AbortSignal) },
     );
     expect(result.current.products).toHaveLength(2);
     expect(result.current.total).toBe(2);
@@ -66,7 +66,7 @@ describe('useProducts', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       `/api/products?offset=0&limit=${PRODUCTS_PAGE_SIZE}&search=serum`,
-      undefined,
+      { signal: expect.any(AbortSignal) },
     );
   });
 
@@ -88,7 +88,7 @@ describe('useProducts', () => {
 
     expect(fetchMock).toHaveBeenLastCalledWith(
       `/api/products?offset=${PRODUCTS_PAGE_SIZE}&limit=${PRODUCTS_PAGE_SIZE}`,
-      undefined,
+      { signal: expect.any(AbortSignal) },
     );
     await waitFor(() =>
       expect(result.current.products).toHaveLength(PRODUCTS_PAGE_SIZE + 3),
@@ -118,6 +118,30 @@ describe('useProducts', () => {
     );
     const ids = result.current.products.map((product) => product.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('aborts the request of a search that a newer one replaces', async () => {
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init?: RequestInit) => {
+        if (init?.signal) {
+          signals.push(init.signal);
+        }
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('Aborted', 'AbortError')),
+          );
+        });
+      }),
+    );
+    const { result, rerender } = renderProducts('se');
+    await waitFor(() => expect(signals).toHaveLength(1));
+
+    rerender({ term: 'ser' });
+
+    await waitFor(() => expect(signals[0].aborted).toBe(true));
+    expect(result.current.isError).toBe(false);
   });
 
   it('enters the error state when the request fails', async () => {
