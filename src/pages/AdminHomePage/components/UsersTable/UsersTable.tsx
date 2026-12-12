@@ -1,8 +1,10 @@
+import { useMemo } from 'react';
+import menuButton from '@/assets/icons/menu-button.svg';
 import Table, { type TableColumn } from '@/components/Table/Table';
 import TablePagination from '@/components/Table/TablePagination';
 import { getUserInitials } from '@/lib/account/userInitials';
+import { ROLE_LABELS, STATUS_LABELS } from '@/lib/users/userLabels';
 import type { UserListItem } from '@/lib/users/usersApi';
-import type { Role, UserStatus } from '@shared/validation';
 import styles from './UsersTable.module.css';
 
 interface UsersTablePagination {
@@ -19,17 +21,9 @@ interface UsersTablePagination {
 interface UsersTableProps {
   users: UserListItem[];
   pagination: UsersTablePagination;
+  // The admin chose a user to see.
+  onSelect: (user: UserListItem) => void;
 }
-
-const ROLE_LABELS: Record<Role, string> = {
-  user: 'User',
-  admin: 'Admin',
-};
-
-const STATUS_LABELS: Record<UserStatus, string> = {
-  active: 'Active',
-  blocked: 'Blocked',
-};
 
 // A profile can have no name: the cell shows a dash, not an empty box.
 function getFullName({ first_name, last_name }: UserListItem) {
@@ -37,7 +31,16 @@ function getFullName({ first_name, last_name }: UserListItem) {
   return fullName === '' ? '—' : fullName;
 }
 
-const COLUMNS: TableColumn<UserListItem>[] = [
+// What names the user to a screen reader: the email stands in for a missing
+// name, so every button has a different, non-empty name.
+const getLabelOf = (user: UserListItem) => {
+  const fullName = getFullName(user);
+  return fullName === '—' ? user.email : fullName;
+};
+
+const getColumns = (
+  onSelect: (user: UserListItem) => void,
+): TableColumn<UserListItem>[] => [
   {
     id: 'name',
     header: 'Name',
@@ -80,19 +83,38 @@ const COLUMNS: TableColumn<UserListItem>[] = [
       </span>
     ),
   },
+  {
+    id: 'actions',
+    header: 'Actions',
+    cell: (user) => (
+      <button
+        type="button"
+        className={styles.menuButton}
+        aria-label={`Open details of ${getLabelOf(user)}`}
+        onClick={() => onSelect(user)}
+      >
+        {/* Decorative: the button has its own name. */}
+        <img src={menuButton} alt="" />
+      </button>
+    ),
+  },
 ];
 
 const getUserKey = (user: UserListItem) => user.id;
 
-// The users of the admin list, read only, with the pagination in its footer.
-const UsersTable = ({ users, pagination }: UsersTableProps) => (
-  <Table
-    label="Users"
-    columns={COLUMNS}
-    rows={users}
-    getRowKey={getUserKey}
-    footer={<TablePagination {...pagination} />}
-  />
-);
+// The users of the admin list, with the pagination in its footer.
+const UsersTable = ({ users, pagination, onSelect }: UsersTableProps) => {
+  // Same columns while the page keeps the same onSelect.
+  const columns = useMemo(() => getColumns(onSelect), [onSelect]);
+  return (
+    <Table
+      label="Users"
+      columns={columns}
+      rows={users}
+      getRowKey={getUserKey}
+      footer={<TablePagination {...pagination} />}
+    />
+  );
+};
 
 export default UsersTable;

@@ -21,6 +21,7 @@ const renderContent = (
     onNext: vi.fn(),
     onPageSizeChange: vi.fn(),
     onRetry: vi.fn(),
+    onSelect: vi.fn(),
   };
   render(
     <UsersListContent

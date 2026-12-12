@@ -1,6 +1,6 @@
 # `GET /api/users/:id`
 
-Returns the details of one user, for the admin user drawer. Admins only. No page calls it yet.
+Returns the details of one user, for the admin user drawer. Admins only. Called by the user detail drawer of the admin home.
 
 > **Applied.** The migration [`20261209120000_add_get_user.sql`](../../supabase/migrations/20261209120000_add_get_user.sql) is applied to the Supabase project since 2026-12-08, with `supabase db push` approved by the project owner. Before that the endpoint answered `500` to an admin.
 

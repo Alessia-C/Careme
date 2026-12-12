@@ -1,8 +1,9 @@
 # `GET /api/users`
 
-Returns a page of all registered users, for the admin list view. Admins only. The admin home calls it, a page at a time.
+Returns a page of the registered users except the admin who asks, for the admin list view. Admins only. The admin home calls it, a page at a time.
 
 > **Applied.** The migration [`20261207120000_add_list_users.sql`](../../supabase/migrations/20261207120000_add_list_users.sql) is applied to the Supabase project since 2026-12-07. Before that the endpoint answered `500` to an admin.
+> The caller is left out by [`20261212130000_exclude_caller_from_list_users.sql`](../../supabase/migrations/20261212130000_exclude_caller_from_list_users.sql), applied on 2026-12-12.
 > The order by creation date comes from [`20261212120000_order_list_users_by_creation.sql`](../../supabase/migrations/20261212120000_order_list_users_by_creation.sql), applied on 2026-12-12.
 
 |            |                                                                                          |
@@ -44,18 +45,18 @@ None
 
 Sent with `Cache-Control: no-store`.
 
-| Field                | Type      | Description                        |
-| -------------------- | --------- | ---------------------------------- |
-| `users`              | `array`   | The page, empty after the last one |
-| `users[].id`         | `uuid`    | User id                            |
-| `users[].first_name` | `string`  | `""` when the profile has none     |
-| `users[].last_name`  | `string`  | `""` when the profile has none     |
-| `users[].email`      | `string`  | Email of the Supabase Auth user    |
-| `users[].role`       | `string`  | `user` or `admin`                  |
-| `users[].status`     | `string`  | `active` or `blocked`              |
-| `total`              | `integer` | All registered users, all pages    |
+| Field                | Type      | Description                         |
+| -------------------- | --------- | ----------------------------------- |
+| `users`              | `array`   | The page, empty after the last one  |
+| `users[].id`         | `uuid`    | User id                             |
+| `users[].first_name` | `string`  | `""` when the profile has none      |
+| `users[].last_name`  | `string`  | `""` when the profile has none      |
+| `users[].email`      | `string`  | Email of the Supabase Auth user     |
+| `users[].role`       | `string`  | `user` or `admin`                   |
+| `users[].status`     | `string`  | `active` or `blocked`               |
+| `total`              | `integer` | All users but the caller, all pages |
 
-All users are listed, whatever their role and status. They are sorted by creation date, newest first, with the id as tie-break, so the pages are stable. A user just created ([`POST /api/users`](users-create.md)) is the first one of the first page.
+All users are listed, whatever their role and status, except the admin who makes the request (the database function leaves out `auth.uid()`, in the page and in the `total`). They are sorted by creation date, newest first, with the id as tie-break, so the pages are stable. A user just created ([`POST /api/users`](users-create.md)) is the first one of the first page.
 
 ```json
 {

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   getUserCreatedNotice,
+  toUserChanges,
   toUserInput,
+  USER_EDIT_FORM_RULES,
   USER_FORM_RULES,
+  userToFormValues,
   type UserFormValues,
 } from './userForm';
 
@@ -75,5 +78,54 @@ describe('getUserCreatedNotice', () => {
       status: 'success',
       title: 'User created successfully',
     });
+  });
+});
+
+describe('USER_EDIT_FORM_RULES', () => {
+  it('has only the fields the API lets an admin change', () => {
+    expect(Object.keys(USER_EDIT_FORM_RULES)).toEqual([
+      'firstName',
+      'lastName',
+      'status',
+    ]);
+  });
+
+  it('has the same rules as the add form', () => {
+    expect(USER_EDIT_FORM_RULES.firstName).toBe(USER_FORM_RULES.firstName);
+    expect(USER_EDIT_FORM_RULES.lastName).toBe(USER_FORM_RULES.lastName);
+    expect(USER_EDIT_FORM_RULES.status).toBe(USER_FORM_RULES.status);
+  });
+});
+
+describe('userToFormValues', () => {
+  it('starts the form with the names and the status of the user', () => {
+    expect(
+      userToFormValues({
+        id: 'u1',
+        first_name: 'Anna',
+        last_name: '',
+        email: 'anna@example.com',
+        role: 'admin',
+        status: 'blocked',
+      }),
+    ).toEqual({ firstName: 'Anna', lastName: '', status: 'blocked' });
+  });
+});
+
+describe('toUserChanges', () => {
+  it('trims the names and sends nothing but what the API accepts', () => {
+    expect(
+      toUserChanges({
+        firstName: '  Anna ',
+        lastName: 'Rossi',
+        status: 'blocked',
+      }),
+    ).toEqual({ first_name: 'Anna', last_name: 'Rossi', status: 'blocked' });
+  });
+
+  it('returns null for a status that is not valid', () => {
+    expect(
+      toUserChanges({ firstName: 'Anna', lastName: 'Rossi', status: '' }),
+    ).toBeNull();
   });
 });

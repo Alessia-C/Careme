@@ -1,5 +1,7 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { UnauthorizedError } from '@/lib/api/apiFetch';
 import { request, toFailure, type ApiFailure } from '@/lib/api/apiRequest';
+import { OWN_ACCOUNT_BLOCK_MESSAGE } from '@shared/users';
 import {
   isObject,
   isRole,
@@ -116,4 +118,105 @@ export async function createUser(input: UserInput): Promise<CreateUserResult> {
     ok: true,
     recoveryEmailSent: isObject(body) && body.recoveryEmailSent === true,
   };
+}
+
+// Key of the detail of one user.
+export const userDetailKey = (id: string | null) =>
+  ['users', 'detail', id] as const;
+
+// The detail has the same fields as a row of the list.
+export type User = UserListItem;
+
+export type GetUserResult =
+  { ok: true; user: User } | { ok: false; reason: 'not-found' } | ApiFailure;
+
+export async function getUser(id: string): Promise<GetUserResult> {
+  const response = await request(`/api/users/${encodeURIComponent(id)}`);
+  // Like the list: a 403 means the account is blocked or no longer an admin.
+  if (response?.status === 403) {
+    throw new UnauthorizedError();
+  }
+  if (response?.status === 404) {
+    return { ok: false, reason: 'not-found' };
+  }
+  if (!response?.ok) {
+    return toFailure(response);
+  }
+
+  const body: unknown = await response.json().catch(() => null);
+  return isObject(body) && isUserListItem(body.user)
+    ? { ok: true, user: body.user }
+    : { ok: false, reason: 'failed' };
+}
+
+// What an admin can change of a user: the API accepts only these three.
+export interface UserChanges {
+  first_name: string;
+  last_name: string;
+  status: UserStatus;
+}
+
+// The PUT answers without the email, which it cannot change.
+export type UpdatedUser = Omit<User, 'email'>;
+
+// `own-account`: the admin tried to block their own account.
+export type UpdateUserFailure =
+  ApiFailure | { ok: false; reason: 'not-found' | 'own-account' };
+
+export type UpdateUserResult =
+  { ok: true; user: UpdatedUser } | UpdateUserFailure;
+
+const isUpdatedUser = (item: unknown): item is UpdatedUser =>
+  isObject(item) &&
+  typeof item.id === 'string' &&
+  typeof item.first_name === 'string' &&
+  typeof item.last_name === 'string' &&
+  isRole(item.role) &&
+  isUserStatus(item.status);
+
+// Every 403 but the one with the message of the own-account block means the
+// session of the admin is over.
+export async function updateUser(
+  id: string,
+  changes: UserChanges,
+): Promise<UpdateUserResult> {
+  const response = await request(`/api/users/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(changes),
+  });
+  if (response?.status === 403) {
+    const body: unknown = await response.json().catch(() => null);
+    if (isObject(body) && body.message === OWN_ACCOUNT_BLOCK_MESSAGE) {
+      return { ok: false, reason: 'own-account' };
+    }
+    throw new UnauthorizedError();
+  }
+  if (response?.status === 404) {
+    return { ok: false, reason: 'not-found' };
+  }
+  if (!response?.ok) {
+    return toFailure(response);
+  }
+
+  const body: unknown = await response.json().catch(() => null);
+  return isObject(body) && isUpdatedUser(body.user)
+    ? { ok: true, user: body.user }
+    : { ok: false, reason: 'failed' };
+}
+
+// The PUT answers with the user (without the email, which does not change), so
+// its detail is written in the cache instead of asked again; only the list,
+// which shows the names and the status, is.
+export function cacheUpdatedUser(
+  queryClient: QueryClient,
+  updated: UpdatedUser,
+  email: string,
+) {
+  const detailKey = userDetailKey(updated.id);
+  // A request for the detail still on its way would bring the old user after
+  // this one is written. The cancel takes effect right away.
+  void queryClient.cancelQueries({ queryKey: detailKey });
+  queryClient.setQueryData<User>(detailKey, { ...updated, email });
+  void queryClient.invalidateQueries({ queryKey: USERS_LIST_QUERY_KEY });
 }

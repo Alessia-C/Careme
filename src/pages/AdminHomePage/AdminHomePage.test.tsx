@@ -428,6 +428,77 @@ describe('AdminHomePage', () => {
     });
   });
 
+  describe('the detail of a user', () => {
+    // Answers the list, the detail and the update of a user.
+    const mockUserApi = () => {
+      const [first] = makeUsers(1);
+      // What the PUT answers with: the user without the email.
+      const withoutEmail = {
+        id: first.id,
+        first_name: first.first_name,
+        last_name: first.last_name,
+        role: first.role,
+        status: first.status,
+      };
+      const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+        if (url.startsWith('/api/users/')) {
+          return Promise.resolve(
+            init?.method === 'PUT'
+              ? jsonResponse({ user: { ...withoutEmail, first_name: 'Anna' } })
+              : jsonResponse({ user: first }),
+          );
+        }
+        return Promise.resolve(jsonResponse({ users: [first], total: 1 }));
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      return fetchMock;
+    };
+
+    it('opens from the name of a user, with the user asked by id', async () => {
+      const fetchMock = mockUserApi();
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByRole('table');
+
+      await user.click(
+        screen.getByRole('button', { name: 'Open details of Name0 Rossi' }),
+      );
+
+      expect(
+        await screen.findByRole('dialog', { name: 'Name0 Rossi' }),
+      ).toBeVisible();
+      expect(
+        await screen.findByRole('button', { name: 'Update' }),
+      ).toBeVisible();
+      expect(fetchMock).toHaveBeenCalledWith('/api/users/u0', undefined);
+    });
+
+    it('shows the new name in the list after an update', async () => {
+      mockUserApi();
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByRole('table');
+      await user.click(
+        screen.getByRole('button', { name: 'Open details of Name0 Rossi' }),
+      );
+      await user.click(await screen.findByRole('button', { name: 'Update' }));
+
+      // The drawer to add a user has the same fields, closed but in the page.
+      const firstName = within(
+        screen.getByRole('dialog', { name: 'Update User' }),
+      ).getByLabelText('First name*');
+      await user.clear(firstName);
+      await user.type(firstName, 'Anna');
+      await user.click(screen.getByRole('button', { name: 'Update' }));
+
+      await waitFor(() =>
+        expect(screen.getAllByText('User updated successfully')).toHaveLength(
+          2,
+        ),
+      );
+    });
+  });
+
   it('starts every drawer with an empty form', async () => {
     const user = userEvent.setup();
     mockFetch(jsonResponse({ users: makeUsers(1), total: 1 }));

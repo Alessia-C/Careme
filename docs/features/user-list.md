@@ -15,7 +15,7 @@ Lets an admin see all registered users, to monitor and manage the accounts. The 
 1. `GET /api/users` answers `200` with a page of users (`id`, `first_name`, `last_name`, `email`, `role`, `status`) and the `total`.
 2. A page after the last one is empty and keeps the total.
 3. Anyone who is not an active admin gets `401` or `403`, and invalid pagination gets `400`.
-4. The admin home, titled "Users list", shows a table with name, email, role and status of each user. Names are "first last", or a dash when the profile has none, next to an avatar with the initials. The role is plain text, in bold for admins, and the status has a dot, green for Active and red for Blocked.
+4. The admin home, titled "Users list", shows a table with name, email, role and status of each user. Names are "first last", or a dash when the profile has none, next to an avatar with the initials. The role is plain text, in bold for admins, and the status has a dot, green for Active and red for Blocked. The last column, "Actions", has a button of three dots that opens the [detail](user-detail.md) of the user.
 5. The table shows one page at a time. Its footer, inside the card, has "Rows per page" on the left and the range ("1–5 of 8") with the arrows "Previous page" and "Next page" on the right. "Previous page" is disabled on the first page and "Next page" on the last. The footer is always there, also with a single page.
 6. "Rows per page" (5, 10 or 20, default 10) changes the page size and goes back to the first page. The previous page stays visible while the new one loads.
 7. While the first page loads the page shows a loading state, with no users it shows "No users yet", and when a page fails it shows an error with "Try again" that asks for the same page again, plus "Previous page" when it is not the first, so the admin can leave a page that fails.
@@ -25,7 +25,7 @@ Lets an admin see all registered users, to monitor and manage the accounts. The 
 
 ## Business rules
 
-- Every registered user is listed, admins and `blocked` users included, so that an admin can block and unblock them.
+- Every registered user is listed, other admins and `blocked` users included, so that an admin can block and unblock them. The admin who is signed in is not: the database function leaves them out of the page and of the total, so they cannot block themselves from the list. It is done by the migration [`20261212130000_exclude_caller_from_list_users.sql`](../../supabase/migrations/20261212130000_exclude_caller_from_list_users.sql), applied on 2026-12-12.
 - Pages hold 10 users by default and 20 at most. "Rows per page" offers 5, 10 and 20.
 - The list can change without the admin (signups, another admin blocking an account), so a page is fresh for 30 seconds only. The page does not poll, and focus and reconnect do not ask again. "Try again" does.
 - If users are deleted and the current page ends up past the last one, the page goes back to the last page, and the other pages already read are asked again, because their totals are out of date.
@@ -70,3 +70,4 @@ Reads `profiles` (`id`, `first_name`, `last_name`, `role`, `status`) and the ema
 | 2026-12-07 | Initial implementation                                                    | TBD |
 | 2026-12-09 | Admin home table with avatar, role pill, status dot and footer pagination | TBD |
 | 2026-12-12 | List sorted by creation date, newest first                                | TBD |
+| 2026-12-12 | List without the signed-in admin                                          | TBD |

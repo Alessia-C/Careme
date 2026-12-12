@@ -126,3 +126,65 @@ test('both arrows are disabled when everything fits in one page', async ({
     page.getByRole('button', { name: 'Previous page' }),
   ).toHaveAttribute('aria-disabled', 'true');
 });
+
+test('the admin opens the detail of a user from the Actions column and updates it', async ({
+  page,
+}) => {
+  const chiara = {
+    id: 'u1',
+    first_name: 'Chiara',
+    last_name: 'Rossi',
+    email: 'chiara.rossi@email.com',
+    role: 'user',
+    status: 'active',
+  };
+  await mockApi(page, () => ({ users: [chiara], total: 1 }));
+  let sentChanges: unknown = null;
+  await page.route(
+    (url) => url.pathname === '/api/users/u1',
+    (route) => {
+      if (route.request().method() === 'PUT') {
+        sentChanges = route.request().postDataJSON();
+        // The PUT answers without the email.
+        return route.fulfill({
+          status: 200,
+          json: {
+            user: {
+              id: 'u1',
+              first_name: 'Anna',
+              last_name: 'Rossi',
+              role: 'user',
+              status: 'blocked',
+            },
+          },
+        });
+      }
+      return route.fulfill({ status: 200, json: { user: chiara } });
+    },
+  );
+
+  await page.goto('/');
+  await page
+    .getByRole('button', { name: 'Open details of Chiara Rossi' })
+    .click();
+
+  const drawer = page.getByRole('dialog', { name: 'Chiara Rossi' });
+  await expect(drawer).toContainText('chiara.rossi@email.com');
+  // Deleting a user is not built yet: the button is in the design, disabled.
+  await expect(drawer.getByRole('button', { name: 'Delete' })).toBeDisabled();
+
+  await drawer.getByRole('button', { name: 'Update' }).click();
+  const form = page.getByRole('dialog', { name: 'Update User' });
+  await form.getByLabel('First name*').fill('Anna');
+  await form.getByLabel('Status*').selectOption('blocked');
+  await form.getByRole('button', { name: 'Update' }).click();
+
+  await expect(page.getByRole('dialog', { name: 'Anna Rossi' })).toContainText(
+    'Blocked',
+  );
+  expect(sentChanges).toEqual({
+    first_name: 'Anna',
+    last_name: 'Rossi',
+    status: 'blocked',
+  });
+});
