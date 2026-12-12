@@ -20,12 +20,12 @@ None
 
 All optional. Each one must appear at most once: a repeated parameter (`?search=a&search=b`) is a `400`.
 
-| Name       | Type     | Default | Constraints                     | Description                                                                                                      |
-| ---------- | -------- | ------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `search`   | `string` | none    | Up to 100 chars after trimming  | Text contained in the `name` (case insensitive) or in the `brand` (case sensitive). Blank is the same as missing |
-| `category` | `string` | `all`   | `skincare` \| `makeup` \| `all` | Filters by category. `all` and a missing value mean no filter                                                    |
-| `limit`    | `number` | `10`    | Integer from 1 to 20            | Page size                                                                                                        |
-| `offset`   | `number` | `0`     | Integer from 0 to 999999999     | Number of products to skip                                                                                       |
+| Name       | Type     | Default | Constraints                     | Description                                                                                          |
+| ---------- | -------- | ------- | ------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `search`   | `string` | none    | Up to 100 chars after trimming  | Text contained in the `name` or in the `brand` (both case insensitive). Blank is the same as missing |
+| `category` | `string` | `all`   | `skincare` \| `makeup` \| `all` | Filters by category. `all` and a missing value mean no filter                                        |
+| `limit`    | `number` | `10`    | Integer from 1 to 20            | Page size                                                                                            |
+| `offset`   | `number` | `0`     | Integer from 0 to 999999999     | Number of products to skip                                                                           |
 
 `search` is trimmed and cannot contain `%`, `_`, `\`, `*`, `"`, `,`, `(`, `)` or a NUL character: they are wildcards or syntax of the database filter, and are rejected with `400` instead of escaped.
 
@@ -92,6 +92,6 @@ curl "http://localhost:3000/api/products?search=cream&category=skincare&limit=10
 
 - Runs as the caller (`createUserClient`), so the RLS select policy applies (`auth.uid() = user_id` and an `active` profile). The query also filters `user_id` explicitly: RLS is the last line of defense, the filter the first.
 - The path serves `GET` and `POST` through `withMethods`; see [`POST /api/products`](products-create.md).
-- The name search ignores the case and the brand search does not: `cerave` does not find the brand `CeraVe`.
+- The name and the brand searches both ignore the case: `cerave` finds the brand `CeraVe`.
 - The substring search cannot use a regular index. It stays fast because the query only scans the rows of one user, found through the index `products_user_id_created_at_idx` on `(user_id, created_at desc)`.
 - Limits live in [`shared/products.ts`](../../shared/products.ts).

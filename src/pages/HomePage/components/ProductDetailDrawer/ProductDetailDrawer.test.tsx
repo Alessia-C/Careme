@@ -115,9 +115,10 @@ describe('ProductDetailDrawer', () => {
     const dialog = screen.getByRole('dialog', { name: 'Eye Palette' });
     expect(dialog).toBeVisible();
     expect(dialog).toHaveAccessibleDescription('MAC');
-    expect(screen.getByText('Loading product…')).toHaveAttribute(
-      'role',
-      'status',
+    // Said by the live region that is always there: the loader itself appears
+    // already filled, and is hidden from screen readers.
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent(
+      'Loading product…',
     );
     expect(
       screen.queryByRole('button', { name: 'Update' }),
@@ -259,10 +260,10 @@ describe('ProductDetailDrawer', () => {
   it('announces the product when it is loaded, in a region that was already there', async () => {
     mockFetch(() => jsonResponse({ product }));
     renderDrawer();
-    const region = screen
-      .getAllByRole('status')
-      .find((status) => status.textContent === '');
-    expect(region).toBeDefined();
+    // The same region says the wait and then the product: it is not a new one
+    // that appears already filled.
+    const [region] = screen.getAllByRole('status');
+    expect(region).toHaveTextContent('Loading product…');
 
     await screen.findByText('Category');
 

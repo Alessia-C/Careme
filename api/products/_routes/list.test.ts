@@ -231,11 +231,11 @@ describe('GET /api/products', () => {
     expect(range).not.toHaveBeenCalled();
   });
 
-  it('should search the name ignoring the case and the brand respecting it', async () => {
+  it('should search the name and the brand ignoring the case', async () => {
     await callHandler({ search: 'CeraVe' });
 
     expect(query.or).toHaveBeenCalledWith(
-      'name.ilike."*CeraVe*",brand.like."*CeraVe*"',
+      'name.ilike."*CeraVe*",brand.ilike."*CeraVe*"',
     );
   });
 
@@ -243,7 +243,7 @@ describe('GET /api/products', () => {
     await callHandler({ search: '  cream ' });
 
     expect(query.or).toHaveBeenCalledWith(
-      'name.ilike."*cream*",brand.like."*cream*"',
+      'name.ilike."*cream*",brand.ilike."*cream*"',
     );
   });
 

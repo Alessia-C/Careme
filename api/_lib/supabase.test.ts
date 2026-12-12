@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  createAdminClient,
   createAnonClient,
   createUserClient,
   isRateLimitError,
@@ -79,6 +80,82 @@ describe('createUserClient', () => {
 
     expect(createClient).toHaveBeenCalledTimes(2);
   });
+});
+
+describe('createAdminClient', () => {
+  const admin = {
+    createUser: vi.fn(),
+    deleteUser: vi.fn(),
+    listUsers: vi.fn(),
+  };
+
+  beforeEach(() => {
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-key');
+    createClient.mockReturnValue({ auth: { admin }, from: vi.fn() });
+  });
+
+  it('should build the client with the service role key', () => {
+    createAdminClient();
+
+    expect(createClient).toHaveBeenCalledWith(
+      'https://example.supabase.co',
+      'service-key',
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+  });
+
+  const newAuthUser = {
+    email: 'anna@example.com',
+    firstName: 'Anna',
+    lastName: 'Rossi',
+  };
+
+  // A wider object, such as a request body, must not set a password or a role.
+  it('should send no attribute beyond the email and the names', () => {
+    const wider = { ...newAuthUser, role: 'service_role', password: 'x' };
+
+    createAdminClient().createUser(wider);
+
+    expect(Object.keys(admin.createUser.mock.calls[0][0])).toEqual([
+      'email',
+      'email_confirm',
+      'user_metadata',
+    ]);
+  });
+
+  // The service role bypasses RLS: nothing else of the client may be reachable.
+  it('should expose only createUser and deleteUser', () => {
+    expect(Object.keys(createAdminClient())).toEqual([
+      'createUser',
+      'deleteUser',
+    ]);
+  });
+
+  it('should pass the calls to the Auth admin API', () => {
+    const client = createAdminClient();
+
+    client.createUser(newAuthUser);
+    client.deleteUser('user-2');
+
+    expect(admin.createUser).toHaveBeenCalledWith({
+      email: 'anna@example.com',
+      email_confirm: true,
+      user_metadata: { first_name: 'Anna', last_name: 'Rossi' },
+    });
+    expect(admin.deleteUser).toHaveBeenCalledWith('user-2');
+  });
+
+  it.each(['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'])(
+    'should throw when %s is missing',
+    (name) => {
+      vi.stubEnv(name, '');
+
+      expect(createAdminClient).toThrow(
+        'Missing Supabase environment variables',
+      );
+      expect(createClient).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('isRateLimitError', () => {

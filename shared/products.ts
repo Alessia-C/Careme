@@ -3,8 +3,7 @@ export const PRODUCT_NAME_MAX_LENGTH = 100;
 export const PRODUCT_BRAND_MAX_LENGTH = 100;
 export const PRODUCT_NOTE_MAX_LENGTH = 500;
 
-// Product list: search term length and page size.
-export const PRODUCT_SEARCH_MAX_LENGTH = 100;
+// Product list page size. The search term rules are in ./search.
 export const PRODUCTS_DEFAULT_LIMIT = 10;
 export const PRODUCTS_MAX_LIMIT = 20;
 

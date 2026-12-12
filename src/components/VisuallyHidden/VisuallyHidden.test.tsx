@@ -26,6 +26,13 @@ describe('VisuallyHidden', () => {
     expect(heading).toHaveAttribute('id', 'title');
   });
 
+  it('can be the h1 of the page', () => {
+    render(<VisuallyHidden as="h1">Your products</VisuallyHidden>);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Your products' }),
+    ).toBeInTheDocument();
+  });
+
   it('can be a polite live region that is not a status', () => {
     render(
       <VisuallyHidden as="p" ariaLive="polite">

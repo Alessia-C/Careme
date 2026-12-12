@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeReq, makeRes } from './test-helpers.js';
 import {
   errorHandler,
+  reportError,
   scrubRequestData,
   sentryDataCollection,
+  withSentry,
 } from './sentry.js';
 
 const { captureException, flush } = vi.hoisted(() => ({
@@ -20,6 +22,51 @@ vi.mock('@sentry/node', async (importOriginal) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   flush.mockResolvedValue(true);
+});
+
+describe('reportError', () => {
+  it('should send the error with its context and wait for it', async () => {
+    const err = new Error('failed');
+
+    await reportError(err, 'some-context', { userId: 'user-2' });
+
+    expect(captureException).toHaveBeenCalledWith(err, {
+      tags: { context: 'some-context' },
+      extra: { userId: 'user-2' },
+    });
+    expect(flush).toHaveBeenCalledWith(2000);
+  });
+});
+
+describe('withSentry', () => {
+  const failing = withSentry(() => {
+    throw new Error('x');
+  });
+
+  it('should keep the query string out of the Sentry route tag', async () => {
+    const { asExpress } = makeRes();
+    const req = Object.assign(makeReq('GET'), {
+      url: '/api/users?search=anna@example.com',
+    });
+
+    // Express and Vercel types differ; only url and the response are used.
+    await failing(req as never, asExpress as never);
+
+    expect(captureException).toHaveBeenCalledWith(expect.anything(), {
+      tags: { route: '/api/users' },
+    });
+  });
+
+  it('should tag an unknown route when there is no url', async () => {
+    const { asExpress } = makeRes();
+    const req = Object.assign(makeReq('GET'), { url: undefined });
+
+    await failing(req as never, asExpress as never);
+
+    expect(captureException).toHaveBeenCalledWith(expect.anything(), {
+      tags: { route: 'unknown' },
+    });
+  });
 });
 
 describe('errorHandler', () => {

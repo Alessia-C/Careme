@@ -8,13 +8,12 @@ import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
 import { invalid, type Parsed } from '../../_lib/validation.js';
 import {
   PRODUCT_LIST_COLUMNS,
-  PRODUCT_SEARCH_MAX_LENGTH,
   PRODUCTS_DEFAULT_LIMIT,
   PRODUCTS_MAX_LIMIT,
   isCategoryFilter,
   type Category,
 } from '../../../shared/products.js';
-import { hasNulCharacter } from '../../../shared/validation.js';
+import { getSearchError } from '../../../shared/search.js';
 
 type ListFilters = {
   search: string | null;
@@ -22,14 +21,6 @@ type ListFilters = {
   limit: number;
   offset: number;
 };
-
-// Characters that are wildcards in LIKE (% _ \), in the PostgREST filter
-// syntax (* , ( ) ") or that would close the quoted value. They are rejected
-// instead of escaped: a product search never needs them.
-// This is a security barrier, not only a functional choice: search is pasted
-// into the .or() filter, so allowing " or , would let a caller add conditions
-// to it. Do not remove a character without changing how the filter is built.
-const SEARCH_FORBIDDEN_CHARACTERS = /[%_\\*",()]/;
 
 // Matches the \d{1,9} of parseIntegerParam: nine digits stay far below
 // Number.MAX_SAFE_INTEGER.
@@ -84,16 +75,9 @@ function parseListFilters(query: Request['query']): Parsed<ListFilters> {
       return invalid('Search must be a string');
     }
     const trimmedSearch = query.search.trim();
-    if (trimmedSearch.length > PRODUCT_SEARCH_MAX_LENGTH) {
-      return invalid(
-        `Search is too long (max ${PRODUCT_SEARCH_MAX_LENGTH} characters)`,
-      );
-    }
-    if (
-      hasNulCharacter(trimmedSearch) ||
-      SEARCH_FORBIDDEN_CHARACTERS.test(trimmedSearch)
-    ) {
-      return invalid('Search contains invalid characters');
+    const searchError = getSearchError(trimmedSearch);
+    if (searchError) {
+      return invalid(searchError);
     }
     search = trimmedSearch === '' ? null : trimmedSearch;
   }
@@ -121,9 +105,9 @@ async function listProducts(req: Request, res: Response, auth: AuthContext) {
     query = query.eq('category', category);
   }
   if (search) {
-    // The name ignores the case, the brand does not. The value is quoted so
-    // that the PostgREST syntax characters are read as text.
-    query = query.or(`name.ilike."*${search}*",brand.like."*${search}*"`);
+    // Both ignore the case. The value is quoted so that the PostgREST syntax
+    // characters are read as text.
+    query = query.or(`name.ilike."*${search}*",brand.ilike."*${search}*"`);
   }
 
   // id breaks the ties, so the pages stay stable when created_at repeats.

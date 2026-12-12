@@ -60,6 +60,8 @@ tags:
   - name: Auth
   - name: Products
   - name: Account
+  - name: Users
+    description: Admin only
 
 paths:
   /api/health:
@@ -81,44 +83,6 @@ paths:
                 properties:
                   status: { type: string, enum: [ok] }
                   timestamp: { type: string, format: date-time }
-
-  /api/supabase-ping:
-    get:
-      operationId: pingSupabase
-      tags: [Diagnostics]
-      summary: Checks the connection to Supabase
-      description: |
-        A `200` proves connectivity and schema, not the RLS policies. The method
-        is not checked.
-      security: []
-      responses:
-        '200':
-          description: Connection successful
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status: { type: string, enum: [ok] }
-                  message:
-                    type: string
-                    example: Supabase connection successful
-        '500':
-          description: |
-            Missing env vars (`details` says which are set, never their
-            values), or the query fails (`message` is the Supabase error).
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status: { type: string, enum: [error] }
-                  message: { type: string }
-                  details:
-                    type: object
-                    properties:
-                      SUPABASE_URL: { type: boolean }
-                      SUPABASE_SERVICE_ROLE_KEY: { type: boolean }
 
   /api/sentry-test:
     get:
@@ -413,8 +377,8 @@ paths:
       tags: [Products]
       summary: Lists the caller's products
       description: |
-        Newest first. Each query parameter may appear once. The name search ignores
-        case, the brand search does not.
+        Newest first. Each query parameter may appear once. The name and the brand
+        searches both ignore case.
       security:
         - bearerAuth: []
         - accessCookie: []
@@ -727,6 +691,275 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/ServerError' }
 
+  /api/users:
+    get:
+      operationId: listUsers
+      tags: [Users]
+      summary: Lists the users except the caller (admin only)
+      description: |
+        Every role and status, but not the admin who asks, sorted by creation
+        date, newest first.
+        `Cache-Control: no-store`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 20, default: 10 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 999999999, default: 0 }
+        - name: search
+          in: query
+          description: |
+            Found anywhere in the first name, the last name or the email,
+            ignoring the case. Trimmed; blank means missing.
+            Cannot contain `%`, `_`, `\`, `*`, `"`, `,`, `(`, `)` or NUL.
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: A page of users
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items: { $ref: '#/components/schemas/ListedUser' }
+                  total:
+                    type: integer
+                    description: |
+                      Matches of search, all pages (all users but the caller
+                      when there is no search)
+        '400':
+          description: |
+            `Limit must be between 1 and 20`, `Offset must be a non-negative
+            integer`, `Search must be a string`, `Search is too long (max 100
+            characters)` or `Search contains invalid characters`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`Account blocked` or `Admin access required`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      operationId: createUser
+      tags: [Users]
+      summary: Creates a user account (admin only)
+      description: |
+        The account is created already confirmed and without a password. An
+        `active` user is emailed a link to set one; a `blocked` user gets no
+        email. `Cache-Control: no-store`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [first_name, last_name, email, role, status]
+              properties:
+                first_name: { $ref: '#/components/schemas/PersonName' }
+                last_name: { $ref: '#/components/schemas/PersonName' }
+                email: { $ref: '#/components/schemas/Email' }
+                role: { type: string, enum: [user, admin] }
+                status: { type: string, enum: [active, blocked] }
+            example:
+              first_name: Anna
+              last_name: Rossi
+              email: anna@example.com
+              role: user
+              status: active
+      responses:
+        '201':
+          description: The user was created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/ListedUser' }
+                  recoveryEmailSent:
+                    type: boolean
+                    description: |
+                      `false` for a `blocked` user, or when the email could not
+                      be sent
+        '400':
+          description: A field is missing or invalid, or Supabase refuses the email
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`Account blocked` or `Admin access required`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '409':
+          description: '`Email already registered`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '415':
+          description: '`Content-Type must be application/json`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: User id. A value that is not a uuid is a `404`
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getUser
+      tags: [Users]
+      summary: Returns one user (admin only)
+      description: |
+        Any user, blocked ones and admins included. `Cache-Control: no-store`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      responses:
+        '200':
+          description: The user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/ListedUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`Account blocked` or `Admin access required`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: '`User not found`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    put:
+      operationId: updateUser
+      tags: [Users]
+      summary: Updates the names and status of a user (admin only)
+      description: |
+        **Changes real data.** `blocked` blocks the account, `active` unblocks
+        it. Any other field is refused. An admin cannot block their own account.
+        The email is not returned. `Cache-Control: no-store`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [first_name, last_name, status]
+              properties:
+                first_name: { $ref: '#/components/schemas/PersonName' }
+                last_name: { $ref: '#/components/schemas/PersonName' }
+                status: { type: string, enum: [active, blocked] }
+            example:
+              first_name: Anna
+              last_name: Rossi
+              status: blocked
+      responses:
+        '200':
+          description: The updated user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      id: { type: string, format: uuid }
+                      first_name: { type: string }
+                      last_name: { type: string }
+                      role: { type: string, enum: [user, admin] }
+                      status: { type: string, enum: [active, blocked] }
+        '400':
+          description: A field is missing, invalid or not accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: |
+            `Account blocked`, `Admin access required` or `You cannot block your
+            own account`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: '`User not found`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415':
+          description: '`Content-Type must be application/json`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      operationId: deleteUser
+      tags: [Users]
+      summary: Permanently deletes a user (admin only)
+      description: |
+        **Permanently deletes real data**: the account, the profile and the
+        products. Only accounts with role `user` can be deleted: admins can be
+        blocked, not deleted. The deletion is recorded in `admin_actions`.
+        `Cache-Control: no-store`.
+      security:
+        - bearerAuth: []
+        - accessCookie: []
+      responses:
+        '204':
+          description: The user is deleted
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: |
+            `Account blocked`, `Admin access required`, `You cannot delete your
+            own account`, `Admin accounts cannot be deleted` or `User cannot be
+            deleted`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: '`User not found`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -821,6 +1054,12 @@ components:
         last_name:
           type: string
           description: '`""` when the profile has none'
+    ListedUser:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          properties:
+            status: { type: string, enum: [active, blocked] }
     ProductInput:
       type: object
       required: [name, brand, category, status]

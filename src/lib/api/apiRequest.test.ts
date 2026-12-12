@@ -23,6 +23,15 @@ describe('request', () => {
     expect(await request('/api/account')).toBeNull();
   });
 
+  it('lets an AbortError propagate instead of reporting a failure', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValue(new DOMException('Aborted', 'AbortError')),
+    );
+
+    await expect(request('/api/products')).rejects.toThrow('Aborted');
+  });
+
   it('lets the UnauthorizedError of a 401 propagate', async () => {
     vi.stubGlobal(
       'fetch',

@@ -3,7 +3,6 @@ import {
   isAuthApiError,
   isAuthSessionMissingError,
 } from '@supabase/supabase-js';
-import * as Sentry from '@sentry/node';
 import {
   ACCOUNT_BLOCKED_MESSAGE,
   isObject,
@@ -12,6 +11,7 @@ import {
 } from '../../shared/validation.js';
 import { getCookie } from './cookies.js';
 import { sendTooManyRequests, withObjectBody, type Handler } from './http.js';
+import { reportError } from './sentry.js';
 import {
   createAnonClient,
   createUserClient,
@@ -317,8 +317,7 @@ export async function revokeSessionBestEffort(
 ) {
   const { error } = await supabase.auth.admin.signOut(accessToken, scope);
   if (error) {
-    Sentry.captureException(error, { tags: { context } });
-    await Sentry.flush(2000);
+    await reportError(error, context);
   }
 }
 

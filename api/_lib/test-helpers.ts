@@ -109,3 +109,12 @@ export function stubSignedInSupabase(
   });
   return query;
 }
+
+// The role that withAuth reads from the profile of the caller. Call it after
+// stubSignedInSupabase, which sets the role 'user'.
+export function stubRole(single: Mock, role: string) {
+  single.mockResolvedValue({
+    data: { role, first_name: 'Jane', last_name: 'Doe' },
+    error: null,
+  });
+}

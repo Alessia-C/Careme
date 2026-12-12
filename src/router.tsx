@@ -3,7 +3,7 @@ import ProtectedRoute from './routes/ProtectedRoute/ProtectedRoute';
 import RootLayout from './routes/RootLayout/RootLayout';
 import SessionRestore from './routes/SessionRestore/SessionRestore';
 import AppLayout from './routes/AppLayout/AppLayout';
-import HomePage from './pages/HomePage/HomePage';
+import HomeRoute from './routes/HomeRoute/HomeRoute';
 import LoginPage from './pages/LoginPage/LoginPage';
 import SignupPage from './pages/SignupPage/SignupPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage/ForgotPasswordPage';
@@ -29,7 +29,7 @@ export const routes: RouteObject[] = [
             children: [
               {
                 element: <AppLayout />,
-                children: [{ path: '/', element: <HomePage /> }],
+                children: [{ path: '/', element: <HomeRoute /> }],
               },
             ],
           },

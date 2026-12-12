@@ -5,12 +5,10 @@ import {
   withObjectBody,
 } from '../../_lib/http.js';
 import { createAnonClient, isRateLimitError } from '../../_lib/supabase.js';
+import { parseProfileNames } from '../../_lib/validation.js';
 import {
   PASSWORD_POLICY_MESSAGE,
-  PROFILE_NAME_MAX_LENGTH,
   normalizeEmail,
-  profileNameError,
-  readText,
   validateEmail,
   validatePassword,
 } from '../../../shared/validation.js';
@@ -22,14 +20,11 @@ async function handleSignup(
 ) {
   const { email, password } = body;
 
-  const firstName = readText(body.firstName, PROFILE_NAME_MAX_LENGTH);
-  if (firstName === undefined) {
-    return res.status(400).json({ message: profileNameError('First name') });
+  const names = parseProfileNames(body.firstName, body.lastName);
+  if (!names.ok) {
+    return res.status(400).json({ message: names.message });
   }
-  const lastName = readText(body.lastName, PROFILE_NAME_MAX_LENGTH);
-  if (lastName === undefined) {
-    return res.status(400).json({ message: profileNameError('Last name') });
-  }
+  const { firstName, lastName } = names.value;
   if (typeof email !== 'string' || !validateEmail(email)) {
     return res.status(400).json({ message: 'Invalid email' });
   }

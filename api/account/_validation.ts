@@ -1,12 +1,14 @@
 import {
   PASSWORD_POLICY_MESSAGE,
-  PROFILE_NAME_MAX_LENGTH,
   SAME_PASSWORD_MESSAGE,
-  profileNameError,
-  readText,
   validatePassword,
 } from '../../shared/validation.js';
-import { invalid, type Parsed } from '../_lib/validation.js';
+import {
+  hasFieldOutside,
+  invalid,
+  parseProfileNames,
+  type Parsed,
+} from '../_lib/validation.js';
 
 export type AccountInput = {
   first_name: string;
@@ -25,13 +27,6 @@ const PASSWORD_FIELDS = [
   'confirm_password',
 ];
 
-function hasFieldOutside(
-  body: Record<string, unknown>,
-  allowed: string[],
-): boolean {
-  return Object.keys(body).some((field) => !allowed.includes(field));
-}
-
 // Validates the body and returns the values to save (trimmed). Unlike products,
 // an unknown field is refused instead of ignored: a caller sending email, role
 // or status must not believe that it was saved.
@@ -42,14 +37,11 @@ export function parseAccountInput(
     return invalid('Only first_name and last_name can be updated');
   }
 
-  const firstName = readText(body.first_name, PROFILE_NAME_MAX_LENGTH);
-  if (firstName === undefined) {
-    return invalid(profileNameError('First name'));
+  const names = parseProfileNames(body.first_name, body.last_name);
+  if (!names.ok) {
+    return names;
   }
-  const lastName = readText(body.last_name, PROFILE_NAME_MAX_LENGTH);
-  if (lastName === undefined) {
-    return invalid(profileNameError('Last name'));
-  }
+  const { firstName, lastName } = names.value;
 
   return { ok: true, value: { first_name: firstName, last_name: lastName } };
 }

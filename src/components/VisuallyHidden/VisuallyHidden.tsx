@@ -4,7 +4,7 @@ import styles from './VisuallyHidden.module.css';
 interface VisuallyHiddenProps {
   // The element it renders: a span by default, a heading or a paragraph when
   // the text is one of those for assistive technology.
-  as?: 'span' | 'p' | 'h3';
+  as?: 'span' | 'p' | 'h1' | 'h3';
   id?: string;
   role?: 'status';
   // A polite live region that is not a status: for a second one on the page,

@@ -4,22 +4,9 @@ import {
   withMethod,
   withObjectBody,
 } from '../../_lib/http.js';
+import { getResetPageUrl } from '../../_lib/reset-page.js';
 import { createAnonClient, isRateLimitError } from '../../_lib/supabase.js';
 import { normalizeEmail, validateEmail } from '../../../shared/validation.js';
-
-const RESET_PAGE_PATH = '/reset-password';
-
-// The page the emailed link opens. It comes from the environment and never from
-// the request: a caller-controlled address would be an open redirect that sends
-// the reset token to another site. It must also be in the Redirect URLs of the
-// Supabase project, otherwise Supabase ignores it.
-function getResetPageUrl(): string {
-  const appUrl = process.env.APP_URL;
-  if (!appUrl) {
-    throw new Error('Missing APP_URL environment variable');
-  }
-  return new URL(RESET_PAGE_PATH, appUrl).toString();
-}
 
 async function handleRecover(
   _req: Request,

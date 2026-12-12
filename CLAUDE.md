@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Careme: a web app for tracking personal skincare/makeup products (name, brand, category, status). Currently at the foundation milestone: tooling, DB schema, CI and tests exist; the UI (`src/App.tsx`) is a placeholder and `api/` holds only smoke endpoints. Code comments and some older docs are in Italian; UI strings are in English.
+Careme: a web app for tracking personal skincare/makeup products (name, brand, category, status). Currently at the foundation milestone: tooling, DB schema, CI and tests exist; the UI (`src/App.tsx`) is a placeholder. `api/` serves the `auth`, `account`, `products` and `users` domains plus smoke endpoints; `GET` and `POST /api/users` and `GET`, `PUT` and `DELETE /api/users/:id` are admin-only; admin accounts can be blocked but not deleted, and signed-in users cannot remove the `admin` role; deletions, blocks and unblocks made by signed-in admins are logged in `admin_actions` (not those made with the service role or the SQL editor); `POST` is where the Express apps use the service role, only to create and delete Auth users (details in `docs/architecture/backend.md`). Code comments and some older docs are in Italian; UI strings are in English.
 
 Requires Node 22.13+ (`.nvmrc`); ESLint 10 fails on older Node.
 
@@ -58,7 +58,7 @@ Endpoint and feature documentation rules, the commit and branch rules, and the i
 - Code comments and commit messages in English. Do not translate existing Italian comments unless asked.
 - No i18n: UI strings are hardcoded in English. Do not introduce translation libraries.
 - Do not add new dependencies (npm packages, libraries, frameworks) unless explicitly requested by the user. If a task seems to need one, propose it and wait for approval instead of installing it.
-- UptimeRobot pings the backend: keep the health endpoint stable (TODO: specify which endpoint).
+- UptimeRobot is not configured yet. When it is, it must monitor `GET /api/health`: keep that endpoint stable. It does not query the database, so it does not prevent the Supabase pause.
 - When an open decision listed in this file is made (libraries, API structure, admin features), update CLAUDE.md in the same PR.
 
 ## Working agreement
