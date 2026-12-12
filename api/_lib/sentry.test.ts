@@ -5,6 +5,7 @@ import {
   reportError,
   scrubRequestData,
   sentryDataCollection,
+  withSentry,
 } from './sentry.js';
 
 const { captureException, flush } = vi.hoisted(() => ({
@@ -34,6 +35,37 @@ describe('reportError', () => {
       extra: { userId: 'user-2' },
     });
     expect(flush).toHaveBeenCalledWith(2000);
+  });
+});
+
+describe('withSentry', () => {
+  const failing = withSentry(() => {
+    throw new Error('x');
+  });
+
+  it('should keep the query string out of the Sentry route tag', async () => {
+    const { asExpress } = makeRes();
+    const req = Object.assign(makeReq('GET'), {
+      url: '/api/users?search=anna@example.com',
+    });
+
+    // Express and Vercel types differ; only url and the response are used.
+    await failing(req as never, asExpress as never);
+
+    expect(captureException).toHaveBeenCalledWith(expect.anything(), {
+      tags: { route: '/api/users' },
+    });
+  });
+
+  it('should tag an unknown route when there is no url', async () => {
+    const { asExpress } = makeRes();
+    const req = Object.assign(makeReq('GET'), { url: undefined });
+
+    await failing(req as never, asExpress as never);
+
+    expect(captureException).toHaveBeenCalledWith(expect.anything(), {
+      tags: { route: 'unknown' },
+    });
   });
 });
 

@@ -60,12 +60,18 @@ type Handler = (
   res: VercelResponse,
 ) => unknown | Promise<unknown>;
 
+// The query string may hold personal data (a search by email): the route tag
+// keeps the path only.
+const pathOf = (url: string) => url.split('?')[0];
+
 export function withSentry(handler: Handler) {
   return async (req: VercelRequest, res: VercelResponse) => {
     try {
       return await handler(req, res);
     } catch (err) {
-      Sentry.captureException(err, { tags: { route: req.url ?? 'unknown' } });
+      Sentry.captureException(err, {
+        tags: { route: req.url ? pathOf(req.url) : 'unknown' },
+      });
       await Sentry.flush(2000);
       if (!res.headersSent) {
         res
@@ -144,8 +150,7 @@ export async function errorHandler(
       .json({ message: bodyParserError.message });
   }
 
-  // originalUrl without the query string, which may hold personal data.
-  const route = req.originalUrl.split('?')[0];
+  const route = pathOf(req.originalUrl);
   Sentry.captureException(scrubDatabaseError(err), { tags: { route } });
   try {
     await Sentry.flush(2000);
