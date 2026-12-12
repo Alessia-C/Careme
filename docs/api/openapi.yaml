@@ -710,6 +710,13 @@ paths:
         - name: offset
           in: query
           schema: { type: integer, minimum: 0, maximum: 999999999, default: 0 }
+        - name: search
+          in: query
+          description: |
+            Found anywhere in the first name, the last name or the email,
+            ignoring the case. Trimmed; blank means missing.
+            Cannot contain `%`, `_`, `\`, `*`, `"`, `,`, `(`, `)` or NUL.
+          schema: { type: string, maxLength: 100 }
       responses:
         '200':
           description: A page of users
@@ -723,11 +730,14 @@ paths:
                     items: { $ref: '#/components/schemas/ListedUser' }
                   total:
                     type: integer
-                    description: All users but the caller, all pages
+                    description: |
+                      Matches of search, all pages (all users but the caller
+                      when there is no search)
         '400':
           description: |
-            `Limit must be between 1 and 20` or `Offset must be a non-negative
-            integer`
+            `Limit must be between 1 and 20`, `Offset must be a non-negative
+            integer`, `Search must be a string`, `Search is too long (max 100
+            characters)` or `Search contains invalid characters`
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }

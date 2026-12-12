@@ -30,7 +30,7 @@ Lets a logged-in user see their own products on the home page, newest first, and
 
 ### Search
 
-- The search field (placeholder "Search by name or brand") is applied on the product name and brand, ignoring the case. It searches when the user presses Enter, or 400 ms after the last key (`SEARCH_DEBOUNCE_MS` in `ProductSearch`), whichever comes first. The term is trimmed first.
+- The search field (placeholder "Search by name or brand") is applied on the product name and brand, ignoring the case. It searches when the user presses Enter, or 400 ms after the last key (`SEARCH_DEBOUNCE_MS` in `SearchField`), whichever comes first. The term is trimmed first.
 - Clearing the field restores the full list without pressing Enter.
 - While a new search loads, the previous list stays on screen (no loader, the field keeps the focus).
 - When the term changes, the request still running for the previous term is cancelled (React Query passes an `AbortSignal` down to `fetch`); a cancelled request never shows an error.
@@ -81,13 +81,13 @@ The page keeps the pages in the React Query cache under `['products', 'list', <s
   - [`src/pages/HomePage/HomePage.test.tsx`](../../src/pages/HomePage/HomePage.test.tsx)
   - [`src/hooks/useProducts/useProducts.test.tsx`](../../src/hooks/useProducts/useProducts.test.tsx)
   - [`src/lib/products/productsApi.test.ts`](../../src/lib/products/productsApi.test.ts)
-  - [`src/lib/products/productSearch.test.ts`](../../src/lib/products/productSearch.test.ts)
+  - [`shared/search.test.ts`](../../shared/search.test.ts)
   - [`src/lib/products/productListView.test.ts`](../../src/lib/products/productListView.test.ts)
   - [`src/pages/HomePage/components/ProductCard/ProductCard.test.tsx`](../../src/pages/HomePage/components/ProductCard/ProductCard.test.tsx)
   - [`src/pages/HomePage/components/ProductList/ProductList.test.tsx`](../../src/pages/HomePage/components/ProductList/ProductList.test.tsx)
   - [`src/pages/HomePage/components/ProductListSection/ProductListSection.test.tsx`](../../src/pages/HomePage/components/ProductListSection/ProductListSection.test.tsx)
   - [`src/pages/HomePage/components/ProductsEmptyState/ProductsEmptyState.test.tsx`](../../src/pages/HomePage/components/ProductsEmptyState/ProductsEmptyState.test.tsx)
-  - [`src/pages/HomePage/components/ProductSearch/ProductSearch.test.tsx`](../../src/pages/HomePage/components/ProductSearch/ProductSearch.test.tsx)
+  - [`src/components/SearchField/SearchField.test.tsx`](../../src/components/SearchField/SearchField.test.tsx)
   - [`src/components/SearchInput/SearchInput.test.tsx`](../../src/components/SearchInput/SearchInput.test.tsx)
   - [`src/components/VisuallyHiddenStatus/VisuallyHiddenStatus.test.tsx`](../../src/components/VisuallyHiddenStatus/VisuallyHiddenStatus.test.tsx)
   - [`src/components/Button/Button.test.tsx`](../../src/components/Button/Button.test.tsx) (`size="large"` and `fullWidth`)

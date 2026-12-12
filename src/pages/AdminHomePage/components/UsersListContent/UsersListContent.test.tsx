@@ -30,6 +30,7 @@ const renderContent = (
       page={0}
       pageSize={10}
       pageSizeOptions={[5, 10, 20]}
+      search=""
       isPending={false}
       isError={false}
       isPlaceholderData={false}
@@ -54,6 +55,18 @@ describe('UsersListContent', () => {
     expect(
       screen.getByRole('heading', { name: 'No users yet' }),
     ).toBeInTheDocument();
+  });
+
+  it('shows a "no users found" state when a search has no match', () => {
+    renderContent({ users: [], total: 0, search: 'zzz' });
+
+    expect(
+      screen.getByRole('heading', { name: 'No users found' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Try another name or email.')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'No users yet' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows the table and the pagination', () => {

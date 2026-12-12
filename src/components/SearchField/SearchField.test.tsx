@@ -1,10 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import ProductSearch, { SEARCH_DEBOUNCE_MS } from './ProductSearch';
+import SearchField, { SEARCH_DEBOUNCE_MS } from './SearchField';
 
-const getSearchbox = () =>
-  screen.getByRole('searchbox', { name: 'Search products by name or brand' });
+const LABEL = 'Search things by name';
+const PLACEHOLDER = 'Search by name';
+
+const getSearchbox = () => screen.getByRole('searchbox', { name: LABEL });
 
 afterEach(() => {
   vi.useRealTimers();
@@ -16,25 +18,40 @@ const setupWithFakeTimers = () => {
   return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 };
 
-describe('ProductSearch', () => {
-  it('is a search landmark with the placeholder of the design', () => {
-    render(<ProductSearch onSearch={vi.fn()} />);
-    expect(screen.getByRole('search')).toBeInTheDocument();
-    expect(getSearchbox()).toHaveAttribute(
-      'placeholder',
-      'Search by name or brand',
+describe('SearchField', () => {
+  it('is a search landmark with the label and placeholder it is given', () => {
+    render(
+      <SearchField
+        label={LABEL}
+        placeholder={PLACEHOLDER}
+        onSearch={vi.fn()}
+      />,
     );
+    expect(screen.getByRole('search')).toBeInTheDocument();
+    expect(getSearchbox()).toHaveAttribute('placeholder', PLACEHOLDER);
   });
 
   it('is enabled', () => {
-    render(<ProductSearch onSearch={vi.fn()} />);
+    render(
+      <SearchField
+        label={LABEL}
+        placeholder={PLACEHOLDER}
+        onSearch={vi.fn()}
+      />,
+    );
     expect(getSearchbox()).toBeEnabled();
   });
 
   it('does not search on every key', async () => {
     const user = setupWithFakeTimers();
     const onSearch = vi.fn();
-    render(<ProductSearch onSearch={onSearch} />);
+    render(
+      <SearchField
+        label={LABEL}
+        placeholder={PLACEHOLDER}
+        onSearch={onSearch}
+      />,
+    );
 
     await user.type(getSearchbox(), 'serum');
 
@@ -44,7 +61,13 @@ describe('ProductSearch', () => {
   it('searches the trimmed term after a pause in typing', async () => {
     const user = setupWithFakeTimers();
     const onSearch = vi.fn();
-    render(<ProductSearch onSearch={onSearch} />);
+    render(
+      <SearchField
+        label={LABEL}
+        placeholder={PLACEHOLDER}
+        onSearch={onSearch}
+      />,
+    );
 
     await user.type(getSearchbox(), '  serum ');
     act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
@@ -55,7 +78,13 @@ describe('ProductSearch', () => {
   it('restarts the pause on every key', async () => {
     const user = setupWithFakeTimers();
     const onSearch = vi.fn();
-    render(<ProductSearch onSearch={onSearch} />);
+    render(
+      <SearchField
+        label={LABEL}
+        placeholder={PLACEHOLDER}
+        onSearch={onSearch}
+      />,
+    );
 
     await user.type(getSearchbox(), 'se');
     act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 100));
@@ -68,7 +97,13 @@ describe('ProductSearch', () => {
   it('searches at once on Enter and not again after the pause', async () => {
     const user = setupWithFakeTimers();
     const onSearch = vi.fn();
-    render(<ProductSearch onSearch={onSearch} />);
+    render(
+      <SearchField
+        label={LABEL}
+        placeholder={PLACEHOLDER}
+        onSearch={onSearch}
+      />,
+    );
 
     await user.type(getSearchbox(), 'serum{Enter}');
     act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
@@ -79,7 +114,13 @@ describe('ProductSearch', () => {
   it('does not search after it is removed from the page', async () => {
     const user = setupWithFakeTimers();
     const onSearch = vi.fn();
-    const { unmount } = render(<ProductSearch onSearch={onSearch} />);
+    const { unmount } = render(
+      <SearchField
+        label={LABEL}
+        placeholder={PLACEHOLDER}
+        onSearch={onSearch}
+      />,
+    );
     await user.type(getSearchbox(), 'serum');
 
     unmount();
@@ -91,7 +132,13 @@ describe('ProductSearch', () => {
   it('shows the error after the pause for a forbidden character', async () => {
     const user = setupWithFakeTimers();
     const onSearch = vi.fn();
-    render(<ProductSearch onSearch={onSearch} />);
+    render(
+      <SearchField
+        label={LABEL}
+        placeholder={PLACEHOLDER}
+        onSearch={onSearch}
+      />,
+    );
 
     await user.type(getSearchbox(), 'a%');
     // Not while the user is still typing.
@@ -104,7 +151,13 @@ describe('ProductSearch', () => {
 
   it('searches the trimmed term on Enter', async () => {
     const onSearch = vi.fn();
-    render(<ProductSearch onSearch={onSearch} />);
+    render(
+      <SearchField
+        label={LABEL}
+        placeholder={PLACEHOLDER}
+        onSearch={onSearch}
+      />,
+    );
 
     await userEvent.type(getSearchbox(), '  serum {Enter}');
 
@@ -114,7 +167,13 @@ describe('ProductSearch', () => {
   it('restores the full list when the field is cleared', async () => {
     const user = setupWithFakeTimers();
     const onSearch = vi.fn();
-    render(<ProductSearch onSearch={onSearch} />);
+    render(
+      <SearchField
+        label={LABEL}
+        placeholder={PLACEHOLDER}
+        onSearch={onSearch}
+      />,
+    );
     await user.type(getSearchbox(), 'serum{Enter}');
     onSearch.mockClear();
 
@@ -127,7 +186,13 @@ describe('ProductSearch', () => {
 
   it('shows an inline error and does not search forbidden characters', async () => {
     const onSearch = vi.fn();
-    render(<ProductSearch onSearch={onSearch} />);
+    render(
+      <SearchField
+        label={LABEL}
+        placeholder={PLACEHOLDER}
+        onSearch={onSearch}
+      />,
+    );
 
     await userEvent.type(getSearchbox(), 'Serum (30ml){Enter}');
 
@@ -140,7 +205,13 @@ describe('ProductSearch', () => {
 
   it('dismisses the error when the user types again', async () => {
     const user = userEvent.setup();
-    render(<ProductSearch onSearch={vi.fn()} />);
+    render(
+      <SearchField
+        label={LABEL}
+        placeholder={PLACEHOLDER}
+        onSearch={vi.fn()}
+      />,
+    );
     await user.type(getSearchbox(), 'a%{Enter}');
 
     await user.type(getSearchbox(), 'b');

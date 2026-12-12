@@ -8,12 +8,14 @@ import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
 import { sendAdminRequired } from '../../_lib/users.js';
 import { invalid, type Parsed } from '../../_lib/validation.js';
 import { USERS_DEFAULT_LIMIT, USERS_MAX_LIMIT } from '../../../shared/users.js';
+import { getSearchError } from '../../../shared/search.js';
 import { isObject } from '../../../shared/validation.js';
 
 // Matches the \d{1,9} of parseIntegerParam.
 const MAX_OFFSET = 999_999_999;
 
 type Page = { limit: number; offset: number };
+type ListParams = Page & { search: string | null };
 
 // Same rules as the product list: a repeated parameter (?a=1&a=2) arrives as an
 // array, and anything that is not a plain digit string is invalid.
@@ -50,6 +52,38 @@ function parsePage(query: Request['query']): Parsed<Page> {
   return { ok: true, value: { limit, offset } };
 }
 
+// Same rules as the product list. A blank search counts as a missing one, and
+// the term is never logged or echoed in an error: it can be an email.
+function parseSearch(rawValue: unknown): Parsed<string | null> {
+  if (rawValue === undefined) {
+    return { ok: true, value: null };
+  }
+  if (typeof rawValue !== 'string') {
+    return invalid('Search must be a string');
+  }
+  const trimmedSearch = rawValue.trim();
+  const searchError = getSearchError(trimmedSearch);
+  if (searchError) {
+    return invalid(searchError);
+  }
+  return { ok: true, value: trimmedSearch === '' ? null : trimmedSearch };
+}
+
+function parseListParams(query: Request['query']): Parsed<ListParams> {
+  const parsedPage = parsePage(query);
+  if (!parsedPage.ok) {
+    return parsedPage;
+  }
+  const parsedSearch = parseSearch(query.search);
+  if (!parsedSearch.ok) {
+    return parsedSearch;
+  }
+  return {
+    ok: true,
+    value: { ...parsedPage.value, search: parsedSearch.value },
+  };
+}
+
 async function listUsers(req: Request, res: Response, auth: AuthContext) {
   // The response holds the emails of other people: no cache may keep it.
   res.setHeader('Cache-Control', 'no-store');
@@ -60,11 +94,11 @@ async function listUsers(req: Request, res: Response, auth: AuthContext) {
     return sendAdminRequired(res);
   }
 
-  const parsedPage = parsePage(req.query);
-  if (!parsedPage.ok) {
-    return res.status(400).json({ message: parsedPage.message });
+  const parsedParams = parseListParams(req.query);
+  if (!parsedParams.ok) {
+    return res.status(400).json({ message: parsedParams.message });
   }
-  const { limit, offset } = parsedPage.value;
+  const { limit, offset, search } = parsedParams.value;
 
   // Acts as the caller, never with the service role. The casts are the same
   // justified exception as for is_active: the generated DB types are still
@@ -72,7 +106,7 @@ async function listUsers(req: Request, res: Response, auth: AuthContext) {
   const supabase = createUserClient(requireAccessToken(req));
   const { data, error } = await supabase.rpc(
     'list_users' as never,
-    { p_limit: limit, p_offset: offset } as never,
+    { p_limit: limit, p_offset: offset, p_search: search } as never,
   );
   if (error) {
     return sendQueryError(res, error);

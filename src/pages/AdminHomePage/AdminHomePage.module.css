@@ -16,3 +16,19 @@
   left: var(--space-24);
   width: min(484px, 100vw - 2 * var(--space-24));
 }
+
+/* Search on the left, Add button on the right, on one row at every width. The
+   top alignment keeps the button still when the search shows an error. */
+.toolbar {
+  display: flex;
+  gap: var(--space-16);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+/* The label is short: without a minimum the button would be narrower than the
+   design. The wrapper does not shrink when the search is wide. */
+.addAction {
+  flex-shrink: 0;
+  min-width: 150px;
+}

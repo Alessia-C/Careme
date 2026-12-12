@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getSearchError } from './productSearch';
+import { SEARCH_FORBIDDEN_CHARACTERS, getSearchError } from './search';
 
 describe('getSearchError', () => {
   it.each(['', 'serum', 'Eye Palette', '  mac  ', 'Crème'])(
@@ -31,5 +31,28 @@ describe('getSearchError', () => {
 
   it('measures the length after trimming, like the API', () => {
     expect(getSearchError(`  ${'a'.repeat(100)}  `)).toBeNull();
+  });
+});
+
+describe('SEARCH_FORBIDDEN_CHARACTERS', () => {
+  // Wildcards of LIKE, syntax of the PostgREST filter, and the quote and the
+  // backslash that would let a search term leave its quoted value.
+  it.each(['%', '_', '\\', '*', '"', ',', '(', ')'])(
+    'should match %s',
+    (character) => {
+      expect(SEARCH_FORBIDDEN_CHARACTERS.test(`cream ${character} 30`)).toBe(
+        true,
+      );
+    },
+  );
+
+  it.each([
+    ['letters and spaces', 'Smart Fusion'],
+    ['digits', 'n34'],
+    ['accented letters', 'Crème'],
+    ['an apostrophe, a dot and a dash', "L'Oréal Paris v.2 - 30ml"],
+    ['an email', 'anna.rossi+test@email.com'],
+  ])('should not match %s', (_reason, term) => {
+    expect(SEARCH_FORBIDDEN_CHARACTERS.test(term)).toBe(false);
   });
 });

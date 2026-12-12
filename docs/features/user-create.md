@@ -14,7 +14,7 @@ Lets an admin create an account by hand, for onboarding or testing, choosing its
 
 This is the creation by an admin. A person who registers by themselves uses [signup](signup.md), which is a different flow.
 
-1. On the admin home, "Add user" opens the "Create User" drawer with first name, last name, email, role (User or Admin, default User) and status (Active or Blocked, default Active). The admin sends them.
+1. On the admin home, "Add" (accessible name "Add user") opens the "Create User" drawer with first name, last name, email, role (User or Admin, default User) and status (Active or Blocked, default Active). The admin sends them.
 2. The account is created with its email already confirmed and without a password.
 3. An `active` user receives the password recovery email and sets a password from its link (see [password recovery](password-recovery.md)). A `blocked` user receives nothing.
 4. The answer says whether the email was sent. If it was not, the account stays and the user can ask for the link from "Forgot password?".

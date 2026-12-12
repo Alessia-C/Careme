@@ -6,20 +6,23 @@ import {
   type SubmitEvent,
 } from 'react';
 import SearchInput from '@/components/SearchInput/SearchInput';
-import { getSearchError } from '@/lib/products/productSearch';
-import styles from './ProductSearch.module.css';
+import { getSearchError } from '@shared/search';
+import styles from './SearchField.module.css';
 
 // The pause after the last key before the list is searched: a request per key
 // would be wasted on a term that is still being typed.
 export const SEARCH_DEBOUNCE_MS = 400;
 
-interface ProductSearchProps {
+interface SearchFieldProps {
+  // Accessible name of the field (it has no visible label).
+  label: string;
+  placeholder: string;
   // Called with the trimmed term when the user presses Enter or stops typing,
   // and with an empty string when the field is cleared.
   onSearch: (term: string) => void;
 }
 
-const ProductSearch = ({ onSearch }: ProductSearchProps) => {
+const SearchField = ({ label, placeholder, onSearch }: SearchFieldProps) => {
   const [term, setTerm] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -69,8 +72,8 @@ const ProductSearch = ({ onSearch }: ProductSearchProps) => {
       <SearchInput
         value={term}
         onChange={handleChange}
-        aria-label="Search products by name or brand"
-        placeholder="Search by name or brand"
+        aria-label={label}
+        placeholder={placeholder}
         autoComplete="off"
         helperText={error ?? ''}
         status={error ? 'error' : 'default'}
@@ -79,4 +82,4 @@ const ProductSearch = ({ onSearch }: ProductSearchProps) => {
   );
 };
 
-export default ProductSearch;
+export default SearchField;

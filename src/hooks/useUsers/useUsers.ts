@@ -15,17 +15,18 @@ const LIST_RETRIES = 1;
 // for ever, but a short time keeps going back and forth between pages free.
 const STALE_TIME_MS = 30_000;
 
-// One page of the users list. `page` counts from 0. A new page or page size is
-// a new query: the pages already seen stay in the cache, so going back to one
+// One page of the users list. `page` counts from 0. `search` is the trimmed
+// term, "" for the whole list. A new page, page size or search is a new query: the pages already seen stay in the cache, so going back to one
 // shows it at once.
-export function useUsers(page: number, pageSize: number) {
+export function useUsers(page: number, pageSize: number, search = '') {
   const queryClient = useQueryClient();
   const query = useQuery({
-    queryKey: [...USERS_LIST_QUERY_KEY, pageSize, page],
+    queryKey: [...USERS_LIST_QUERY_KEY, pageSize, search, page],
     queryFn: async () => {
       const result = await listUsers({
         offset: page * pageSize,
         limit: pageSize,
+        search,
       });
       // listUsers reports failures as values; React Query needs a throw to
       // enter the error state.

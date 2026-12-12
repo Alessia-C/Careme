@@ -96,6 +96,7 @@ describe('GET /api/users', () => {
     expect(rpc).toHaveBeenCalledWith('list_users', {
       p_limit: 10,
       p_offset: 0,
+      p_search: null,
     });
   });
 
@@ -105,7 +106,89 @@ describe('GET /api/users', () => {
     expect(rpc).toHaveBeenCalledWith('list_users', {
       p_limit: 20,
       p_offset: 40,
+      p_search: null,
     });
+  });
+
+  it('should pass the trimmed search to the database', async () => {
+    await callHandler({ search: '  anna@example.com ' });
+
+    expect(rpc).toHaveBeenCalledWith('list_users', {
+      p_limit: 10,
+      p_offset: 0,
+      p_search: 'anna@example.com',
+    });
+  });
+
+  it('should treat a blank search as no search', async () => {
+    await callHandler({ search: '   ' });
+
+    expect(rpc).toHaveBeenCalledWith('list_users', {
+      p_limit: 10,
+      p_offset: 0,
+      p_search: null,
+    });
+  });
+
+  it('should accept a search of 100 characters', async () => {
+    const res = await callHandler({ search: 'a'.repeat(100) });
+
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it('should return 400 when the search is too long', async () => {
+    const res = await callHandler({ search: 'a'.repeat(101) });
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      message: 'Search is too long (max 100 characters)',
+    });
+    expectNothingListed();
+  });
+
+  it.each([
+    '50%',
+    'a_b',
+    'a\\b',
+    'a*b',
+    'a"b',
+    'a,b',
+    'a(b',
+    'a)b',
+    'a\u0000b',
+  ])(
+    'should return 400 when the search has a forbidden character: %j',
+    async (search) => {
+      const res = await callHandler({ search });
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        message: 'Search contains invalid characters',
+      });
+      expectNothingListed();
+    },
+  );
+
+  it.each([
+    ['repeated', ['anna', 'rossi']],
+    ['an object', { a: 'b' }],
+  ])('should return 400 when the search is %s', async (_reason, search) => {
+    const res = await callHandler({ search });
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      message: 'Search must be a string',
+    });
+    expectNothingListed();
+  });
+
+  it('should check the role before the search', async () => {
+    stubRole(single, 'user');
+
+    const res = await callHandler({ search: '50%' });
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expectNothingListed();
   });
 
   it('should keep the total on a page after the last one', async () => {

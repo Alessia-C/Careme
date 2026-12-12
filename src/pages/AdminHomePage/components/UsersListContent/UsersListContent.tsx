@@ -11,6 +11,8 @@ interface UsersListContentProps {
   page: number;
   pageSize: number;
   pageSizeOptions: number[];
+  // The term the list is filtered by, "" when it is not.
+  search: string;
   isPending: boolean;
   isError: boolean;
   // True while the shown page is the previous one, waiting for the new one.
@@ -31,6 +33,7 @@ const UsersListContent = ({
   page,
   pageSize,
   pageSizeOptions,
+  search,
   isPending,
   isError,
   isPlaceholderData,
@@ -80,7 +83,12 @@ const UsersListContent = ({
   }
 
   if (total === 0) {
-    return <ContentState title="No users yet" />;
+    // The search field stays in the page, so the admin can try another term.
+    return search === '' ? (
+      <ContentState title="No users yet" />
+    ) : (
+      <ContentState title="No users found" text="Try another name or email." />
+    );
   }
 
   return (

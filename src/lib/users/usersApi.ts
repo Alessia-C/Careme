@@ -14,7 +14,7 @@ import {
   type UserStatus,
 } from '@shared/validation';
 
-// Prefix of the users list queries, one per page size.
+// Prefix of the users list queries, one per page size and search.
 export const USERS_LIST_QUERY_KEY = ['users', 'list'] as const;
 
 export interface UserListItem {
@@ -30,6 +30,8 @@ export interface UserListItem {
 export interface ListUsersParams {
   offset: number;
   limit: number;
+  // Already trimmed. Empty or missing means no search.
+  search?: string;
 }
 
 export type ListUsersResult =
@@ -55,11 +57,15 @@ const isUserListPage = (
 export async function listUsers({
   offset,
   limit,
+  search = '',
 }: ListUsersParams): Promise<ListUsersResult> {
   const params = new URLSearchParams({
     offset: String(offset),
     limit: String(limit),
   });
+  if (search !== '') {
+    params.set('search', search);
+  }
 
   const response = await request(`/api/users?${params}`);
   // A 403 means the account is blocked or is no longer an admin: retrying
