@@ -46,9 +46,12 @@ async function mockApi(page: Page, updateStatus = 200) {
 const editDrawer = (page: Page) =>
   page.getByRole('dialog', { name: 'Update Product' });
 
+// With the keyboard, because WebKit does not focus a button on a click: there
+// is then no button to give the focus back to, whatever the drawer does.
 async function openEdit(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Detail Eye Palette' }).click();
+  await page.getByRole('button', { name: 'Detail Eye Palette' }).focus();
+  await page.keyboard.press('Enter');
   await page
     .getByRole('dialog', { name: 'Eye Palette' })
     .getByRole('button', { name: 'Update' })
@@ -129,8 +132,52 @@ test('Cancel with changes asks first, and Discard goes back to the details', asy
   await editDrawer(page).getByRole('button', { name: 'Cancel' }).click();
   await question.getByRole('button', { name: 'Discard' }).click();
 
-  await expect(page.getByRole('dialog', { name: 'Eye Palette' })).toBeVisible();
+  const drawer = page.getByRole('dialog', { name: 'Eye Palette' });
+  await expect(drawer).toBeVisible();
+  // The Cancel button that had the focus is gone: it goes to Update.
+  await expect(drawer.getByRole('button', { name: 'Update' })).toBeFocused();
   expect(updated).toEqual([]);
+});
+
+// The question is mounted before the drawer, so on Discard it closes first and
+// the drawer then gives the focus to the button that opened it.
+test('Discard after Esc closes the drawer and gives the focus back to Detail', async ({
+  page,
+}) => {
+  const updated = await mockApi(page);
+  await openEdit(page);
+  await editDrawer(page).getByLabel('Name*').fill('Lip Gloss');
+
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('alertdialog', { name: 'Unsaved changes' })
+    .getByRole('button', { name: 'Discard' })
+    .click();
+
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Detail Eye Palette' }),
+  ).toBeFocused();
+  expect(updated).toEqual([]);
+});
+
+test('Discard after the close button closes the drawer and gives the focus back to Detail', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await openEdit(page);
+  await editDrawer(page).getByLabel('Name*').fill('Lip Gloss');
+
+  await editDrawer(page).getByRole('button', { name: 'Close' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Unsaved changes' })
+    .getByRole('button', { name: 'Discard' })
+    .click();
+
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Detail Eye Palette' }),
+  ).toBeFocused();
 });
 
 test('Esc and a click outside do not lose the changes', async ({ page }) => {

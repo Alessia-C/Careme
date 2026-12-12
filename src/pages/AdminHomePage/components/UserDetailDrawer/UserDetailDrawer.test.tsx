@@ -131,7 +131,9 @@ describe('UserDetailDrawer', () => {
     renderDrawer();
 
     expect(screen.getByRole('dialog', { name: 'Chiara Rossi' })).toBeVisible();
-    expect(screen.getByText('Loading user…')).toHaveAttribute('role', 'status');
+    // Said by the live region that is always there: the loader itself appears
+    // already filled, and is hidden from screen readers.
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent('Loading user…');
     expect(
       screen.queryByRole('button', { name: 'Update' }),
     ).not.toBeInTheDocument();

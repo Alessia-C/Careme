@@ -101,6 +101,24 @@ test('a server error can be tried again', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Eye Palette' })).toBeVisible();
 });
 
+test('after Try again with the keyboard the focus is on the content, and it can be seen', async ({
+  page,
+}) => {
+  let status = 500;
+  await mockApi(page, () => status);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Detail Eye Palette' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+
+  status = 200;
+  await page.getByRole('button', { name: 'Try again' }).focus();
+  await page.keyboard.press('Enter');
+
+  const content = page.getByRole('group', { name: 'Eye Palette' });
+  await expect(content).toBeFocused();
+  await expect(content).toHaveCSS('outline-style', 'solid');
+});
+
 test('a product that is not found has no Try again', async ({ page }) => {
   const requests = await mockApi(page, () => 404);
   await page.goto('/');
