@@ -1,5 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
-import { loggedInSession, mockEmptyProducts } from './helpers';
+import type { Page } from '@playwright/test';
+import { test, expect } from './test';
+import { loggedInSession, mockEmptyProducts, mockSession } from './helpers';
 
 // Fake API with a session that lives as long as the "cookie" (a flag here):
 // login sets it, logout and a server failure leave it as the test decides.
@@ -95,4 +96,26 @@ test('a server failure leads to the login with an error message', async ({
   await expect(page.getByRole('alert')).toContainText(
     "We couldn't restore your session",
   );
+});
+
+test('an expired session logs out and leads to the login with a notice', async ({
+  page,
+}) => {
+  await mockApi(page);
+  // The session is restored, but the first protected request finds it over.
+  // Registered after mockApi, so these routes win over its empty list.
+  await mockSession(page);
+  await page.route(
+    (url) => url.pathname === '/api/products',
+    (route) => route.fulfill({ status: 401, json: {} }),
+  );
+  const logoutRequest = page.waitForRequest('**/api/auth/logout');
+
+  await page.goto('/');
+
+  await logoutRequest;
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(
+    page.getByText('Your session expired due to inactivity'),
+  ).toBeVisible();
 });

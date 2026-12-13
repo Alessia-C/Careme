@@ -101,23 +101,24 @@ vercel dev              # then open http://localhost:3000/api/health
 
 All variables are listed in [`.env.example`](.env.example). Put local values in `.env.local`, which is git-ignored. Never commit real keys.
 
-| Variable                    | Used by          | Required                                           | Description                                                                                                                                                                                           |
-| --------------------------- | ---------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SUPABASE_URL`              | `api/` functions | Yes, for every endpoint using Supabase             | Supabase project URL: `https://<project-ref>.supabase.co`.                                                                                                                                            |
-| `SUPABASE_ANON_KEY`         | `api/` functions | Yes, for every endpoint using Supabase             | Public anon key. Row Level Security applies to every request made with it.                                                                                                                            |
-| `SUPABASE_SERVICE_ROLE_KEY` | `api/` functions | Yes, for `POST /api/users`                         | Service role key. **Bypasses RLS: server-side only, never expose it to the browser** (never prefix it with `VITE_`).                                                                                  |
-| `APP_URL`                   | `api/` functions | Yes, for `/api/auth/recover` and `POST /api/users` | Base URL of the app (no trailing path), used to build the password reset link `<APP_URL>/reset-password`. Never taken from the request. It must be in the Supabase **Redirect URLs**.                 |
-| `SENTRY_DSN`                | `api/` functions | No                                                 | Sentry DSN for the serverless functions. Sentry is disabled when empty. Same value as `VITE_SENTRY_DSN`, from Sentry → **Settings → Projects → careme → Client Keys (DSN)**. The DSN is not a secret. |
-| `VITE_SENTRY_DSN`           | Frontend (Vite)  | No                                                 | Sentry DSN for the browser. Sentry is disabled when empty. Same value as `SENTRY_DSN`.                                                                                                                |
-| `E2E_BASE_URL`              | Playwright       | No                                                 | Runs E2E tests against an already running URL (for example a Vercel preview) instead of building and serving locally.                                                                                 |
-| `CI`                        | Playwright       | No                                                 | Set automatically on GitHub Actions. Turns on retries, the GitHub reporter and the `@visual` tests.                                                                                                   |
+| Variable                          | Used by          | Required                                           | Description                                                                                                                                                                                           |
+| --------------------------------- | ---------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`                    | `api/` functions | Yes, for every endpoint using Supabase             | Supabase project URL: `https://<project-ref>.supabase.co`.                                                                                                                                            |
+| `SUPABASE_ANON_KEY`               | `api/` functions | Yes, for every endpoint using Supabase             | Public anon key. Row Level Security applies to every request made with it.                                                                                                                            |
+| `SUPABASE_SERVICE_ROLE_KEY`       | `api/` functions | Yes, for `POST /api/users`                         | Service role key. **Bypasses RLS: server-side only, never expose it to the browser** (never prefix it with `VITE_`).                                                                                  |
+| `APP_URL`                         | `api/` functions | Yes, for `/api/auth/recover` and `POST /api/users` | Base URL of the app (no trailing path), used to build the password reset link `<APP_URL>/reset-password`. Never taken from the request. It must be in the Supabase **Redirect URLs**.                 |
+| `SENTRY_DSN`                      | `api/` functions | No                                                 | Sentry DSN for the serverless functions. Sentry is disabled when empty. Same value as `VITE_SENTRY_DSN`, from Sentry → **Settings → Projects → careme → Client Keys (DSN)**. The DSN is not a secret. |
+| `VITE_SENTRY_DSN`                 | Frontend (Vite)  | No                                                 | Sentry DSN for the browser. Sentry is disabled when empty. Same value as `SENTRY_DSN`.                                                                                                                |
+| `E2E_BASE_URL`                    | Playwright       | No                                                 | Runs E2E tests against an already running URL (for example a Vercel preview) instead of building and serving locally.                                                                                 |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | Playwright       | Only for a protected preview                       | Vercel Protection Bypass for Automation secret, used with `E2E_BASE_URL`. In CI it is a GitHub Actions secret. Never commit it.                                                                       |
+| `CI`                              | Playwright       | No                                                 | Set automatically on GitHub Actions. Turns on retries, the GitHub reporter and the `@visual` tests.                                                                                                   |
 
 Only variables prefixed with `VITE_` are exposed to frontend code (`import.meta.env.VITE_*`). Everything else is only available to the serverless functions (`process.env.*`).
 
 **Where the values live in other environments:**
 
 - **Vercel (preview/production):** Project → Settings → Environment Variables. `vercel env pull .env.local` downloads them into your local file.
-- **GitHub Actions:** the E2E workflow needs no secrets.
+- **GitHub Actions:** only the `e2e-preview` job needs a secret, `VERCEL_AUTOMATION_BYPASS_SECRET`.
 
 > **`vercel dev` and Sentry:** `vercel dev` loads the **Development** environment variables of the linked Vercel project, not the root `.env.local`. To capture errors locally, `SENTRY_DSN` must also exist on Vercel for the Development environment. Variables marked **Sensitive** on Vercel are not available in Development.
 
@@ -224,6 +225,7 @@ A **Husky pre-commit hook** runs `lint-staged`, which lints and formats staged f
 - `CI / quality`: lint and unit tests with coverage
 - `CI / audit`: `npm audit --audit-level=critical`
 - `E2E / e2e`: Playwright on all three browsers, including the visual tests
+- `E2E / e2e-preview`: the same suite, without the visual tests, on every successful Vercel preview deployment of a branch of this repository (Dependabot excluded)
 
 Dependabot opens weekly dependency update PRs.
 

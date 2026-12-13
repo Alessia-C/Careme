@@ -41,7 +41,7 @@ None.
 ## Tests
 
 - Unit tests: [`src/lib/api/apiFetch.test.ts`](../../src/lib/api/apiFetch.test.ts), [`src/lib/api/unauthorized.test.ts`](../../src/lib/api/unauthorized.test.ts), [`src/lib/api/queryClient.test.ts`](../../src/lib/api/queryClient.test.ts), [`src/hooks/useUnauthorizedHandler/useUnauthorizedHandler.test.tsx`](../../src/hooks/useUnauthorizedHandler/useUnauthorizedHandler.test.tsx), [`src/hooks/useExpireSession/useExpireSession.test.tsx`](../../src/hooks/useExpireSession/useExpireSession.test.tsx), [`src/hooks/useSessionRefresh/useSessionRefresh.test.tsx`](../../src/hooks/useSessionRefresh/useSessionRefresh.test.tsx), [`src/hooks/useLogoutSync/useLogoutSync.test.tsx`](../../src/hooks/useLogoutSync/useLogoutSync.test.tsx), [`src/lib/auth/logoutChannel.test.ts`](../../src/lib/auth/logoutChannel.test.ts), [`src/lib/auth/signedOut.test.ts`](../../src/lib/auth/signedOut.test.ts), [`src/pages/LoginPage/LoginPage.test.tsx`](../../src/pages/LoginPage/LoginPage.test.tsx), [`src/routes/AppLayout/AppLayout.test.tsx`](../../src/routes/AppLayout/AppLayout.test.tsx)
-- E2E tests: None (no protected endpoint exists yet to call)
+- E2E tests: [`e2e/session-restore.spec.ts`](../../e2e/session-restore.spec.ts) (a `401` from a protected endpoint, with a mocked API)
 
 ## Open decisions
 

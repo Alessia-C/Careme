@@ -42,7 +42,7 @@ Lets an admin correct the names of a user and block or unblock the account, from
 
 - Unit tests: [`api/users/_routes/update.test.ts`](../../api/users/_routes/update.test.ts), [`api/users/_app.test.ts`](../../api/users/_app.test.ts), [`api/auth/_routes/login.test.ts`](../../api/auth/_routes/login.test.ts)
 - Drawer: [`UserDetailDrawer.test.tsx`](../../src/pages/AdminHomePage/components/UserDetailDrawer/UserDetailDrawer.test.tsx), [`userForm.test.ts`](../../src/lib/users/userForm.test.ts), [`usersApi.test.ts`](../../src/lib/users/usersApi.test.ts)
-- E2E tests: [`e2e/users-list.spec.ts`](../../e2e/users-list.spec.ts)
+- E2E tests: [`e2e/users-list.spec.ts`](../../e2e/users-list.spec.ts) (update and block), [`e2e/users-admin.spec.ts`](../../e2e/users-admin.spec.ts) (unblock)
 
 ## Open decisions
 

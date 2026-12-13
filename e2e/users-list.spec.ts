@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test, expect } from './test';
 import { loggedInSession } from './helpers';
 
 const makeUsers = (count: number, start = 0) =>

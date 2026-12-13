@@ -20,6 +20,8 @@ npx playwright test e2e/smoke.spec.ts --project=chromium   # single E2E file/bro
 ```
 
 - `@visual` E2E tests are skipped locally (`grepInvert` unless `CI` is set). Baselines in `e2e/__screenshots__/` are Linux-generated; update only on Linux with `CI=1 npm run test:e2e:update`.
-- `E2E_BASE_URL` runs E2E against an existing URL (e.g. a Vercel preview) instead of building locally.
+- `E2E_BASE_URL` runs E2E against an existing URL (e.g. a Vercel preview) instead of building locally. Previews are behind Deployment Protection: also set `VERCEL_AUTOMATION_BYPASS_SECRET` (Vercel → Settings → Deployment Protection → Protection Bypass for Automation). Traces are off in this mode.
+- E2E specs import `test` and `expect` from `e2e/test.ts`, not from `@playwright/test`: any `/api/*` request without a mock is aborted and fails the test.
+- The `e2e-preview` job (`e2e.yml`) runs the suite, without `@visual`, on successful preview deployments of the branches of this repository, Dependabot ones excluded (`preview-gate` job), with the secret taken from GitHub Actions secrets. The API stays mocked, so backend and database are not covered. `e2e/preview.spec.ts` (rewrites and headers of `vercel.json`) runs only there.
 - Pre-commit hook (Husky + lint-staged) runs ESLint `--fix` and Prettier on staged files.
 - CI (`.github/workflows/`): lint + coverage, `npm audit --audit-level=critical`, and Playwright on Chromium/Firefox/WebKit.

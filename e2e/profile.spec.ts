@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
+import { test, expect } from './test';
 import { mockEmptyProducts, mockSession } from './helpers';
 
 const OLD_PASSWORD = 'OldPass1!';
@@ -102,11 +103,17 @@ async function openProfile(page: Page, { withKeyboard = false } = {}) {
 
 async function fillPasswords(
   page: Page,
-  { current = OLD_PASSWORD, next = NEW_PASSWORD, confirm = next } = {},
+  {
+    current = OLD_PASSWORD,
+    next = NEW_PASSWORD,
+    confirm,
+  }: { current?: string; next?: string; confirm?: string } = {},
 ) {
   await profile(page).getByLabel('Current Password*').fill(current);
   await profile(page).getByLabel('New Password*').fill(next);
-  await profile(page).getByLabel('Confirm Password*').fill(confirm);
+  await profile(page)
+    .getByLabel('Confirm Password*')
+    .fill(confirm ?? next);
 }
 
 test('the profile is asked only when it is opened, and shows the account', async ({
@@ -376,20 +383,20 @@ test('Escape does not close the confirmation while deleting', async ({
   page,
 }) => {
   await mockApi(page);
-  // Never answered: the deletion stays in progress.
-  let deletions = 0;
+  // Not answered while the test looks: the deletion stays in progress.
+  const deletions: Route[] = [];
   await page.route(
     (url) => url.pathname === '/api/account',
     (route) => {
       if (route.request().method() !== 'DELETE') return route.fallback();
-      deletions += 1;
+      deletions.push(route);
     },
   );
   await askToDelete(page);
   await deletion(page)
     .getByRole('button', { name: 'Delete my account' })
     .click();
-  await expect.poll(() => deletions).toBe(1);
+  await expect.poll(() => deletions.length).toBe(1);
 
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
@@ -399,6 +406,8 @@ test('Escape does not close the confirmation while deleting', async ({
   await expect(
     deletion(page).getByRole('button', { name: 'Deleting…' }),
   ).toBeVisible();
+  // Left pending, closing the page would send it to the server.
+  await deletions[0]?.abort();
 });
 
 test('a failed deletion can be tried again', async ({ page }) => {
