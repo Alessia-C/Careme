@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test, expect } from './test';
 import { mockSession } from './helpers';
 
 const product = {
@@ -144,4 +145,45 @@ test('on a phone the close button is there, as the drawer has no Cancel', async 
   await drawer.getByRole('button', { name: 'Close' }).click();
 
   await expect(drawer).toBeHidden();
+});
+
+test('deleting a product from the drawer removes it from the list', async ({
+  page,
+}) => {
+  await mockApi(page);
+  let isDeleted = false;
+  // Registered after mockApi, so these routes win; a GET of the detail falls
+  // back to its handler.
+  await page.route(
+    (url) => url.pathname === '/api/products',
+    (route) =>
+      route.fulfill({
+        status: 200,
+        json: isDeleted
+          ? { products: [], total: 0 }
+          : { products: [product], total: 1 },
+      }),
+  );
+  await page.route(
+    (url) => url.pathname === `/api/products/${product.id}`,
+    (route) => {
+      if (route.request().method() !== 'DELETE') return route.fallback();
+      isDeleted = true;
+      return route.fulfill({ status: 204 });
+    },
+  );
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Detail Eye Palette' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Eye Palette' });
+  await drawer.getByRole('button', { name: 'Delete' }).click();
+
+  await page
+    .getByRole('alertdialog', { name: 'Delete product' })
+    .getByRole('button', { name: 'Delete' })
+    .click();
+
+  await expect(drawer).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Detail Eye Palette' }),
+  ).toHaveCount(0);
 });

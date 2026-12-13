@@ -6,9 +6,15 @@ on:
     types: [opened, synchronize, reopened, labeled]
   push:
     branches: [staging, main]
+  # Sent by Vercel when a deployment is ready.
+  deployment_status:
+
+permissions:
+  contents: read
 
 jobs:
   e2e:
+    if: github.event_name != 'deployment_status'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -30,3 +36,59 @@ jobs:
             playwright-report/
             e2e/__screenshots__/
           retention-days: 14
+
+  # Decides whether the job below, which holds a secret, may run. It runs no
+  # code of the repository.
+  preview-gate:
+    if: >-
+      github.event_name == 'deployment_status' &&
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment.creator.login == 'vercel[bot]' &&
+      startsWith(github.event.deployment.environment, 'Preview')
+    runs-on: ubuntu-latest
+    outputs:
+      allowed: ${{ steps.check.outputs.allowed }}
+    steps:
+      - id: check
+        env:
+          PREVIEW_URL: ${{ github.event.deployment_status.environment_url }}
+          SHA: ${{ github.event.deployment.sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          # The whole URL, so the bypass secret can only go to this project.
+          pattern='^https://careme-[a-z0-9-]+-ac-personal-project\.vercel\.app/?$'
+          if [[ ! "$PREVIEW_URL" =~ $pattern ]]; then
+            echo "Not a preview of this project: skipped."
+            exit 0
+          fi
+          # The commit must be the head of a branch of this repository, and not
+          # of a Dependabot one: that would run unreviewed dependencies next to
+          # the secret. Commits of forks are no branch of ours.
+          heads=$(git ls-remote --heads "https://github.com/$REPOSITORY")
+          if awk -v sha="$SHA" '$1 == sha && $2 !~ /^refs\/heads\/dependabot\// { found = 1 } END { exit !found }' <<< "$heads"; then
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No trusted branch has this commit at its head: skipped."
+          fi
+
+  # The same suite against the Vercel preview. The API stays mocked, so no real
+  # data is touched: it checks the deployed frontend, rewrites and headers.
+  e2e-preview:
+    needs: preview-gate
+    if: needs.preview-gate.outputs.allowed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      # No report is uploaded: the repository is public and the run holds the
+      # bypass cookie. The visual baselines stay with the job above.
+      - run: npx playwright test --grep-invert @visual
+        env:
+          E2E_BASE_URL: ${{ github.event.deployment_status.environment_url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test';
 import { mockNoSession } from './helpers';
 
 // /login is public and static: `/` is protected and just redirects to it.

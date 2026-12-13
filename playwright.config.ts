@@ -1,9 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
+import { BYPASS_STATE_PATH } from './e2e/global-setup';
 
 const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:4173';
 
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -14,7 +16,9 @@ export default defineConfig({
 
   use: {
     baseURL,
-    trace: 'on-first-retry',
+    // Against a deployment the traces would record the bypass cookie.
+    trace: process.env.E2E_BASE_URL ? 'off' : 'on-first-retry',
+    storageState: process.env.E2E_BASE_URL ? BYPASS_STATE_PATH : undefined,
     screenshot: 'only-on-failure',
   },
 

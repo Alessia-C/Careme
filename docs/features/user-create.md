@@ -47,7 +47,7 @@ This is the creation by an admin. A person who registers by themselves uses [sig
 
 - Unit tests, API: [`api/users/_routes/create.test.ts`](../../api/users/_routes/create.test.ts), [`api/users/_app.test.ts`](../../api/users/_app.test.ts), [`api/_lib/supabase.test.ts`](../../api/_lib/supabase.test.ts)
 - Unit tests, frontend: [`usersApi.test.ts`](../../src/lib/users/usersApi.test.ts), [`userForm.test.ts`](../../src/lib/users/userForm.test.ts), [`AddUserDrawer.test.tsx`](../../src/pages/AdminHomePage/components/AddUserDrawer/AddUserDrawer.test.tsx), [`AdminHomePage.test.tsx`](../../src/pages/AdminHomePage/AdminHomePage.test.tsx)
-- E2E tests: None
+- E2E tests: [`e2e/users-admin.spec.ts`](../../e2e/users-admin.spec.ts) (mocked API: the email is not really sent)
 
 ## Open decisions
 

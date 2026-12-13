@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test, expect } from './test';
 import { mockSession } from './helpers';
 
 // Fake API with a logged-in user and the products endpoint the page and the

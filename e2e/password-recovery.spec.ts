@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test';
 import { mockNoSession } from './helpers';
 
 const PASSWORD = 'Str0ng!pass';

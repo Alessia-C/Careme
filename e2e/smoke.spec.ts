@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test';
 import { mockNoSession } from './helpers';
 
 test('la homepage si carica', async ({ page }) => {

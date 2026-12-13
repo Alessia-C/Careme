@@ -70,11 +70,10 @@ Deletes one row of `products` by `id` ([migration](../../supabase/migrations/202
   - [`src/pages/HomePage/components/ProductDetailDrawer/ProductDetailDrawer.test.tsx`](../../src/pages/HomePage/components/ProductDetailDrawer/ProductDetailDrawer.test.tsx)
   - [`src/pages/HomePage/components/ProductList/ProductList.test.tsx`](../../src/pages/HomePage/components/ProductList/ProductList.test.tsx)
   - [`src/pages/HomePage/components/ProductListSection/ProductListSection.test.tsx`](../../src/pages/HomePage/components/ProductListSection/ProductListSection.test.tsx)
-- E2E tests: None for the delete flow
+- E2E tests: [`e2e/product-detail.spec.ts`](../../e2e/product-detail.spec.ts) (delete from the drawer, mocked API)
 
 ## Open decisions
 
-- No E2E test covers the delete flow yet. [`e2e/product-detail.spec.ts`](../../e2e/product-detail.spec.ts) still expects the drawer "Delete" button to be disabled (see the report).
 - The visual match of the modal and the message with the Figma design (nodes 210:6127 and 191:3957) is to be checked in the browser.
 
 ## Changelog

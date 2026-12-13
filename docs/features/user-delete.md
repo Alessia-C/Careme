@@ -43,7 +43,7 @@ Lets an admin permanently delete the account of a user and their data.
 ## Tests
 
 - Unit tests: [`useDeleteUser`](../../src/hooks/useDeleteUser/useDeleteUser.test.tsx), [`DeleteUserModal`](../../src/pages/AdminHomePage/components/DeleteUserModal/DeleteUserModal.test.tsx), [`usersApi`](../../src/lib/users/usersApi.test.ts), [`UserDetailDrawer`](../../src/pages/AdminHomePage/components/UserDetailDrawer/UserDetailDrawer.test.tsx), [`AdminHomePage`](../../src/pages/AdminHomePage/AdminHomePage.test.tsx), [`api/users/_routes/remove.test.ts`](../../api/users/_routes/remove.test.ts), [`api/users/_app.test.ts`](../../api/users/_app.test.ts)
-- E2E tests: None
+- E2E tests: [`e2e/users-admin.spec.ts`](../../e2e/users-admin.spec.ts) (mocked API)
 
 ## Open decisions
 
