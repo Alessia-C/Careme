@@ -40,3 +40,16 @@ export async function mockSession(page: Page) {
     route.fulfill({ status: 200, json: loggedInSession }),
   );
 }
+
+// Same session, with the admin role: the home page then shows the users list.
+export async function mockAdminSession(page: Page) {
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        ...loggedInSession,
+        user: { ...loggedInSession.user, role: 'admin' },
+      },
+    }),
+  );
+}

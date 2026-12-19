@@ -19,7 +19,7 @@ npm run test:e2e                     # Playwright, builds + serves on 127.0.0.1:
 npx playwright test e2e/smoke.spec.ts --project=chromium   # single E2E file/browser
 ```
 
-- `@visual` E2E tests are skipped locally (`grepInvert` unless `CI` is set). Baselines in `e2e/__screenshots__/` are Linux-generated; update only on Linux with `CI=1 npm run test:e2e:update`.
+- `@visual` E2E tests are skipped locally (`grepInvert` unless `CI` is set). Baselines are Chromium only, in `e2e/__screenshots__/chromium/`, and Linux-generated: do not commit images made on macOS or Windows. To update them, add the `update-snapshots` label to the PR, take the PNGs from the `playwright-report` artifact, commit them and remove the label (steps in the README). Details and the list of screens: `docs/features/visual-regression.md`.
 - `E2E_BASE_URL` runs E2E against an existing URL (e.g. a Vercel preview) instead of building locally. Previews are behind Deployment Protection: also set `VERCEL_AUTOMATION_BYPASS_SECRET` (Vercel → Settings → Deployment Protection → Protection Bypass for Automation). Traces are off in this mode.
 - E2E specs import `test` and `expect` from `e2e/test.ts`, not from `@playwright/test`: any `/api/*` request without a mock is aborted and fails the test.
 - The `e2e-preview` job (`e2e.yml`) runs the suite, without `@visual`, on successful preview deployments of the branches of this repository, Dependabot ones excluded (`preview-gate` job), with the secret taken from GitHub Actions secrets. The API stays mocked, so backend and database are not covered. `e2e/preview.spec.ts` (rewrites and headers of `vercel.json`) runs only there.
