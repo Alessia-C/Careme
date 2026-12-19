@@ -62,8 +62,16 @@ export function initSentry(): void {
   });
 }
 
-/** Errore di prova deliberato: si attiva solo aprendo /?sentry-test=1 */
+// Off in production, so that a link cannot use up the Sentry quota. A build that
+// does not say which environment it is in counts as production.
+function isTestErrorAllowed(): boolean {
+  return import.meta.env.DEV || import.meta.env.VITE_VERCEL_ENV === 'preview';
+}
+
+/** Errore di prova deliberato: /?sentry-test=1, solo in locale e in preview */
 export function maybeThrowTestError(): void {
+  if (!isTestErrorAllowed()) return;
+
   if (new URLSearchParams(window.location.search).has('sentry-test')) {
     setTimeout(() => {
       throw new Error('Sentry frontend test error');
