@@ -130,7 +130,9 @@ test('the profile is asked only when it is opened, and shows the account', async
   await expect(drawer.getByText('jane@example.com')).toBeVisible();
   await expect(drawer.getByText('Jane', { exact: true })).toBeVisible();
   await expect(drawer.getByText('Doe', { exact: true })).toBeVisible();
-  await expect(drawer.getByRole('img', { name: 'Hidden' })).toBeVisible();
+  await expect(
+    drawer.getByRole('img', { name: 'Not shown for security' }),
+  ).toBeVisible();
   await expect(
     drawer.getByText(/This action is permanent and cannot be undone/),
   ).toBeVisible();
@@ -215,7 +217,7 @@ test('while the names are edited, the password button says why it does nothing',
   );
   await expect(
     profile(page).getByRole('button', { name: 'Delete Account' }),
-  ).toBeDisabled();
+  ).toHaveAttribute('aria-disabled', 'true');
   // Forced on purpose: Playwright waits for an aria-disabled button to be
   // enabled, and the point is that a click on it opens nothing.
   await change.click({ force: true });

@@ -17,7 +17,7 @@ A round badge in the header, next to Logout, that shows the logged-in user's ini
 - If the user has no first name or no last name, only one letter is shown. If both are empty, the badge shows the first letter of the email.
 - The badge is a button that opens the [profile drawer](profile.md). It can be focused and used with the keyboard, and it announces that it opens a dialog.
 - The badge is shown only when there is a session. Without one (for example while the session is being restored) nothing is rendered in its place.
-- Accessible name: "Your profile (Jane Doe)": the action and the full name, or the email when no name is set. The initials are hidden from screen readers, so the name is read once and not spelled letter by letter.
+- Accessible name: "JD, Your profile (Jane Doe)": the visible initials, the action and the full name, or the email when no name is set. It starts with the initials so voice control ("click JD") works (WCAG 2.5.3, found by the [accessibility audit](accessibility-audit.md)). The initials in the circle are hidden from screen readers, so they are not read twice.
 - The visual style is provisional (a 32px circle with the primary dark color and white text) until the Figma frame is available.
 - Empty, loading and error states: None (the badge is either shown with the stored session or not shown at all).
 
@@ -55,6 +55,7 @@ Reads `profiles.first_name` and `profiles.last_name` for the caller, in the same
 
 ## Changelog
 
-| Date       | Change                 | PR  |
-| ---------- | ---------------------- | --- |
-| 2026-11-14 | Initial implementation | TBD |
+| Date       | Change                                       | PR   |
+| ---------- | -------------------------------------------- | ---- |
+| 2026-11-14 | Initial implementation                       | TBD  |
+| 2026-12-19 | The accessible name starts with the initials | #279 |

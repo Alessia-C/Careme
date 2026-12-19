@@ -141,7 +141,9 @@ describe('ProfileDrawer - view mode', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Jane')).toBeInTheDocument();
     expect(screen.getByText('Doe')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Hidden' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Not shown for security' }),
+    ).toBeInTheDocument();
     expect(button('Update')).toBeEnabled();
     expect(button('Change Password')).toBeEnabled();
   });
@@ -172,12 +174,12 @@ describe('ProfileDrawer - view mode', () => {
     expect(button('Delete Account')).toBeEnabled();
   });
 
-  it('disables Delete Account for an admin', async () => {
+  it('marks Delete Account aria-disabled for an admin', async () => {
     useAuthStore.setState({ role: 'admin' });
     mockApi(loaded);
     await openLoadedDrawer();
 
-    expect(button('Delete Account')).toBeDisabled();
+    expect(button('Delete Account')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('closes without asking when nothing changed', async () => {
@@ -261,7 +263,7 @@ describe('ProfileDrawer - personal information', () => {
     await userEvent.click(button('Update'));
 
     expect(button('Change Password')).toHaveAttribute('aria-disabled', 'true');
-    expect(button('Delete Account')).toBeDisabled();
+    expect(button('Delete Account')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('says why Change Password does nothing while the profile is being edited', async () => {
@@ -464,7 +466,7 @@ describe('ProfileDrawer - security', () => {
     expect(screen.getByLabelText('New Password*')).toBeInTheDocument();
     expect(screen.getByLabelText('Confirm Password*')).toBeInTheDocument();
     expect(button('Update')).toHaveAttribute('aria-disabled', 'true');
-    expect(button('Delete Account')).toBeDisabled();
+    expect(button('Delete Account')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('says why Update does nothing while the password is being changed', async () => {

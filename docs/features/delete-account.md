@@ -22,7 +22,7 @@ The migration is applied to the production Supabase project (2026-11-29). The st
 
 ### In the app
 
-1. In the profile drawer, "Delete Account" is enabled for a `user`. For an admin it is disabled, with "Admin accounts cannot be self-deleted." under it. It is also disabled while a form of the profile is open.
+1. In the profile drawer, "Delete Account" is enabled for a `user`. For an admin it is `aria-disabled`, with "Admin accounts cannot be self-deleted." under it. It is also `aria-disabled` while a form of the profile is open, described by "Save or cancel your changes to delete your account.". It stays reachable with the keyboard and does nothing when pressed.
 2. It opens the "Delete account" modal, which says the action cannot be undone. No password is asked. "Cancel" and Esc close it and nothing is sent.
 3. "Delete my account" sends the request. Meanwhile the button reads "Deleting…", screen readers are told "Deleting your account…", the modal cannot be closed (not even with repeated Esc), the pending queries are cancelled and the session renewal is paused.
 4. On `204` the session and the cached data are dropped and `/login` shows "Your account has been deleted", which closes by itself after 8 seconds or with its button. The other tabs of the browser do the same.
@@ -103,7 +103,8 @@ It is **not verified** whether other tables of the Supabase `auth` schema keep d
 
 ## Changelog
 
-| Date       | Change                 | PR  |
-| ---------- | ---------------------- | --- |
-| 2026-11-28 | Initial implementation | TBD |
-| 2026-12-04 | Page flow (#78)        | TBD |
+| Date       | Change                                           | PR   |
+| ---------- | ------------------------------------------------ | ---- |
+| 2026-11-28 | Initial implementation                           | TBD  |
+| 2026-12-04 | Page flow (#78)                                  | TBD  |
+| 2026-12-19 | The button is `aria-disabled` and not `disabled` | #279 |

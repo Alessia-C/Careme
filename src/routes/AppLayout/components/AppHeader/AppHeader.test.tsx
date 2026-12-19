@@ -209,7 +209,7 @@ describe('AppHeader - user badge', () => {
     renderHeader();
 
     expect(
-      screen.getByRole('button', { name: 'Your profile (Jane Doe)' }),
+      screen.getByRole('button', { name: 'JD, Your profile (Jane Doe)' }),
     ).toHaveTextContent('JD');
   });
 
@@ -217,7 +217,7 @@ describe('AppHeader - user badge', () => {
     renderHeader();
 
     const badge = screen.getByRole('button', {
-      name: 'Your profile (Jane Doe)',
+      name: 'JD, Your profile (Jane Doe)',
     });
     const logout = screen.getByRole('button', { name: 'Logout' });
     expect(
@@ -266,12 +266,31 @@ describe('AppHeader - profile drawer', () => {
     renderHeader();
 
     await userEvent.click(
-      screen.getByRole('button', { name: 'Your profile (Jane Doe)' }),
+      screen.getByRole('button', { name: 'JD, Your profile (Jane Doe)' }),
     );
 
     expect(
       await screen.findByRole('dialog', { name: 'Your Profile' }),
     ).toBeInTheDocument();
     expect(await screen.findByText('jane@example.com')).toBeInTheDocument();
+  });
+
+  it('keeps the profile dialog outside the banner landmark', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify(accountBody), { status: 200 }),
+        ),
+    );
+    renderHeader();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'JD, Your profile (Jane Doe)' }),
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: 'Your Profile' });
+    expect(screen.getByRole('banner')).not.toContainElement(dialog);
   });
 });

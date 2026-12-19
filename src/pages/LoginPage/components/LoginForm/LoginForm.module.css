@@ -9,7 +9,7 @@
 .forgotPassword {
   align-self: flex-start;
   font: var(--text-body-small);
-  color: var(--color-primary-900);
+  color: var(--color-primary-action);
 
   &:focus-visible {
     outline: 2px solid var(--color-primary-900);

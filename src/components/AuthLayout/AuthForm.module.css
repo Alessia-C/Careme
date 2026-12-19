@@ -28,7 +28,7 @@
 .footerLink {
   font: var(--text-h6);
   font-weight: 700;
-  color: var(--color-primary-900);
+  color: var(--color-primary-action);
 
   &:focus-visible {
     outline: 2px solid var(--color-primary-900);

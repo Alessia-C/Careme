@@ -17,10 +17,10 @@ describe('UserBadge', () => {
     expect(screen.getByText('JD')).toBeInTheDocument();
   });
 
-  it('is a button named after the action and the full name', () => {
+  it('is a button named after the initials, the action and the full name', () => {
     renderBadge();
     expect(
-      screen.getByRole('button', { name: 'Your profile (Jane Doe)' }),
+      screen.getByRole('button', { name: 'JD, Your profile (Jane Doe)' }),
     ).toBeInTheDocument();
   });
 
@@ -40,7 +40,9 @@ describe('UserBadge', () => {
   it('uses the email as name when both names are empty', () => {
     renderBadge({ firstName: '', lastName: '', email: 'jane@example.com' });
     expect(
-      screen.getByRole('button', { name: 'Your profile (jane@example.com)' }),
+      screen.getByRole('button', {
+        name: 'J, Your profile (jane@example.com)',
+      }),
     ).toBeInTheDocument();
     expect(screen.getByText('J')).toBeInTheDocument();
   });
