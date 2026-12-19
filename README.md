@@ -202,7 +202,7 @@ npm run test:e2e:report  # open the last HTML report
 3. Copy the changed PNGs from `e2e/__screenshots__/chromium/` of the artifact into the same folder of the branch and commit them.
 4. Remove the label, or the job keeps rewriting the baselines and can never fail.
 
-Pixels are compared with Playwright's default `threshold` of 0.2, so a very small change of tone between two light colours is not caught.
+Pixels are compared with Playwright's default `threshold` of 0.2, so a very small change of tone between two light colours is not caught. A test also passes while at most 1% of the pixels differ (`maxDiffPixelRatio` in `playwright.config.ts`), so a change of a few pixels is not caught either.
 
 ## Building
 

@@ -37,8 +37,8 @@ All of them are captured in Chromium, on the desktop viewport.
 - Baselines are generated on Linux only: screenshots differ between operating systems. The tests run only in CI (`grepInvert` locally) and not in the `e2e-preview` job.
 - Baselines exist for Chromium only. The visual tests are skipped in Firefox and WebKit to keep the number of images to review small.
 - To update the baselines, add the `update-snapshots` label to the PR: the job rewrites them and uploads them in the `playwright-report` artifact. Check the images, commit them and remove the label, or the job always passes.
-- Pixels are compared with Playwright's default `threshold` of 0.2: a change of tone between two very similar light colours (for example `#f4f4f4` and `#ffd1dc`) is not caught. A clearly different colour fails the test.
-- Data in the mocks is fixed and has no dates, so a screenshot never changes between runs. Unstable elements are masked.
+- Pixels are compared with Playwright's default `threshold` of 0.2: a change of tone between two very similar light colours (for example `#f4f4f4` and `#ffd1dc`) is not caught. A clearly different colour fails the test. A test also passes while at most 1% of the pixels differ (`maxDiffPixelRatio` in `playwright.config.ts`), so a change of a few pixels is not caught either.
+- Data in the mocks is fixed and has no dates, so a screenshot never changes between runs.
 
 ## Data
 
