@@ -112,7 +112,7 @@ const SecuritySection = ({
     <ProfileSection title="Security">
       <dl>
         <FieldValue label="Password">
-          <span role="img" aria-label="Hidden">
+          <span role="img" aria-label="Not shown for security">
             ••••••••
           </span>
         </FieldValue>

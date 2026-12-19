@@ -130,7 +130,9 @@ test('the profile is asked only when it is opened, and shows the account', async
   await expect(drawer.getByText('jane@example.com')).toBeVisible();
   await expect(drawer.getByText('Jane', { exact: true })).toBeVisible();
   await expect(drawer.getByText('Doe', { exact: true })).toBeVisible();
-  await expect(drawer.getByRole('img', { name: 'Hidden' })).toBeVisible();
+  await expect(
+    drawer.getByRole('img', { name: 'Not shown for security' }),
+  ).toBeVisible();
   await expect(
     drawer.getByText(/This action is permanent and cannot be undone/),
   ).toBeVisible();

@@ -38,38 +38,42 @@ function AppHeader() {
     },
   });
 
+  // The drawer is a sibling of the header, not inside it: a <dialog> is not
+  // part of the banner landmark.
   return (
-    <header className={styles.header}>
-      <span role="img" aria-label="Careme" className={styles.logo} />
-      {/* Always in the DOM: screen readers announce text changes of a live
+    <>
+      <header className={styles.header}>
+        <span role="img" aria-label="Careme" className={styles.logo} />
+        {/* Always in the DOM: screen readers announce text changes of a live
           region that already exists, not one that appears with its text. */}
-      <VisuallyHiddenStatus>
-        {isPending ? 'Logging out…' : ''}
-      </VisuallyHiddenStatus>
-      <div className={styles.actions}>
-        {user && (
-          <UserBadge
-            firstName={user.firstName}
-            lastName={user.lastName}
-            email={user.email}
-            onClick={openProfile}
+        <VisuallyHiddenStatus>
+          {isPending ? 'Logging out…' : ''}
+        </VisuallyHiddenStatus>
+        <div className={styles.actions}>
+          {user && (
+            <UserBadge
+              firstName={user.firstName}
+              lastName={user.lastName}
+              email={user.email}
+              onClick={openProfile}
+            />
+          )}
+          <Button
+            label="Logout"
+            variant="secondary"
+            appearance="text"
+            icon={<span aria-hidden="true" className={styles.icon} />}
+            // aria-disabled, not disabled: a disabled button that has focus
+            // loses it, and keyboard and screen reader users would start over.
+            aria-disabled={isPending}
+            onClick={() => {
+              if (!isPending) {
+                mutate();
+              }
+            }}
           />
-        )}
-        <Button
-          label="Logout"
-          variant="secondary"
-          appearance="text"
-          icon={<span aria-hidden="true" className={styles.icon} />}
-          // aria-disabled, not disabled: a disabled button that has focus
-          // loses it, and keyboard and screen reader users would start over.
-          aria-disabled={isPending}
-          onClick={() => {
-            if (!isPending) {
-              mutate();
-            }
-          }}
-        />
-      </div>
+        </div>
+      </header>
       {user && (
         <ProfileDrawer
           key={profileKey}
@@ -77,7 +81,7 @@ function AppHeader() {
           onClose={() => setIsProfileOpen(false)}
         />
       )}
-    </header>
+    </>
   );
 }
 

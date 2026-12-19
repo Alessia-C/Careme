@@ -141,7 +141,9 @@ describe('ProfileDrawer - view mode', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Jane')).toBeInTheDocument();
     expect(screen.getByText('Doe')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Hidden' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Not shown for security' }),
+    ).toBeInTheDocument();
     expect(button('Update')).toBeEnabled();
     expect(button('Change Password')).toBeEnabled();
   });
