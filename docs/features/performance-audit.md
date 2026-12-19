@@ -12,7 +12,7 @@ Measures page load times and API read times on a real Vercel deployment and comp
 
 ## Behavior
 
-`e2e/perf.spec.ts` takes 10 sequential samples of each target and prints the first sample (closest to a cold start), the median and the p95 of the other nine, and "met" or "GAP". Pages are measured until the first heading is visible, in a new browser context for each sample, so the browser cache never helps. A median above the target fails the test (a soft assertion: every target is reported anyway).
+`e2e/perf.spec.ts` takes 10 sequential samples of each target and prints the first sample (closest to a cold start), the median and the p95 of the other nine, and "met" or "GAP". With nine samples the p95 is the slowest one: read it as a worst case. Pages are measured until the first heading is visible, in a new browser context for each sample, so the browser cache never helps. A median above the target fails the test (a soft assertion: every target is reported anyway).
 
 Run it against a deployment, never against `vercel dev` (not representative of the network and of the cold starts):
 
@@ -86,6 +86,6 @@ None. Only `GET` requests are made.
 
 ## Changelog
 
-| Date       | Change                       | PR  |
-| ---------- | ---------------------------- | --- |
-| 2026-12-19 | Read-only audit spec and doc | -   |
+| Date       | Change                       | PR   |
+| ---------- | ---------------------------- | ---- |
+| 2026-12-19 | Read-only audit spec and doc | #280 |

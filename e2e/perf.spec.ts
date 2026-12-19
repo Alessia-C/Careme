@@ -31,8 +31,18 @@ function percentile(sortedValues: number[], fraction: number): number {
   return sortedValues[Math.max(rank - 1, 0)];
 }
 
+// The Playwright `baseURL` fixture is optional in its type. The suite is
+// skipped without E2E_BASE_URL, so a missing value here is a setup error.
+function requireBaseURL(baseURL: string | undefined): string {
+  if (!baseURL) {
+    throw new Error('The performance audit needs a baseURL (E2E_BASE_URL).');
+  }
+  return baseURL;
+}
+
 // The first sample is reported apart: it is the closest to a cold start. The
-// median and the p95 are computed on the other ones.
+// median and the p95 are computed on the other ones. With 9 of them the p95 is
+// the slowest sample: it is a worst case, not a statistical percentile.
 function report(label: string, targetMs: number, samples: number[]): number {
   const [cold, ...warm] = samples;
   const sorted = [...warm].sort((a, b) => a - b);
@@ -85,7 +95,7 @@ test('@perf main page loads within its target', async ({
   // Without a session "/" redirects to the login: that is the first load of an
   // anonymous visitor. The list of products needs a session and is not measured.
   const samples = await collect(() =>
-    measurePageOnce(browser, baseURL ?? '', '/'),
+    measurePageOnce(browser, requireBaseURL(baseURL), '/'),
   );
 
   expect
@@ -99,7 +109,7 @@ for (const path of OTHER_PAGES) {
     baseURL,
   }) => {
     const samples = await collect(() =>
-      measurePageOnce(browser, baseURL ?? '', path),
+      measurePageOnce(browser, requireBaseURL(baseURL), path),
     );
 
     expect

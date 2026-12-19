@@ -13,12 +13,13 @@ npm run format:check     # Prettier check (npm run format to write)
 npm test                             # Vitest, once
 npx vitest run src/App.test.tsx      # single test file
 npx vitest run -t "test name"        # single test by name
-npm run test:coverage
+npm run test:coverage                 # unit tests + coverage report (text, html, lcov in coverage/)
 
 npm run test:e2e                     # Playwright, builds + serves on 127.0.0.1:4173
 npx playwright test e2e/smoke.spec.ts --project=chromium   # single E2E file/browser
 ```
 
+- Coverage: `npm run test:coverage` is the single command, also run by CI. It measures `src/`, `api/` and `shared/` (test files, `*.d.ts`, `src/main.tsx` and `api/_lib/test-helpers.ts` excluded) and fails if lines, statements, functions or branches fall below 60% overall. The thresholds are in `vite.config.ts`.
 - `@visual` E2E tests are skipped locally (`grepInvert` unless `CI` is set). Baselines are Chromium only, in `e2e/__screenshots__/chromium/`, and Linux-generated: do not commit images made on macOS or Windows. To update them, add the `update-snapshots` label to the PR, take the PNGs from the `playwright-report` artifact, commit them and remove the label (steps in the README). Details and the list of screens: `docs/features/visual-regression.md`.
 - `E2E_BASE_URL` runs E2E against an existing URL (e.g. a Vercel preview) instead of building locally. Previews are behind Deployment Protection: also set `VERCEL_AUTOMATION_BYPASS_SECRET` (Vercel → Settings → Deployment Protection → Protection Bypass for Automation). Traces are off in this mode.
 - Accessibility: `e2e/a11y.spec.ts` (axe, WCAG 2 A and AA, fails on critical and serious violations) and `e2e/keyboard.spec.ts` (keyboard-only flows and tab order) are normal E2E specs: they run with the rest on Chromium, Firefox and WebKit, locally and in CI, and in `e2e-preview` (the API is mocked). The tab order tests are skipped in WebKit. Details and manual checks: `docs/features/accessibility-audit.md`.
