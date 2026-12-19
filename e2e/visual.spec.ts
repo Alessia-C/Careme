@@ -86,19 +86,23 @@ async function mockUsers(page: Page) {
   );
 }
 
-// Public pages. `/` is protected and just redirects to /login.
+// Public pages. `/` is protected and just redirects to /login. The reset page
+// needs the tokens of the emailed link, or it shows the "link no longer valid"
+// state instead of the form. `field` is a label that tells the page is ready.
+const RESET_LINK =
+  '/reset-password#access_token=access-e2e&refresh_token=refresh-e2e';
 const publicPages = [
-  { name: 'login', path: '/login' },
-  { name: 'signup', path: '/signup' },
-  { name: 'forgot-password', path: '/forgot-password' },
-  { name: 'reset-password', path: '/reset-password' },
+  { name: 'login', path: '/login', field: 'Email*' },
+  { name: 'signup', path: '/signup', field: 'First Name*' },
+  { name: 'forgot-password', path: '/forgot-password', field: 'Email*' },
+  { name: 'reset-password', path: RESET_LINK, field: 'New Password*' },
 ];
 
-for (const { name, path } of publicPages) {
+for (const { name, path, field } of publicPages) {
   test(`${name} page visual baseline @visual`, async ({ page }) => {
     await mockNoSession(page);
     await page.goto(path);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByLabel(field)).toBeVisible();
     await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
   });
 }
