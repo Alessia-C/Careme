@@ -15,14 +15,14 @@ Lets a logged-in user see and change their first and last name and their passwor
 1. The user presses the [user badge](user-badge.md) in the header. The drawer "Your Profile" opens and asks `GET /api/account` (only then, not on every page load). While it loads it shows "Loading profile…". If the request fails (after one retry) it shows "Something went wrong" and the text "We couldn't load your profile data. Please try again later.", without a retry button.
 2. **View mode**, three sections:
    - Personal Information: first name, last name, email, and an "Update" button.
-   - Security: a masked password (`••••••••`, only a placeholder: the real password is never known) and a "Change Password" button.
+   - Security: a masked password (`••••••••`, only a placeholder: the real password is never known) and a "Change Password" button. The mask is named "Not shown for security" for screen readers.
    - Danger zone (it has a heading for screen readers, not drawn, as the design has none): the warning "This action is permanent and cannot be undone…", always visible, and a "Delete Account" button.
 3. **Update**: first and last name become editable and get the focus; the email stays disabled. "Save Changes" is disabled while a name is empty or longer than 50 characters, and the error of a field shows under it once the user leaves it. "Save Changes" saves, goes back to view mode with "Profile updated successfully", and updates the names in the header badge. "Cancel" goes back to view mode.
 4. **Change Password**: Current Password, New Password and Confirm Password, each with a show/hide button named after its field ("Show current password", "Show new password", "Show confirm password"). The new password has a live checklist of the policy. If it is the same as the current one, the field shows "The new password must be different from the current one" once the user leaves it. "Save Changes" stays disabled until the new password meets the policy, is different from the current one and the confirmation matches. On success the form is emptied, the section goes back to view mode with "Password updated successfully", and the user stays signed in. A wrong current password shows "Current password is incorrect" on its field, and the live region of the drawer says it to screen readers. "Cancel" goes back to view mode.
-5. Only one form can be open. While Personal Information is being edited, "Change Password" does nothing; while the password form is open, "Update" does nothing. These two buttons are `aria-disabled` and look disabled: they stay reachable with the keyboard and a text only for screen readers says why ("Save or cancel your profile changes to change your password.", "Finish or cancel the password change to edit your profile."). "Delete Account" is disabled (the `disabled` attribute) in both cases.
+5. Only one form can be open. While Personal Information is being edited, "Change Password" does nothing; while the password form is open, "Update" does nothing. These two buttons are `aria-disabled` and look disabled: they stay reachable with the keyboard and a text only for screen readers says why ("Save or cancel your profile changes to change your password.", "Finish or cancel the password change to edit your profile."). "Delete Account" is `aria-disabled` too in both cases, described by "Save or cancel your changes to delete your account.".
 6. A server error (or a `429`) shows a message in the section, and what the user typed stays. An error in one section never clears the other.
 7. The confirmations ("Profile updated successfully", "Password updated successfully") disappear by themselves after 8 seconds, or when the form is opened again. Errors do not: they stay until the user sends again or leaves. Each confirmation is said to screen readers by a live region that is always in the drawer, and its box is hidden from assistive technology, so it is announced once.
-8. "Delete Account" opens the confirmation of [Delete account](delete-account.md). It is disabled for admins, with a note that says why, because the endpoint refuses them.
+8. "Delete Account" opens the confirmation of [Delete account](delete-account.md). It is `aria-disabled` for admins, with a note that says why, because the endpoint refuses them.
 9. With unsaved changes, every way of leaving asks first: Cancel, the X, Esc, and navigation inside the app ([forms convention](../conventions/forms.md)). A click outside the drawer does not close it. Saved forms and untouched ones leave without asking.
 
 ## Business rules
@@ -62,7 +62,8 @@ No new table or migration. See [Account](account.md) and [Change password](chang
 
 ## Changelog
 
-| Date       | Change                 | PR  |
-| ---------- | ---------------------- | --- |
-| 2026-12-01 | Initial implementation | TBD |
-| 2026-12-05 | Account deletion (#78) | TBD |
+| Date       | Change                                                                                  | PR   |
+| ---------- | --------------------------------------------------------------------------------------- | ---- |
+| 2026-12-01 | Initial implementation                                                                  | TBD  |
+| 2026-12-05 | Account deletion (#78)                                                                  | TBD  |
+| 2026-12-19 | "Delete Account" is `aria-disabled` and described; the password mask has a clearer name | #279 |

@@ -33,6 +33,14 @@ Automated WCAG 2 A and AA scans and keyboard-only tests of the key screens, plus
 - The product update drawer: Esc with changes opens "Unsaved changes" with "Continue editing" focused, a second Esc keeps editing, and "Discard" (reached with Shift+Tab, activated with Enter) closes the flow and gives the focus back to "Detail".
 - The profile drawer and the user detail drawer open with Enter, close with Esc and give the focus back to the element that opened them.
 
+### Already fixed before this audit
+
+Found in the audit of the profile drawer (#77) and listed in the issue, but already fixed in the code when this audit started:
+
+- "Save Changes" is `aria-disabled` and not `disabled` while the form is invalid (`SubmitButton`), so it can be reached with Tab and its description says why.
+- The password form shows the "Validation Error" summary, like the profile form.
+- "Saving…" is announced by a live region in `FormActions`.
+
 ### Fixed in this audit
 
 - Link colour on the auth pages: `--color-primary-action` instead of `--color-primary-900` (contrast about 5:1 instead of 4.3:1).
