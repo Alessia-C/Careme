@@ -1,5 +1,14 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { scrubBreadcrumb, scrubEvent } from './sentry';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import { maybeThrowTestError, scrubBreadcrumb, scrubEvent } from './sentry';
 
 // Everything the SDK would have sent over the network, serialized.
 const sent = vi.hoisted((): string[] => []);
@@ -85,6 +94,44 @@ describe('scrubEvent', () => {
 
     expect(scrubEvent(event)).toEqual(event);
   });
+});
+
+describe('maybeThrowTestError', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    window.history.replaceState(null, '', '/?sentry-test=1');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it.each([
+    { dev: true, vercelEnv: '' },
+    { dev: false, vercelEnv: 'preview' },
+  ])('throws with DEV=$dev and env "$vercelEnv"', ({ dev, vercelEnv }) => {
+    vi.stubEnv('DEV', dev);
+    vi.stubEnv('VITE_VERCEL_ENV', vercelEnv);
+
+    maybeThrowTestError();
+
+    expect(() => vi.runAllTimers()).toThrow('Sentry frontend test error');
+  });
+
+  // A build with no VITE_VERCEL_ENV counts as production.
+  it.each(['production', ''])(
+    'does nothing in a build with env "%s"',
+    (vercelEnv) => {
+      vi.stubEnv('DEV', false);
+      vi.stubEnv('VITE_VERCEL_ENV', vercelEnv);
+
+      maybeThrowTestError();
+
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
 });
 
 describe('initSentry', () => {

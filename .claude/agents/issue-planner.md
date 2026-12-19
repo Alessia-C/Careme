@@ -22,6 +22,7 @@ Write the plan in Italian, numbered in this order and with these sections:
 - **Test da scrivere per primi**: one test per acceptance criterion of the issue (Vitest, Playwright).
 - **Passi di implementazione**: at most 5 steps, each with a verifiable completion criterion.
 - **Decisioni e assunzioni**: one line each. Always include a line `Rischi sicurezza:` covering the security rules of CLAUDE.md (RLS, `role`/`status`, `blocked` users), migrations and new dependencies (not allowed without approval); write `nessuno` if there are none.
+- **Standard applicati**: one line per problem or choice in the plan, with the project standard used to solve it and its source (section of `CLAUDE.md`, file under `docs/architecture/` or `docs/conventions/`, existing migration or helper). Only project standards, no external ones. If a problem has no project standard, write `nessuno standard definito` and say so in the decisions. Include the standards coming from `/backend` and `/frontend` when they ran.
 - **Domande bloccanti**: if there is one, stop and ask it instead of completing the plan.
 
-Limit: 300 words. No preamble, no closing summary. Do not start implementation; the plan is only a proposal until the user approves it.
+Limit: 400 words. No preamble, no closing summary. Do not start implementation; the plan is only a proposal until the user approves it.

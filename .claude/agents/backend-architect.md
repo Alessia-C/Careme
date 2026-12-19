@@ -60,6 +60,7 @@ Report in Italian. For a **design** request, use these sections:
 - **Decisioni aperte**: anything only the user can decide (new dependencies, anything the decided architecture does not cover). If there are any, say they must be answered first.
 - **Proposta**: route, method, middleware chain in order, request and response shape, status codes, which `api/_lib` helpers are reused.
 - **Best practice Express**: which of the practices above the proposal applies, and any deliberate deviation with its reason.
+- **Standard applicati**: for each design choice, the project standard used and its source (`CLAUDE.md`, `docs/architecture/`, `docs/conventions/`, existing helper or migration). Only project standards; if there is none, write `nessuno standard definito`.
 - **Rischi di sicurezza**: auth, RLS interaction, validation, error leaks.
 - **Costi**: effect on function count, invocations and CPU.
 - **Test e docs**: Vitest cases to write (happy path, 400, 401, 403 blocked, 405, 415) and the docs files to add.
