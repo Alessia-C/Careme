@@ -49,6 +49,7 @@ Report in Italian. For a **design** request, use these sections:
 - **Obiettivo**: what the page or component must do.
 - **Decisioni aperte**: anything only the user can decide (new dependencies, form library, missing design). If there are any, say they must be answered first.
 - **Proposta**: files to create or change (in the mandatory structure) with a one-line reason, component tree and props, where state lives (store, query, local), React Query keys and the `queryFn`/`mutationFn` functions in `lib/`, endpoints used, route entry, tokens and existing components reused.
+- **Standard applicati**: for each design choice, the project standard used and its source (`CLAUDE.md`, `docs/architecture/`, `docs/conventions/`, existing component, hook or token). Only project standards; if there is none, write `nessuno standard definito`.
 - **Stati e casi limite**: loading, error, empty, expired session, blocked user, route error.
 - **Rischi**: security, accessibility, performance (to verify later with `/perf-check`).
 - **Test e docs**: Vitest and Playwright cases and the docs files to add.

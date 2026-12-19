@@ -253,7 +253,7 @@ src/                      React app
   App.test.tsx            Unit test for App
   setupTests.ts           Vitest setup (jest-dom matchers)
   lib/
-    sentry.ts             Sentry init + /?sentry-test=1 test error
+    sentry.ts             Sentry init + /?sentry-test=1 test error (not in production)
   types/
     database.types.ts     Generated Supabase types (empty until you run `supabase gen types`)
 supabase/
