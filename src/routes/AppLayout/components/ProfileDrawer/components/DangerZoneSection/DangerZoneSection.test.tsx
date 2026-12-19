@@ -52,16 +52,23 @@ describe('DangerZoneSection', () => {
     expect(deleteButton()).not.toHaveAttribute('aria-describedby');
   });
 
-  it('is disabled while a form is open', () => {
-    renderSection({ isDisabled: true });
-    expect(deleteButton()).toBeDisabled();
+  it('is aria-disabled while a form is open, and says why', async () => {
+    const { onDelete } = renderSection({ isDisabled: true });
+
+    expect(deleteButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(deleteButton()).toHaveAccessibleDescription(
+      'Save or cancel your changes to delete your account.',
+    );
     expect(screen.queryByText(ADMIN_NOTE)).toBeNull();
+
+    await userEvent.click(deleteButton());
+    expect(onDelete).not.toHaveBeenCalled();
   });
 
-  it('is disabled for an admin, and says why', () => {
+  it('is aria-disabled for an admin, and says why', () => {
     renderSection({ isAdmin: true });
 
-    expect(deleteButton()).toBeDisabled();
+    expect(deleteButton()).toHaveAttribute('aria-disabled', 'true');
     expect(deleteButton()).toHaveAccessibleDescription(ADMIN_NOTE);
     expect(screen.getByText(ADMIN_NOTE)).toBeVisible();
   });

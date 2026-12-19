@@ -209,7 +209,7 @@ describe('AppHeader - user badge', () => {
     renderHeader();
 
     expect(
-      screen.getByRole('button', { name: 'Your profile (Jane Doe)' }),
+      screen.getByRole('button', { name: 'JD, Your profile (Jane Doe)' }),
     ).toHaveTextContent('JD');
   });
 
@@ -217,7 +217,7 @@ describe('AppHeader - user badge', () => {
     renderHeader();
 
     const badge = screen.getByRole('button', {
-      name: 'Your profile (Jane Doe)',
+      name: 'JD, Your profile (Jane Doe)',
     });
     const logout = screen.getByRole('button', { name: 'Logout' });
     expect(
@@ -266,7 +266,7 @@ describe('AppHeader - profile drawer', () => {
     renderHeader();
 
     await userEvent.click(
-      screen.getByRole('button', { name: 'Your profile (Jane Doe)' }),
+      screen.getByRole('button', { name: 'JD, Your profile (Jane Doe)' }),
     );
 
     expect(

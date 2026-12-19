@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import Button from '../../../../../../components/Button/Button';
+import Button from '@/components/Button/Button';
+import VisuallyHidden from '@/components/VisuallyHidden/VisuallyHidden';
 import ProfileSection from '../ProfileSection/ProfileSection';
 import styles from './DangerZoneSection.module.css';
 
@@ -18,6 +19,7 @@ const DangerZoneSection = ({
   onDelete,
 }: DangerZoneSectionProps) => {
   const adminNoteId = useId();
+  const lockedHintId = useId();
 
   return (
     <ProfileSection title="Danger zone" isTitleHidden>
@@ -30,10 +32,19 @@ const DangerZoneSection = ({
         variant="error"
         appearance="outline"
         fullWidth
-        disabled={isAdmin || isDisabled}
-        aria-describedby={isAdmin ? adminNoteId : undefined}
+        // aria-disabled, not disabled: the button stays reachable and its
+        // description says why it does nothing. Button ignores the click.
+        aria-disabled={isAdmin || isDisabled || undefined}
+        aria-describedby={
+          isAdmin ? adminNoteId : isDisabled ? lockedHintId : undefined
+        }
         onClick={onDelete}
       />
+      {isDisabled && !isAdmin && (
+        <VisuallyHidden id={lockedHintId}>
+          Save or cancel your changes to delete your account.
+        </VisuallyHidden>
+      )}
       {isAdmin && (
         <p id={adminNoteId} className={styles.warning}>
           Admin accounts cannot be self-deleted.

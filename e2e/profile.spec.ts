@@ -215,7 +215,7 @@ test('while the names are edited, the password button says why it does nothing',
   );
   await expect(
     profile(page).getByRole('button', { name: 'Delete Account' }),
-  ).toBeDisabled();
+  ).toHaveAttribute('aria-disabled', 'true');
   // Forced on purpose: Playwright waits for an aria-disabled button to be
   // enabled, and the point is that a click on it opens nothing.
   await change.click({ force: true });

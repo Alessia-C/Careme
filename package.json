@@ -46,6 +46,7 @@
   "homepage": "https://github.com/Alessia-C/mk_project#readme",
   "devDependencies": {
     "@apidevtools/swagger-parser": "^13.1.0",
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^7.0.1",
