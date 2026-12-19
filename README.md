@@ -195,11 +195,14 @@ npm run test:e2e:ui      # interactive UI mode
 npm run test:e2e:report  # open the last HTML report
 ```
 
-**Visual regression tests** are tagged `@visual`. They are skipped locally and only run in CI, because screenshots differ between operating systems. The baselines in `e2e/__screenshots__/` were generated on Linux. To update them after an intentional UI change, run this on a Linux machine:
+**Visual regression tests** are tagged `@visual` and cover the main screens (list in [`docs/features/visual-regression.md`](docs/features/visual-regression.md)). They are skipped locally and only run in CI, because screenshots differ between operating systems. Baselines exist for Chromium only (the tests are skipped on Firefox and WebKit) and live in `e2e/__screenshots__/chromium/`. They must be generated on Linux. To update them after an intentional UI change:
 
-```bash
-CI=1 npm run test:e2e:update
-```
+1. Add the `update-snapshots` label to the PR: `E2E / e2e` runs again with `--update-snapshots` and always passes.
+2. Download the `playwright-report` artifact of that run and check the new images by eye.
+3. Copy the changed PNGs from `e2e/__screenshots__/chromium/` of the artifact into the same folder of the branch and commit them.
+4. Remove the label, or the job keeps rewriting the baselines and can never fail.
+
+Pixels are compared with Playwright's default `threshold` of 0.2, so a very small change of tone between two light colours is not caught.
 
 ## Building
 
@@ -224,7 +227,7 @@ A **Husky pre-commit hook** runs `lint-staged`, which lints and formats staged f
 
 - `CI / quality`: lint and unit tests with coverage
 - `CI / audit`: `npm audit --audit-level=critical`
-- `E2E / e2e`: Playwright on all three browsers, including the visual tests
+- `E2E / e2e`: Playwright on all three browsers; the visual tests run on Chromium only
 - `E2E / e2e-preview`: the same suite, without the visual tests, on every successful Vercel preview deployment of a branch of this repository (Dependabot excluded)
 
 Dependabot opens weekly dependency update PRs.
