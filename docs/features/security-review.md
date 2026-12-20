@@ -80,6 +80,6 @@ What the results do not cover:
 
 ## Changelog
 
-| Date       | Change                                                      | PR      |
-| ---------- | ----------------------------------------------------------- | ------- |
-| 2026-12-20 | Scenarios on products, users and reset token; first results | Pending |
+| Date       | Change                                                      | PR   |
+| ---------- | ----------------------------------------------------------- | ---- |
+| 2026-12-20 | Scenarios on products, users and reset token; first results | #282 |
