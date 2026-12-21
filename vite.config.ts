@@ -27,12 +27,22 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
       reportsDirectory: './coverage',
-      include: ['src/**/*.{ts,tsx}'],
+      include: ['src/**/*.{ts,tsx}', 'api/**/*.ts', 'shared/**/*.ts'],
       exclude: [
         'src/**/*.{test,spec}.{ts,tsx}',
-        'src/**/*.d.ts',
+        'api/**/*.test.ts',
+        'shared/**/*.test.ts',
+        '**/*.d.ts',
         'src/main.tsx',
+        'api/_lib/test-helpers.ts',
       ],
+      // The run fails below these totals (issue #94: at least 60% overall).
+      thresholds: {
+        lines: 60,
+        statements: 60,
+        functions: 60,
+        branches: 60,
+      },
     },
   },
 });
