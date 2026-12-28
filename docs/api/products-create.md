@@ -106,7 +106,7 @@ curl -X POST http://localhost:3000/api/products \
 ## Notes
 
 - Runs as the caller (`createUserClient`), so the RLS insert policy applies: `auth.uid() = user_id` and the profile must be `active`.
-- Limit of 50 products per user, in `PRODUCTS_MAX_PER_USER` ([`shared/products.ts`](../../shared/products.ts)). The API counts the user's products before inserting and answers `409` without an insert. The `BEFORE INSERT` trigger `products_enforce_limit` ([migration](../../supabase/migrations/20261228100000_add_products_limit_trigger.sql)) is the real limit: it takes a per-user advisory lock, so two simultaneous requests at 49 products create only one, and its error (SQLSTATE `LP001`) is mapped to the same `409`. Users already above 50 keep their products but cannot add more.
+- Limit of 50 products per user, in `PRODUCTS_MAX_PER_USER` ([`shared/products.ts`](../../shared/products.ts)). The `BEFORE INSERT` trigger `products_enforce_limit` ([migration](../../supabase/migrations/20261228100000_add_products_limit_trigger.sql)) enforces it: it takes a per-user advisory lock, so two simultaneous requests at 49 products create only one. Its error (SQLSTATE `LP001`) is mapped to `409`. The API does not count first: a request at the limit still reaches the insert, which the trigger refuses without writing anything. Users already above 50 keep their products but cannot add more.
 - The duplicate check is informative, not atomic: there is no unique constraint, and two concurrent requests can both report `duplicate: false`.
 - The comparison is exact on the trimmed values and case sensitive: `CeraVe` and `cerave` are different brands.
 - Limits (100/100/500) live in [`shared/products.ts`](../../shared/products.ts) so the frontend form can reuse them.

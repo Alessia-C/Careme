@@ -5,9 +5,9 @@ import { useForm } from '@/hooks/useForm/useForm';
 import { useSubmit } from '@/hooks/useSubmit/useSubmit';
 import {
   INVALID_FORM_FEEDBACK,
+  PRODUCTS_LIMIT_MESSAGE,
   RATE_LIMITED_MESSAGE,
 } from '@/lib/feedbackMessages';
-import { PRODUCTS_MAX_PER_USER } from '@shared/products';
 import { PRODUCT_FORM_RULES, toProductInput } from '@/lib/products/productForm';
 import {
   createProduct,
@@ -19,7 +19,7 @@ import ProductFields from '@/pages/HomePage/components/ProductFields/ProductFiel
 const ERROR_DESCRIPTIONS = {
   failed: 'We couldn’t add the product. Please try again.',
   'rate-limited': RATE_LIMITED_MESSAGE,
-  'limit-reached': `You have reached the limit of ${PRODUCTS_MAX_PER_USER} products. Delete one to add another.`,
+  'limit-reached': PRODUCTS_LIMIT_MESSAGE,
 };
 
 interface AddProductDrawerProps {

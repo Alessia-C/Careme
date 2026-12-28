@@ -19,7 +19,7 @@ The client sends `name`, `brand`, `category`, `status` and optionally `note`. Th
 - A product always belongs to the authenticated user; the owner is never taken from the request.
 - `name` and `brand` are required, 1–100 characters after trimming. `note` is optional, up to 500 characters; a missing, `null` or blank note is saved as `null`.
 - `category` is `skincare` or `makeup`; `status` is `new`, `used` or `finished`. `status` is required even though the column has a default.
-- A user can have at most **50 products**, `finished` ones included. The 51st is refused with `409` ("Product limit reached (max 50)"): first by a count in the API, then by a `BEFORE INSERT` trigger with a per-user advisory lock, which also stops two simultaneous requests from passing the limit. Raising it needs a migration and a change of `PRODUCTS_MAX_PER_USER`.
+- A user can have at most **50 products**, `finished` ones included. The 51st is refused with `409` ("Product limit reached (max 50)") by a `BEFORE INSERT` trigger with a per-user advisory lock, which also stops two simultaneous requests from passing the limit. Raising it needs a migration and a change of `PRODUCTS_MAX_PER_USER`.
 - A product with the same `name` and `brand` as one the user already has is still created. The response sets `duplicate: true` and `duplicateOf` to the existing product's id.
 - The duplicate match is exact on the trimmed values and case sensitive (`CeraVe` and `cerave` differ).
 - The duplicate check is informative and not atomic: two simultaneous requests can both report `duplicate: false`.
@@ -50,5 +50,5 @@ Writes one row to `products` ([migration](../../supabase/migrations/202609260941
 | Date       | Change                                                                            | PR  |
 | ---------- | --------------------------------------------------------------------------------- | --- |
 | 2026-11-01 | Initial implementation                                                            | TBD |
-| 2026-12-28 | Limit of 50 products per user: API check, trigger and `409` (#288)                | TBD |
+| 2026-12-28 | Limit of 50 products per user: trigger and `409` (#288)                           | TBD |
 | 2026-11-01 | UI added: the "Add Product" drawer; the client does not use `duplicate: true` yet | TBD |

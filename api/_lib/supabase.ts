@@ -1,6 +1,5 @@
 import { createClient, type PostgrestError } from '@supabase/supabase-js';
 import type { Response } from 'express';
-import { PRODUCT_LIMIT_ERROR_CODE } from '../../shared/products.js';
 import { sendTooManyRequests } from './http.js';
 
 // The server has no storage and must not keep or refresh sessions between
@@ -19,12 +18,6 @@ const RATE_LIMIT_CODES = [
 // instead of a 500 that would also pollute Sentry.
 export function isRateLimitError(error: { code?: string } | null): boolean {
   return error?.code !== undefined && RATE_LIMIT_CODES.includes(error.code);
-}
-
-// The products limit trigger raises its own SQLSTATE, so the API can answer
-// 409 for the race the early count cannot see.
-export function isProductLimitError(error: { code?: string } | null): boolean {
-  return error?.code === PRODUCT_LIMIT_ERROR_CODE;
 }
 
 // For a failed query: answers 429 on a rate limit, otherwise rethrows the same

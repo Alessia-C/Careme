@@ -11,9 +11,15 @@
 -- The error has its own SQLSTATE (LP001, PRODUCT_LIMIT_ERROR_CODE in
 -- shared/products.ts), so the API can tell it from any other failure.
 --
--- SECURITY INVOKER: with RLS the caller sees only their own rows, and the
--- count is filtered by new.user_id, which the insert policy forces to be the
--- caller. Does not touch profiles, RLS or the privilege triggers.
+-- SECURITY INVOKER: with RLS the caller sees only their own rows. The count is
+-- filtered by new.user_id; the insert policy rejects a user_id that is not the
+-- caller, but only AFTER this BEFORE trigger has run. So a signed-in user who
+-- inserts a row for someone else takes that user's lock for the length of the
+-- statement and counts 0 rows (RLS hides them): nothing leaks, the insert is
+-- then refused. Accepted on purpose; the API takes user_id from the token.
+-- The lock closes the race only in READ COMMITTED, the default of PostgREST:
+-- in REPEATABLE READ or SERIALIZABLE the snapshot is taken before the lock.
+-- Does not touch profiles, RLS or the privilege triggers.
 --
 -- Existing users above the limit are not changed: they cannot add more until
 -- they are under it.

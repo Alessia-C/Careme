@@ -17,7 +17,10 @@ import DeleteProductModal from './components/DeleteProductModal/DeleteProductMod
 import ProductDetailDrawer from './components/ProductDetailDrawer/ProductDetailDrawer';
 import ProductListSection from './components/ProductListSection/ProductListSection';
 import ProductsEmptyState from './components/ProductsEmptyState/ProductsEmptyState';
-import { FEEDBACK_AUTO_CLOSE_MS } from '@/lib/feedbackMessages';
+import {
+  FEEDBACK_AUTO_CLOSE_MS,
+  PRODUCTS_LIMIT_MESSAGE,
+} from '@/lib/feedbackMessages';
 import styles from './HomePage.module.css';
 
 function HomePage() {
@@ -168,8 +171,7 @@ function HomePage() {
 
       {showToolbar && isLimitReached && (
         <p id="products-limit-hint" className={styles.limitHint}>
-          You have reached the limit of {PRODUCTS_MAX_PER_USER} products. Delete
-          one to add another.
+          {PRODUCTS_LIMIT_MESSAGE}
         </p>
       )}
 
@@ -182,6 +184,9 @@ function HomePage() {
           total,
           isPlaceholderData,
         })}
+        {/* Said again when the limit is reached while the focus is on Add:
+            the description of a button is not read again when it changes. */}
+        {isLimitReached && ` ${PRODUCTS_LIMIT_MESSAGE}`}
       </VisuallyHiddenStatus>
 
       {view === 'list' ? (

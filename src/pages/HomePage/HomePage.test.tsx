@@ -340,6 +340,17 @@ describe('HomePage: products limit', () => {
     expect(getDrawer()).not.toHaveAttribute('open');
   });
 
+  it('announces the limit in the live region of the page', async () => {
+    mockProducts(makeProducts(12), 50);
+    renderPage();
+    await screen.findAllByRole('article');
+
+    const regions = screen.getAllByRole('status');
+    expect(
+      regions.some((region) => region.textContent?.includes(limitHint)),
+    ).toBe(true);
+  });
+
   it('keeps Add disabled while searching, using the total of all products', async () => {
     const fetchMock = mockProductsApi((url) => {
       const isSearch = url.searchParams.has('search');
