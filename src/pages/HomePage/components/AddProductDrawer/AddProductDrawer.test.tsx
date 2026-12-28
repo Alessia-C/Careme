@@ -222,6 +222,22 @@ describe('AddProductDrawer', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('says the limit was reached on a 409 and refreshes the lists', async () => {
+    const user = userEvent.setup();
+    mockApi(() => new Response(null, { status: 409 }));
+    const { onClose, invalidate } = renderDrawer();
+
+    await fillValidForm(user);
+    await user.click(submitButton());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'You have reached the limit of 50 products. Delete one to add another.',
+    );
+    expect(screen.getByLabelText('Name*')).toHaveValue('Eye Palette');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the same error when the network fails', async () => {
     const user = userEvent.setup();
     vi.stubGlobal(

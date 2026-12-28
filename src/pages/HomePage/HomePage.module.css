@@ -20,6 +20,14 @@
   min-width: 150px;
 }
 
+/* Under the toolbar, explaining why Add is disabled. */
+.limitHint {
+  margin: 0;
+  font: var(--text-body-small);
+  color: var(--color-grey-900);
+  text-align: right;
+}
+
 /* Moved by script focus only (tabIndex -1): nothing to show. */
 .page:focus {
   outline: none;

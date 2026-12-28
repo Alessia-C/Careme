@@ -308,6 +308,113 @@ describe('HomePage: product list', () => {
   });
 });
 
+describe('HomePage: products limit', () => {
+  const limitHint =
+    'You have reached the limit of 50 products. Delete one to add another.';
+
+  it('keeps Add enabled under the limit', async () => {
+    mockProducts(makeProducts(12), 49);
+    renderPage();
+
+    const addButton = await screen.findByRole('button', {
+      name: 'Add product',
+    });
+
+    expect(addButton).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByText(limitHint)).not.toBeInTheDocument();
+  });
+
+  it('disables Add, explains why and ignores the click at the limit', async () => {
+    mockProducts(makeProducts(12), 50);
+    const user = userEvent.setup();
+    renderPage();
+
+    const addButton = await screen.findByRole('button', {
+      name: 'Add product',
+    });
+    await user.click(addButton);
+
+    expect(addButton).toHaveAttribute('aria-disabled', 'true');
+    expect(addButton).toHaveAccessibleDescription(limitHint);
+    expect(screen.getByText(limitHint)).toBeInTheDocument();
+    expect(getDrawer()).not.toHaveAttribute('open');
+  });
+
+  it('announces the limit in the live region of the page', async () => {
+    mockProducts(makeProducts(12), 50);
+    renderPage();
+    await screen.findAllByRole('article');
+
+    const regions = screen.getAllByRole('status');
+    expect(
+      regions.some((region) => region.textContent?.includes(limitHint)),
+    ).toBe(true);
+  });
+
+  it('keeps Add disabled while searching, using the total of all products', async () => {
+    const fetchMock = mockProductsApi((url) => {
+      const isSearch = url.searchParams.has('search');
+      const isCount = url.searchParams.get('limit') === '1';
+      if (isSearch) {
+        return jsonResponse({ products: makeProducts(1), total: 1 });
+      }
+      return jsonResponse({
+        products: makeProducts(isCount ? 1 : 12),
+        total: 50,
+      });
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole('article');
+
+    await user.type(
+      screen.getByRole('searchbox', {
+        name: 'Search products by name or brand',
+      }),
+      'Product 1{Enter}',
+    );
+
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
+    expect(screen.getByRole('button', { name: 'Add product' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(fetchMock).toHaveBeenCalledWith('/api/products?offset=0&limit=1', {
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it('enables Add again after a product is deleted', async () => {
+    let total = 50;
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (init?.method === 'DELETE') {
+        total -= 1;
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      return Promise.resolve(
+        jsonResponse({ products: makeProducts(12), total }),
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(
+      await screen.findByRole('button', { name: 'Delete Product 0' }),
+    );
+    await user.click(
+      within(
+        await screen.findByRole('alertdialog', { name: 'Delete product' }),
+      ).getByRole('button', { name: 'Delete' }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Add product' }),
+      ).not.toHaveAttribute('aria-disabled', 'true'),
+    );
+  });
+});
+
 describe('HomePage: search', () => {
   // Answers by the search term, like the API: no term, every product.
   const mockSearchApi = () =>

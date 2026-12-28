@@ -7,6 +7,7 @@ import {
 import { withMethod } from '../../_lib/http.js';
 import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
 import { PRODUCT_COLUMNS } from '../../../shared/products.js';
+import { isProductLimitError, sendProductLimitReached } from '../_limit.js';
 import { parseProductInput } from '../_validation.js';
 
 async function createProduct(
@@ -58,6 +59,12 @@ async function createProduct(
     } as never)
     .select(PRODUCT_COLUMNS)
     .single();
+  // The limit is enforced by the BEFORE INSERT trigger (see the migration
+  // 20261228100000), so there is no count here: it would be one more query
+  // and still not atomic.
+  if (isProductLimitError(error)) {
+    return sendProductLimitReached(res);
+  }
   if (error) {
     return sendQueryError(res, error);
   }

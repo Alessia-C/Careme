@@ -458,6 +458,13 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Blocked' }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '409':
+          description: |
+            The user already has the maximum number of products (50):
+            `Product limit reached (max 50)`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/ServerError' }

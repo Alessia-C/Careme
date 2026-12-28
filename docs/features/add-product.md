@@ -16,6 +16,7 @@ Lets a logged-in user add a product (name, brand, category, status, optional not
 
 - `/` shows the [product list](product-list.md), with a visually hidden `h1` "Your products" and an "Add" button (accessible name "Add product"). When the user has no products and is not searching, it shows the first-access empty state instead, without the search and the "Add" button: a `ContentState` with a plus icon, the title "Add your product", the text "Start by adding your first product to manage your catalog" and an "Add product" button.
 - The button opens the "Add Product" drawer, a side panel built on the native `<dialog>`: `AddProductDrawer` provides the fields and the submit logic, `FormDrawer` the drawer around the form and `DrawerForm` the structure shared with the edit mode of the [product detail](product-detail.md) (scrolling fields, messages, and the submit and Cancel buttons). The fields come from `ProductFields`, shared with [Product update](product-update.md), and the rules from [`src/lib/products/productForm.ts`](../../src/lib/products/productForm.ts).
+- When the user has 50 products (the maximum), the "Add" button is disabled (`aria-disabled`, so it keeps the focus) and a hint under the toolbar says "You have reached the limit of 50 products. Delete one to add another." The check uses the total of all products, also while a search is on (one extra request with `limit=1`). Deleting a product enables the button again.
 - After a successful creation the drawer closes and the list refreshes, so the new product appears (the first one replaces the empty state).
 
 ### The drawer
@@ -44,6 +45,7 @@ Lets a logged-in user add a product (name, brand, category, status, optional not
 ### Errors
 
 - Server or network error: a red alert "Something went wrong" with "We couldn’t add the product. Please try again." The typed values are kept and the user can press the button again.
+- `409`: the alert says "You have reached the limit of 50 products. Delete one to add another." (the page did not know yet, e.g. a product added from another tab). The lists are refreshed, so the "Add" button becomes disabled.
 - `429`: the same alert with "Too many attempts. Please wait a moment and try again."
 - `401`: the user is sent to `/login` (see [Session expiry](session-expiry.md)).
 - A new attempt clears the previous alert.
@@ -102,4 +104,5 @@ Reads and writes `products` only through the API (the frontend never talks to Su
 | 2026-11-01 | Initial implementation (drawer, phone layout)                                                                  | TBD |
 | 2026-11-01 | The list refreshes after a creation (#67)                                                                      | TBD |
 | 2026-11-02 | Fields shared with the edit mode (`ProductFields`); the Note has `maxLength` 500; `DrawerForm` extracted (#69) | TBD |
+| 2026-12-28 | "Add" button disabled at the limit of 50 products; `409` message in the drawer (#288)                          | TBD |
 | 2026-11-15 | Unsaved changes warning when leaving the drawer (#165)                                                         | TBD |
