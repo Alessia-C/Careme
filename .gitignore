@@ -38,3 +38,7 @@ playwright-report/
 
 # Claude Code: personal settings of each developer
 .claude/settings.local.json
+
+# Local analysis notes, not tracked
+docs/dev/analysis-images-barcode-quantity.md
+docs/dev/pre-production-review.md
