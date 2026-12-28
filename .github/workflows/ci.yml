@@ -3,8 +3,13 @@ name: CI
 on:
   pull_request:
     branches: [staging, main]
+    # `labeled` re-runs E2E when the `update-snapshots` label is added.
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [staging, main]
+  # Weekly `npm audit`: new advisories appear without any change of ours.
+  schedule:
+    - cron: '0 6 * * 1'
 
 permissions:
   contents: read
@@ -13,8 +18,53 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# `ci-success` is the only required check on `staging` and `main`. Skipping
+# happens inside this workflow (not with `paths-ignore` on the triggers), so
+# the required check is always reported.
 jobs:
+  # Decides which jobs run. Uses only `git`: no dependency, no repository code.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+      deps: ${{ steps.filter.outputs.deps }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          code=false
+          deps=false
+          case "$EVENT" in
+            push)
+              # Pushes to staging and main always run everything.
+              code=true
+              deps=true
+              ;;
+            pull_request)
+              files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+              echo "$files"
+              # Everything except docs/, .claude/ and *.md is code. A change to
+              # the workflows is code too, so it always runs everything.
+              if grep -qvE '^(docs/|\.claude/)|\.md$' <<< "$files"; then
+                code=true
+              fi
+              if grep -qxE 'package\.json|package-lock\.json' <<< "$files"; then
+                deps=true
+              fi
+              ;;
+          esac
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "deps=$deps" >> "$GITHUB_OUTPUT"
+
   quality:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -34,8 +84,23 @@ jobs:
 
       - run: npm run test:coverage
 
+  # PRs run Chromium only; pushes to staging and main run the 3 browsers. The
+  # `update-snapshots` label always runs it, as the baselines must be rewritten.
+  e2e:
+    needs: changes
+    if: >-
+      needs.changes.outputs.code == 'true' ||
+      contains(github.event.pull_request.labels.*.name, 'update-snapshots')
+    uses: ./.github/workflows/e2e-run.yml
+    with:
+      all-browsers: ${{ github.event_name == 'push' }}
+      update-snapshots: ${{ contains(github.event.pull_request.labels.*.name, 'update-snapshots') }}
+
+  # `npm audit` reads the lockfile only, so it needs no `npm ci`.
   audit:
     name: audit
+    needs: changes
+    if: github.event_name == 'schedule' || needs.changes.outputs.deps == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -43,5 +108,20 @@ jobs:
         with:
           node-version: 22
           cache: 'npm'
-      - run: npm ci
       - run: npm audit --audit-level=critical
+
+  # The single required check. A skipped job counts as success, a failed or
+  # cancelled one does not.
+  ci-success:
+    if: always()
+    needs: [changes, quality, e2e, audit]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the needed jobs
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac

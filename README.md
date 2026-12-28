@@ -139,7 +139,7 @@ All configuration lives in the repository root unless noted otherwise.
 | [`supabase/config.toml`](supabase/config.toml)     | Supabase CLI configuration (project ID, Postgres 17). Its ports and local-stack settings only apply to a Docker-based local stack, which this project doesn't use                                                                                                         |
 | [`package.json`](package.json) → `lint-staged`     | What the pre-commit hook runs: ESLint `--fix` + Prettier on JS/TS files, Prettier on JSON/Markdown/YAML                                                                                                                                                                   |
 | [`.husky/pre-commit`](.husky/pre-commit)           | Runs `lint-staged` before every commit                                                                                                                                                                                                                                    |
-| [`.github/workflows/`](.github/workflows/)         | `ci.yml` (lint, format check, build, unit tests with coverage, `npm audit`) and `e2e.yml` (Playwright on all browsers, uploads the report)                                                                                                                                |
+| [`.github/workflows/`](.github/workflows/)         | `ci.yml` (change filter, lint, format check, build, unit tests with coverage, E2E, `npm audit`, `ci-success`), `e2e-run.yml` (reusable Playwright run, uploads the report) and `e2e.yml` (E2E on Vercel previews)                                                         |
 | [`.github/dependabot.yml`](.github/dependabot.yml) | Weekly update PRs on Mondays for npm and GitHub Actions; minor and patch npm updates are grouped into one PR for dev and one for production dependencies                                                                                                                  |
 
 ## Usage
@@ -200,7 +200,7 @@ npm run test:e2e:report  # open the last HTML report
 
 **Visual regression tests** are tagged `@visual` and cover the main screens (list in [`docs/features/visual-regression.md`](docs/features/visual-regression.md)). They are skipped locally and only run in CI, because screenshots differ between operating systems. Baselines exist for Chromium only (the tests are skipped on Firefox and WebKit) and live in `e2e/__screenshots__/chromium/`. They must be generated on Linux. To update them after an intentional UI change:
 
-1. Add the `update-snapshots` label to the PR: `E2E / e2e` runs again with `--update-snapshots` and always passes.
+1. Add the `update-snapshots` label to the PR: `CI / e2e` runs again with `--update-snapshots` and always passes.
 2. Download the `playwright-report` artifact of that run and check the new images by eye.
 3. Copy the changed PNGs from `e2e/__screenshots__/chromium/` of the artifact into the same folder of the branch and commit them.
 4. Remove the label, or the job keeps rewriting the baselines and can never fail.
@@ -226,11 +226,13 @@ npm run format:check     # Prettier, check only
 
 A **Husky pre-commit hook** runs `lint-staged`, which lints and formats staged files on every commit.
 
-**CI (GitHub Actions)** runs on every PR and every push to `main`:
+**CI (GitHub Actions)** runs on every PR and every push to `staging` and `main`:
 
-- `CI / quality`: lint and unit tests with coverage
-- `CI / audit`: `npm audit --audit-level=critical`
-- `E2E / e2e`: Playwright on all three browsers; the visual tests run on Chromium only
+- `CI / changes`: decides what runs. A PR that touches only `docs/`, `.claude/` or `*.md` skips `quality` and `e2e`; pushes and changes to the workflows run everything
+- `CI / quality`: lint, format check, build and unit tests with coverage
+- `CI / e2e`: Playwright on Chromium for PRs and on all three browsers for pushes (the visual tests run on Chromium only)
+- `CI / audit`: `npm audit --audit-level=critical`, weekly and when `package.json` or the lockfile change
+- `CI / ci-success`: the single required check; a skipped job counts as success, a failed or cancelled one fails it
 - `E2E / e2e-preview`: the same suite, without the visual tests, on every successful Vercel preview deployment of a branch of this repository (Dependabot excluded)
 
 Dependabot opens weekly dependency update PRs.
