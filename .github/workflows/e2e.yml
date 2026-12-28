@@ -17,6 +17,11 @@ jobs:
     if: github.event_name != 'deployment_status'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Job-level, not workflow-level: a workflow-level group would also cancel
+    # the `e2e-preview` runs triggered by `deployment_status`.
+    concurrency:
+      group: e2e-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
