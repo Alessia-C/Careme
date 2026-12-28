@@ -135,7 +135,9 @@ export async function getProduct(id: string): Promise<GetProductResult> {
   return readProductResult(response);
 }
 
-export type CreateProductResult = { ok: true } | ApiFailure;
+// A 409 means the user already has the maximum number of products.
+export type CreateProductResult =
+  { ok: true } | { ok: false; reason: 'limit-reached' } | ApiFailure;
 
 export async function createProduct(
   input: ProductInput,
@@ -146,6 +148,9 @@ export async function createProduct(
     body: JSON.stringify(input),
   });
 
+  if (response?.status === 409) {
+    return { ok: false, reason: 'limit-reached' };
+  }
   return response?.ok ? { ok: true } : toFailure(response);
 }
 

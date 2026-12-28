@@ -6,6 +6,7 @@ import {
   stubSupabaseEnv,
   withErrorHandler,
 } from '../../_lib/test-helpers.js';
+import { PRODUCT_LIMIT_ERROR_CODE } from '../../../shared/products.js';
 import route from './create.js';
 
 // vi.mock is hoisted above the imports, so the fakes must be created with
@@ -263,6 +264,26 @@ describe('POST /api/products', () => {
     });
 
     expect(res.status).toHaveBeenCalledWith(201);
+  });
+
+  it('should return 409 when the database trigger refuses the insert (race)', async () => {
+    single.mockReset();
+    single
+      .mockResolvedValueOnce({
+        data: { role: 'user', first_name: 'Jane', last_name: 'Doe' },
+        error: null,
+      })
+      .mockResolvedValue({
+        data: null,
+        error: { code: PRODUCT_LIMIT_ERROR_CODE, message: 'limit' },
+      });
+
+    const res = await callHandler('POST', validBody);
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      message: 'Product limit reached (max 50)',
+    });
   });
 
   it('should return 429 on a Supabase rate limit', async () => {

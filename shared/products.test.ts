@@ -1,5 +1,9 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
+  PRODUCT_LIMIT_ERROR_CODE,
+  PRODUCTS_MAX_PER_USER,
   isCategory,
   isCategoryFilter,
   isProductStatus,
@@ -78,5 +82,28 @@ describe('isUuid', () => {
     ['undefined', undefined],
   ])('should return false for %s', (_reason, value) => {
     expect(isUuid(value)).toBe(false);
+  });
+});
+
+describe('products limit migration', () => {
+  const migrationsDir = join(__dirname, '../supabase/migrations');
+  const migration = readdirSync(migrationsDir).find((file) =>
+    file.endsWith('_add_products_limit_trigger.sql'),
+  );
+  const sql = migration
+    ? readFileSync(join(migrationsDir, migration), 'utf8')
+    : '';
+
+  it('should exist', () => {
+    expect(migration).toBeDefined();
+  });
+
+  it('should use the same limit as PRODUCTS_MAX_PER_USER', () => {
+    expect(sql).toContain(`) >= ${PRODUCTS_MAX_PER_USER} then`);
+    expect(sql).toContain(`(max ${PRODUCTS_MAX_PER_USER})`);
+  });
+
+  it('should raise the error code the API maps to 409', () => {
+    expect(sql).toContain(`errcode = '${PRODUCT_LIMIT_ERROR_CODE}'`);
   });
 });

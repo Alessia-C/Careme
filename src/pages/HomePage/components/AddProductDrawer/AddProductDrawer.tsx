@@ -5,6 +5,7 @@ import { useForm } from '@/hooks/useForm/useForm';
 import { useSubmit } from '@/hooks/useSubmit/useSubmit';
 import {
   INVALID_FORM_FEEDBACK,
+  PRODUCTS_LIMIT_MESSAGE,
   RATE_LIMITED_MESSAGE,
 } from '@/lib/feedbackMessages';
 import { PRODUCT_FORM_RULES, toProductInput } from '@/lib/products/productForm';
@@ -18,6 +19,7 @@ import ProductFields from '@/pages/HomePage/components/ProductFields/ProductFiel
 const ERROR_DESCRIPTIONS = {
   failed: 'We couldn’t add the product. Please try again.',
   'rate-limited': RATE_LIMITED_MESSAGE,
+  'limit-reached': PRODUCTS_LIMIT_MESSAGE,
 };
 
 interface AddProductDrawerProps {
@@ -38,7 +40,18 @@ const AddProductDrawer = ({ open, onClose }: AddProductDrawerProps) => {
       isValid,
       action: async (): Promise<CreateProductResult> => {
         const input = toProductInput(values);
-        return input ? createProduct(input) : { ok: false, reason: 'failed' };
+        if (!input) {
+          return { ok: false, reason: 'failed' };
+        }
+        const result = await createProduct(input);
+        // The page did not know the limit was reached (another tab added the
+        // last product): refresh the lists so its Add button is disabled.
+        if (!result.ok && result.reason === 'limit-reached') {
+          void queryClient.invalidateQueries({
+            queryKey: PRODUCTS_LIST_QUERY_KEY,
+          });
+        }
+        return result;
       },
       onSuccess: () => {
         void queryClient.invalidateQueries({

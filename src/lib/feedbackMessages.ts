@@ -1,3 +1,5 @@
+import { PRODUCTS_MAX_PER_USER } from '@shared/products';
+
 // The feedback of a form refused because of too many attempts (429): the same
 // words wherever a form shows a title and a description.
 export const RATE_LIMITED_FEEDBACK = {
@@ -10,6 +12,10 @@ export const RATE_LIMITED_MESSAGE = `${RATE_LIMITED_FEEDBACK.title}. ${RATE_LIMI
 
 // The title of a feedback for a failure on the server: shared by every form.
 export const SERVER_ERROR_TITLE = 'Server Error';
+
+// Said when the user has the maximum number of products: shown under the Add
+// button, announced to assistive technology and in the drawer after a 409.
+export const PRODUCTS_LIMIT_MESSAGE = `You have reached the limit of ${PRODUCTS_MAX_PER_USER} products. Delete one to add another.`;
 
 // How long a feedback that closes by itself stays on screen: long enough to
 // read it, short enough not to stay on the page. One value for every feedback.

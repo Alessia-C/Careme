@@ -87,6 +87,7 @@ All errors return JSON shaped `{ "message": string }`.
 | `401 Unauthorized`           | Missing, invalid, expired or revoked token                        | `{ "message": "Missing or invalid authorization header" }`   |
 | `403 Forbidden`              | The account is blocked                                            | `{ "message": "Account blocked" }`                           |
 | `405 Method Not Allowed`     | Any method other than `GET` and `POST`                            | `{ "message": "Method not allowed" }`                        |
+| `409 Conflict`               | The user already has 50 products (finished ones count)            | `{ "message": "Product limit reached (max 50)" }`            |
 | `415 Unsupported Media Type` | `Content-Type` is not `application/json`                          | `{ "message": "Content-Type must be application/json" }`     |
 | `429 Too Many Requests`      | Supabase rate limit                                               | `{ "message": "Too many requests, please try again later" }` |
 | `500 Internal Server Error`  | Unexpected server or database error                               | `{ "status": "error", "message": "Internal server error" }`  |
@@ -104,7 +105,8 @@ curl -X POST http://localhost:3000/api/products \
 
 ## Notes
 
-- Runs as the caller (`createUserClient`), so the RLS insert policy applies: `auth.uid() = user_id` and the profile must be `active`. No migration was needed.
+- Runs as the caller (`createUserClient`), so the RLS insert policy applies: `auth.uid() = user_id` and the profile must be `active`.
+- Limit of 50 products per user, in `PRODUCTS_MAX_PER_USER` ([`shared/products.ts`](../../shared/products.ts)). The `BEFORE INSERT` trigger `products_enforce_limit` ([migration](../../supabase/migrations/20261228100000_add_products_limit_trigger.sql)) enforces it: it takes a per-user advisory lock, so two simultaneous requests at 49 products create only one. Its error (SQLSTATE `LP001`) is mapped to `409`. The API does not count first: a request at the limit still reaches the insert, which the trigger refuses without writing anything. Users already above 50 keep their products but cannot add more.
 - The duplicate check is informative, not atomic: there is no unique constraint, and two concurrent requests can both report `duplicate: false`.
 - The comparison is exact on the trimmed values and case sensitive: `CeraVe` and `cerave` are different brands.
 - Limits (100/100/500) live in [`shared/products.ts`](../../shared/products.ts) so the frontend form can reuse them.

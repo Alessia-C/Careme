@@ -68,6 +68,14 @@ describe('createProduct', () => {
     });
   });
 
+  it('reports the products limit on 409', async () => {
+    mockFetch(new Response(null, { status: 409 }));
+    expect(await createProduct(input)).toEqual({
+      ok: false,
+      reason: 'limit-reached',
+    });
+  });
+
   it.each([400, 403, 500])('fails on a %i', async (status) => {
     mockFetch(new Response(null, { status }));
     expect(await createProduct(input)).toEqual({
