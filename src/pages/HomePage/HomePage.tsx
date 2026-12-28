@@ -5,6 +5,8 @@ import SearchField from '@/components/SearchField/SearchField';
 import VisuallyHidden from '@/components/VisuallyHidden/VisuallyHidden';
 import VisuallyHiddenStatus from '@/components/VisuallyHiddenStatus/VisuallyHiddenStatus';
 import { useProducts } from '@/hooks/useProducts/useProducts';
+import { useProductsCount } from '@/hooks/useProductsCount/useProductsCount';
+import { PRODUCTS_MAX_PER_USER } from '@shared/products';
 import type { ProductListItem } from '@/lib/products/productsApi';
 import {
   getProductListAnnouncement,
@@ -57,6 +59,14 @@ function HomePage() {
     fetchNextPage,
     refetch,
   } = useProducts(search);
+
+  // `total` is the one of the search: with a search on (or still showing the
+  // previous list) the unfiltered total is asked on its own.
+  const isListUnfiltered = search === '' && !isPlaceholderData;
+  const productsCount = useProductsCount(!isListUnfiltered);
+  const allProductsTotal = isListUnfiltered ? total : productsCount;
+  const isLimitReached =
+    allProductsTotal !== null && allProductsTotal >= PRODUCTS_MAX_PER_USER;
 
   const openDrawer = useCallback(() => {
     setDrawerKey((key) => key + 1);
@@ -139,15 +149,28 @@ function HomePage() {
           {/* The label is short, as in the design; the accessible name says
                 what is added. It contains the visible text (WCAG 2.5.3). */}
           <div className={styles.addAction}>
+            {/* aria-disabled, not disabled: the button keeps the focus and
+                its description is read. The click is ignored by Button. */}
             <Button
               label="Add"
               aria-label="Add product"
+              aria-disabled={isLimitReached}
+              aria-describedby={
+                isLimitReached ? 'products-limit-hint' : undefined
+              }
               size="large"
               fullWidth
               onClick={openDrawer}
             />
           </div>
         </div>
+      )}
+
+      {showToolbar && isLimitReached && (
+        <p id="products-limit-hint" className={styles.limitHint}>
+          You have reached the limit of {PRODUCTS_MAX_PER_USER} products. Delete
+          one to add another.
+        </p>
       )}
 
       {/* Always in the page, and only its text changes: a live region that

@@ -5,9 +5,18 @@ import {
   type AuthContext,
 } from '../../_lib/auth.js';
 import { withMethod } from '../../_lib/http.js';
-import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
-import { PRODUCT_COLUMNS } from '../../../shared/products.js';
+import {
+  createUserClient,
+  isProductLimitError,
+  sendQueryError,
+} from '../../_lib/supabase.js';
+import {
+  PRODUCT_COLUMNS,
+  PRODUCTS_MAX_PER_USER,
+} from '../../../shared/products.js';
 import { parseProductInput } from '../_validation.js';
+
+const LIMIT_REACHED_MESSAGE = `Product limit reached (max ${PRODUCTS_MAX_PER_USER})`;
 
 async function createProduct(
   res: Response,
@@ -24,6 +33,20 @@ async function createProduct(
   // Acts as the caller, so RLS applies. The casts are the same justified
   // exception as the 'profiles' ones: the generated DB types are still empty.
   const supabase = createUserClient(token);
+
+  // Early check, so a user at the limit gets a 409 without an insert. It is
+  // not atomic: the BEFORE INSERT trigger is the real limit, and its error is
+  // mapped to the same 409 below. head: true reads no rows.
+  const { count, error: countError } = await supabase
+    .from('products' as never)
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', auth.id);
+  if (countError) {
+    return sendQueryError(res, countError);
+  }
+  if ((count ?? 0) >= PRODUCTS_MAX_PER_USER) {
+    return res.status(409).json({ message: LIMIT_REACHED_MESSAGE });
+  }
 
   // Informative only: there is no unique constraint, so the product is created
   // anyway. The match is exact (case sensitive), and it runs before the insert
@@ -58,6 +81,9 @@ async function createProduct(
     } as never)
     .select(PRODUCT_COLUMNS)
     .single();
+  if (isProductLimitError(error)) {
+    return res.status(409).json({ message: LIMIT_REACHED_MESSAGE });
+  }
   if (error) {
     return sendQueryError(res, error);
   }

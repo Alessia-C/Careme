@@ -6,20 +6,33 @@ import {
   stubSupabaseEnv,
   withErrorHandler,
 } from '../../_lib/test-helpers.js';
+import {
+  PRODUCT_LIMIT_ERROR_CODE,
+  PRODUCTS_MAX_PER_USER,
+} from '../../../shared/products.js';
 import route from './create.js';
 
 // vi.mock is hoisted above the imports, so the fakes must be created with
 // vi.hoisted to already exist when the mock factory runs.
-const { getUser, rpc, single, maybeSingle, insert, from, createClient } =
-  vi.hoisted(() => ({
-    getUser: vi.fn(),
-    rpc: vi.fn(),
-    single: vi.fn(),
-    maybeSingle: vi.fn(),
-    insert: vi.fn(),
-    from: vi.fn(),
-    createClient: vi.fn(),
-  }));
+const {
+  getUser,
+  rpc,
+  single,
+  maybeSingle,
+  insert,
+  countResult,
+  from,
+  createClient,
+} = vi.hoisted(() => ({
+  getUser: vi.fn(),
+  rpc: vi.fn(),
+  single: vi.fn(),
+  maybeSingle: vi.fn(),
+  insert: vi.fn(),
+  countResult: vi.fn(),
+  from: vi.fn(),
+  createClient: vi.fn(),
+}));
 
 vi.mock('@supabase/supabase-js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@supabase/supabase-js')>()),
@@ -58,9 +71,11 @@ async function callHandler(
 
 // Every query builder method returns the same object, so the calls can be
 // chained like in the real client. The terminal calls (single, maybeSingle)
-// are the fakes the tests configure.
+// are the fakes the tests configure. The count query is awaited right after
+// eq(), so the query is thenable and answers with countResult.
 function makeQuery() {
   const query = {
+    then: (resolve: (result: unknown) => unknown) => resolve(countResult()),
     select: vi.fn(),
     eq: vi.fn(),
     limit: vi.fn(),
@@ -93,6 +108,7 @@ beforeEach(() => {
     })
     .mockResolvedValue({ data: createdProduct, error: null });
   maybeSingle.mockResolvedValue({ data: null, error: null });
+  countResult.mockReturnValue({ count: 0, error: null });
 });
 
 afterEach(() => {
@@ -263,6 +279,81 @@ describe('POST /api/products', () => {
     });
 
     expect(res.status).toHaveBeenCalledWith(201);
+  });
+
+  it('should count only the caller products, without reading their rows', async () => {
+    await callHandler('POST', validBody);
+
+    const countQuery = from.mock.results[from.mock.results.length - 3].value;
+    expect(countQuery.select).toHaveBeenCalledWith('id', {
+      count: 'exact',
+      head: true,
+    });
+    expect(countQuery.eq).toHaveBeenCalledWith('user_id', 'user-1');
+  });
+
+  it('should create the product when the user has one slot left', async () => {
+    countResult.mockReturnValue({
+      count: PRODUCTS_MAX_PER_USER - 1,
+      error: null,
+    });
+
+    const res = await callHandler('POST', validBody);
+
+    expect(res.status).toHaveBeenCalledWith(201);
+  });
+
+  it('should return 409 without inserting when the user is at the limit', async () => {
+    countResult.mockReturnValue({ count: PRODUCTS_MAX_PER_USER, error: null });
+
+    const res = await callHandler('POST', validBody);
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      message: `Product limit reached (max ${PRODUCTS_MAX_PER_USER})`,
+    });
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('should return 409 when the database trigger refuses the insert (race)', async () => {
+    single.mockReset();
+    single
+      .mockResolvedValueOnce({
+        data: { role: 'user', first_name: 'Jane', last_name: 'Doe' },
+        error: null,
+      })
+      .mockResolvedValue({
+        data: null,
+        error: { code: PRODUCT_LIMIT_ERROR_CODE, message: 'limit' },
+      });
+
+    const res = await callHandler('POST', validBody);
+
+    expect(res.status).toHaveBeenCalledWith(409);
+  });
+
+  it('should return 429 when counting the products hits a rate limit', async () => {
+    countResult.mockReturnValue({
+      count: null,
+      error: new AuthApiError('slow down', 429, 'over_request_rate_limit'),
+    });
+
+    const res = await callHandler('POST', validBody);
+
+    expect(res.status).toHaveBeenCalledWith(429);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('should return the generic 500 when counting the products fails', async () => {
+    countResult.mockReturnValue({
+      count: null,
+      error: new Error('db.internal:5432 down'),
+    });
+
+    const res = await callHandler('POST', validBody);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(insert).not.toHaveBeenCalled();
   });
 
   it('should return 429 on a Supabase rate limit', async () => {

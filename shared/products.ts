@@ -7,6 +7,12 @@ export const PRODUCT_NOTE_MAX_LENGTH = 500;
 export const PRODUCTS_DEFAULT_LIMIT = 10;
 export const PRODUCTS_MAX_LIMIT = 20;
 
+// Maximum products per user. The BEFORE INSERT trigger enforces it in the DB
+// (shared/products.test.ts checks the migration uses the same number and
+// error code); the API checks it first to answer 409 without an insert.
+export const PRODUCTS_MAX_PER_USER = 50;
+export const PRODUCT_LIMIT_ERROR_CODE = 'LP001';
+
 // Columns read from the products table. The list leaves out the note, which
 // can be long and is only shown in the detail.
 export const PRODUCT_LIST_COLUMNS =

@@ -3,6 +3,7 @@ import {
   createAdminClient,
   createAnonClient,
   createUserClient,
+  isProductLimitError,
   isRateLimitError,
   sendQueryError,
 } from './supabase.js';
@@ -205,5 +206,19 @@ describe('sendQueryError', () => {
 
     expect(thrown).toBe(error);
     expect(res.status).not.toHaveBeenCalled();
+  });
+});
+
+describe('isProductLimitError', () => {
+  it('should return true for the products limit code', () => {
+    expect(isProductLimitError({ code: 'LP001' })).toBe(true);
+  });
+
+  it.each([
+    ['null', null],
+    ['an error without a code', {}],
+    ['another error code', { code: '23505' }],
+  ])('should return false for %s', (_label, error) => {
+    expect(isProductLimitError(error)).toBe(false);
   });
 });
