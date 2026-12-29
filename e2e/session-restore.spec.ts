@@ -66,6 +66,12 @@ test('after a logout a reload shows the login without any message', async ({
   await login(page);
   await page.getByRole('button', { name: 'Logout' }).click();
   await expect(page).toHaveURL(/\/login$/);
+  // The login page clears the "signed out" navigation state from the history
+  // entry after its first render, and that state survives a reload. Reloading
+  // before it is cleared (slow Firefox on previews) shows the notice again.
+  await expect
+    .poll(() => page.evaluate(() => window.history.state?.usr ?? null))
+    .toBeNull();
 
   await page.reload();
 
