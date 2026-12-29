@@ -64,7 +64,7 @@ Repository settings (they are not in the repository, so they are checked with `g
 
 ## Changelog
 
-| Date       | Change                                                      | PR        |
-| ---------- | ----------------------------------------------------------- | --------- |
-| 2026-12-29 | `SECURITY.md` added and linked from the README              | #331      |
-| 2026-12-29 | GitHub security features enabled, test and feature document | #<number> |
+| Date       | Change                                             | PR   |
+| ---------- | -------------------------------------------------- | ---- |
+| 2026-12-29 | `SECURITY.md` added and linked from the README     | #331 |
+| 2026-12-29 | GitHub security features enabled, feature document | #335 |
