@@ -185,14 +185,6 @@ describe('POST /api/auth/refresh - session ended', () => {
       new AuthApiError('used', 400, 'refresh_token_already_used'),
     ],
     ['rejected', new AuthApiError('invalid', 401, 'bad_jwt')],
-    [
-      'of a banned user',
-      new AuthApiError(
-        'Invalid Refresh Token: User Banned',
-        400,
-        'user_banned',
-      ),
-    ],
   ])(
     'should return 401 and clear both cookies when the refresh token is %s',
     async (_label, error) => {
@@ -207,6 +199,24 @@ describe('POST /api/auth/refresh - session ended', () => {
       expect(res.setHeader).toHaveBeenCalledWith('Set-Cookie', clearedCookies);
     },
   );
+
+  // The ban set when an admin blocks the user: same answer as the profile check.
+  it('should return 403 and clear both cookies when Supabase says the user is banned', async () => {
+    refreshSession.mockResolvedValue({
+      data: { user: null, session: null },
+      error: new AuthApiError(
+        'Invalid Refresh Token: User Banned',
+        400,
+        'user_banned',
+      ),
+    });
+
+    const res = await callHandler('POST');
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith({ message: 'Account blocked' });
+    expect(res.setHeader).toHaveBeenCalledWith('Set-Cookie', clearedCookies);
+  });
 
   it('should return 403, clear both cookies and set no session for a blocked account', async () => {
     rpc.mockResolvedValue({ data: false, error: null });

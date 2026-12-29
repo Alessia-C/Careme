@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthApiError } from '@supabase/supabase-js';
 import {
   makeReq,
   makeRes,
@@ -11,16 +12,35 @@ import route from './update.js';
 
 // vi.mock is hoisted above the imports, so the fakes must be created with
 // vi.hoisted to already exist when the mock factory runs.
-const { getUser, rpc, single, maybeSingle, update, from, createClient } =
-  vi.hoisted(() => ({
-    getUser: vi.fn(),
-    rpc: vi.fn(),
-    single: vi.fn(),
-    maybeSingle: vi.fn(),
-    update: vi.fn(),
-    from: vi.fn(),
-    createClient: vi.fn(),
-  }));
+const {
+  getUser,
+  rpc,
+  single,
+  maybeSingle,
+  update,
+  from,
+  createClient,
+  updateAuthUser,
+  captureException,
+  flush,
+} = vi.hoisted(() => ({
+  getUser: vi.fn(),
+  rpc: vi.fn(),
+  single: vi.fn(),
+  maybeSingle: vi.fn(),
+  update: vi.fn(),
+  from: vi.fn(),
+  createClient: vi.fn(),
+  updateAuthUser: vi.fn(),
+  captureException: vi.fn(),
+  flush: vi.fn(),
+}));
+
+vi.mock('@sentry/node', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@sentry/node')>()),
+  captureException,
+  flush,
+}));
 
 vi.mock('@supabase/supabase-js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@supabase/supabase-js')>()),
@@ -53,12 +73,26 @@ async function callHandler(
 
 let query: ReturnType<typeof stubSignedInSupabase>;
 
+// The service role client is a different one: only its key gives access to the
+// Auth admin API.
+function stubAdminApi() {
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-key');
+  const callerClient = createClient();
+  createClient.mockImplementation((_url: string, key: string) =>
+    key === 'service-key'
+      ? { auth: { admin: { updateUserById: updateAuthUser } } }
+      : callerClient,
+  );
+  updateAuthUser.mockResolvedValue({ data: { user: {} }, error: null });
+}
+
 beforeEach(() => {
   stubSupabaseEnv();
   query = stubSignedInSupabase(
     { getUser, rpc, single, from, createClient },
     { update, maybeSingle },
   );
+  stubAdminApi();
   getUser.mockResolvedValue({
     data: { user: { id: adminId, email: 'admin@example.com' } },
     error: null,
@@ -228,5 +262,75 @@ describe('PUT /api/users/:id', () => {
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(JSON.stringify(res.json.mock.calls)).not.toContain('db.internal');
+  });
+
+  describe('ban on Supabase Auth', () => {
+    it('should ban the user for one year when blocking', async () => {
+      await callHandler({ ...validBody, status: 'blocked' });
+
+      expect(updateAuthUser).toHaveBeenCalledWith(targetId, {
+        ban_duration: '8760h',
+      });
+    });
+
+    it('should lift the ban when the status is active', async () => {
+      await callHandler();
+
+      expect(updateAuthUser).toHaveBeenCalledWith(targetId, {
+        ban_duration: 'none',
+      });
+    });
+
+    // The profile is written first: it is the source of truth.
+    it('should not touch Auth when the profile is not saved', async () => {
+      maybeSingle.mockResolvedValue({ data: null, error: null });
+
+      await callHandler({ ...validBody, status: 'blocked' });
+
+      expect(updateAuthUser).not.toHaveBeenCalled();
+    });
+
+    it('should not use the service role for a non-admin', async () => {
+      stubRole(single, 'user');
+
+      await callHandler({ ...validBody, status: 'blocked' });
+
+      expect(updateAuthUser).not.toHaveBeenCalled();
+      expect(createClient).not.toHaveBeenCalledWith(
+        expect.anything(),
+        'service-key',
+        expect.anything(),
+      );
+    });
+
+    // The status stays saved, so the admin can retry: the call is idempotent.
+    it.each(['blocked', 'active'])(
+      'should report it and answer 500 with a retry message when the %s sync fails',
+      async (status) => {
+        updateAuthUser.mockResolvedValue({
+          data: { user: null },
+          error: new AuthApiError('failed', 500, 'unexpected_failure'),
+        });
+
+        const res = await callHandler({ ...validBody, status });
+
+        expect(res.status).toHaveBeenCalledWith(500);
+        expect(res.json).toHaveBeenCalledWith({
+          message: expect.stringContaining('try again'),
+        });
+        expect(captureException).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('should not put the email or the names in the Sentry report', async () => {
+      updateAuthUser.mockResolvedValue({
+        data: { user: null },
+        error: new AuthApiError('Anna Bianchi', 500, 'unexpected_failure'),
+      });
+
+      await callHandler({ ...validBody, status: 'blocked' });
+
+      expect(JSON.stringify(captureException.mock.calls)).not.toContain('Anna');
+    });
   });
 });

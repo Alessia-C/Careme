@@ -4,7 +4,12 @@ import {
   withAuth,
   type AuthContext,
 } from '../../_lib/auth.js';
-import { createUserClient, sendQueryError } from '../../_lib/supabase.js';
+import { reportError } from '../../_lib/sentry.js';
+import {
+  createAdminClient,
+  createUserClient,
+  sendQueryError,
+} from '../../_lib/supabase.js';
 import { requireAdminTargetId, sendUserNotFound } from '../../_lib/users.js';
 import {
   hasFieldOutside,
@@ -45,6 +50,27 @@ function parseUserChanges(body: Record<string, unknown>): Parsed<UserChanges> {
   };
 }
 
+// Keeps the Supabase Auth ban in line with profiles.status, so a blocked user
+// cannot get or renew tokens. It runs on every save, not only when the status
+// changes: if a previous call saved the profile but failed here, the admin's
+// retry must still reach Auth. Both calls are idempotent. Returns whether Auth
+// is in sync. Auth messages can quote the user, so Sentry gets the id and the
+// code only.
+async function syncAuthBan(id: string, status: UserStatus): Promise<boolean> {
+  const admin = createAdminClient();
+  const { error } =
+    status === 'blocked' ? await admin.banUser(id) : await admin.unbanUser(id);
+  if (!error) {
+    return true;
+  }
+  await reportError(
+    new Error('Failed to sync the Auth ban with the user status'),
+    'sync-user-ban',
+    { userId: id, status, code: error.code },
+  );
+  return false;
+}
+
 async function saveChanges(
   res: Response,
   token: string,
@@ -69,6 +95,15 @@ async function saveChanges(
   }
   if (!user) {
     return sendUserNotFound(res);
+  }
+
+  // profiles.status is the source of truth and is already saved: on a failure
+  // it stays as it is and the admin retries.
+  if (!(await syncAuthBan(id, changes.status))) {
+    return res.status(500).json({
+      message:
+        'The status was saved but the account ban could not be updated. Please try again.',
+    });
   }
 
   return res.status(200).json({ user });
