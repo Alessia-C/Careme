@@ -1,4 +1,5 @@
 import { test, expect } from './test';
+import { mockNoSession } from './helpers';
 
 // What vercel.json adds: the local preview server has neither the rewrites nor
 // the headers, so these run only against a deployment.
@@ -43,6 +44,7 @@ for (const path of ['/login', '/api/health']) {
 test('the login page loads with no CSP violation in the console', async ({
   page,
 }) => {
+  await mockNoSession(page);
   const violations: string[] = [];
   page.on('console', (message) => {
     if (message.text().includes('Content Security Policy')) {
