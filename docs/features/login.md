@@ -80,3 +80,4 @@ The access token is stored by the browser in the `__Host-sb-access-token` cookie
 | ---------- | ---------------------------------------------------------------------------- | ------- |
 | 2026-10-25 | Initial implementation                                                       | TBD     |
 | 2026-11-30 | "Forgot password?" links to the recovery page; notice after a password reset | Pending |
+| 2026-12-29 | Desktop: the photo no longer makes the page scroll (shared `AuthLayout`)     | Pending |

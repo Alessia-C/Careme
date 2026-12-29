@@ -9,6 +9,9 @@ interface FormFieldProps {
   status?: FieldStatus;
   disabled?: boolean;
   helper?: ReactNode;
+  // Keeps one line of room under the control even with no helper, so showing
+  // or hiding a one-line helper does not move what is below the field.
+  reserveHelperSpace?: boolean;
   children: ReactNode;
 }
 
@@ -34,6 +37,7 @@ const FormField = ({
   status = 'default',
   disabled = false,
   helper,
+  reserveHelperSpace = false,
   children,
 }: FormFieldProps) => (
   <div
@@ -47,8 +51,12 @@ const FormField = ({
       </label>
     )}
     <div className={styles.box}>{children}</div>
-    {helper && (
-      <div id={`${id}-helper`} className={styles.helper}>
+    {(helper || reserveHelperSpace) && (
+      <div
+        id={`${id}-helper`}
+        className={styles.helper}
+        data-reserved={reserveHelperSpace || undefined}
+      >
         {helper}
       </div>
     )}

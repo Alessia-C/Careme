@@ -46,6 +46,10 @@
   color: var(--color-black-60);
 }
 
+.helper[data-reserved] {
+  min-height: 1lh;
+}
+
 /* Shared by Input, PasswordInput, Select, Textarea and SearchInput. */
 .control {
   flex: 1 1 auto;
