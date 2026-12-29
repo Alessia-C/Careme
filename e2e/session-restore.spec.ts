@@ -72,7 +72,20 @@ test('after a logout a reload shows the login without any message', async ({
   await expect(
     page.getByRole('heading', { name: 'Sign in to your account' }),
   ).toBeVisible();
-  await expect(page.getByRole('status')).toHaveCount(0);
+  // TEMP-DIAGNOSTIC-326: remove before committing.
+  try {
+    await expect(page.getByRole('status')).toHaveCount(0);
+  } catch (error) {
+    const found = await page.getByRole('status').evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        html: node.outerHTML,
+        parent: node.parentElement?.outerHTML.slice(0, 300),
+        insideMain: node.closest('main') !== null,
+      })),
+    );
+    console.log('STATUS-DIAGNOSTIC-326', JSON.stringify(found));
+    throw error;
+  }
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
