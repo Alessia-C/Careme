@@ -1,4 +1,5 @@
 import { test, expect } from './test';
+import { isOwnCspViolation } from './csp-violations';
 import { mockNoSession } from './helpers';
 
 // What vercel.json adds: the local preview server has neither the rewrites nor
@@ -47,8 +48,10 @@ test('the login page loads with no CSP violation in the console', async ({
   await mockNoSession(page);
   const violations: string[] = [];
   page.on('console', (message) => {
-    if (message.text().includes('Content Security Policy')) {
-      violations.push(message.text());
+    const source = message.location().url;
+    if (isOwnCspViolation(message.text(), source)) {
+      // The source tells a message of the app from one of an injected script.
+      violations.push(`${message.text()} [source: ${source}]`);
     }
   });
 
