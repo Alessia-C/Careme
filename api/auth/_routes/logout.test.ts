@@ -252,6 +252,28 @@ describe('POST /api/auth/logout - access cookie already expired', () => {
     expect(res.status).toHaveBeenCalledWith(401);
   });
 
+  it('should return 401, not 500, when the user is banned on Supabase and the fallback is refused', async () => {
+    // A user banned on Supabase (for example from the dashboard): the access
+    // token is refused (403) and the refresh gets a 400 with user_banned.
+    signOut.mockResolvedValue({
+      data: null,
+      error: new AuthApiError('User banned', 403, 'user_banned'),
+    });
+    refreshSession.mockResolvedValue({
+      data: { session: null },
+      error: new AuthApiError(
+        'Invalid Refresh Token: User Banned',
+        400,
+        'user_banned',
+      ),
+    });
+
+    const res = await callHandler('POST', validHeaders, refreshCookie);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.setHeader).toHaveBeenCalledWith('Set-Cookie', clearedCookies);
+  });
+
   it('should not use the refresh cookie when an access token is present', async () => {
     await callHandler('POST', validHeaders, refreshCookie);
 

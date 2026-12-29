@@ -185,6 +185,14 @@ describe('POST /api/auth/refresh - session ended', () => {
       new AuthApiError('used', 400, 'refresh_token_already_used'),
     ],
     ['rejected', new AuthApiError('invalid', 401, 'bad_jwt')],
+    [
+      'of a banned user',
+      new AuthApiError(
+        'Invalid Refresh Token: User Banned',
+        400,
+        'user_banned',
+      ),
+    ],
   ])(
     'should return 401 and clear both cookies when the refresh token is %s',
     async (_label, error) => {

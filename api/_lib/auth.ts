@@ -329,6 +329,9 @@ const REFRESH_TOKEN_INVALID_CODES = [
   'refresh_token_not_found',
   'refresh_token_already_used',
   'session_not_found',
+  // A user banned on Supabase (for example from the dashboard: the app itself
+  // never bans) gets a 400 on refresh: it is a dead session, not a server fault.
+  'user_banned',
 ];
 
 export function isRefreshTokenInvalid(error: unknown): boolean {
