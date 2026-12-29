@@ -1,11 +1,7 @@
 name: E2E
+# Only the Vercel preview run lives here. The E2E run of PRs and pushes is in
+# `ci.yml` (through `e2e-run.yml`), so `ci-success` can require it.
 on:
-  pull_request:
-    branches: [staging, main]
-    # `labeled` re-runs the job when the `update-snapshots` label is added.
-    types: [opened, synchronize, reopened, labeled]
-  push:
-    branches: [staging, main]
   # Sent by Vercel when a deployment is ready.
   deployment_status:
 
@@ -13,35 +9,6 @@ permissions:
   contents: read
 
 jobs:
-  e2e:
-    if: github.event_name != 'deployment_status'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # Job-level, not workflow-level: a workflow-level group would also cancel
-    # the `e2e-preview` runs triggered by `deployment_status`.
-    concurrency:
-      group: e2e-${{ github.ref }}
-      cancel-in-progress: true
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox webkit
-      # With the `update-snapshots` label the visual baselines are rewritten
-      # (on Linux, as CI expects) and uploaded in the artifact below.
-      - run: npx playwright test ${{ contains(github.event.pull_request.labels.*.name, 'update-snapshots') && '--update-snapshots' || '' }}
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            e2e/__screenshots__/
-          retention-days: 14
-
   # Decides whether the job below, which holds a secret, may run. It runs no
   # code of the repository.
   preview-gate:
@@ -92,7 +59,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox webkit
       # No report is uploaded: the repository is public and the run holds the
-      # bypass cookie. The visual baselines stay with the job above.
+      # bypass cookie. The visual baselines stay with `e2e-run.yml`.
       - run: npx playwright test --grep-invert @visual
         env:
           E2E_BASE_URL: ${{ github.event.deployment_status.environment_url }}

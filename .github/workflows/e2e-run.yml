@@ -1,0 +1,56 @@
+name: E2E run
+
+# Reusable: called by `ci.yml`, which decides when and on which browsers it
+# runs. `e2e.yml` keeps only the Vercel preview jobs.
+on:
+  workflow_call:
+    inputs:
+      all-browsers:
+        description: Run Chromium, Firefox and WebKit instead of Chromium only.
+        type: boolean
+        default: false
+      update-snapshots:
+        description: Rewrite the visual baselines instead of comparing them.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ALL_BROWSERS: ${{ inputs.all-browsers }}
+      UPDATE_SNAPSHOTS: ${{ inputs.update-snapshots }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install browsers
+        run: |
+          if [ "$ALL_BROWSERS" = "true" ]; then
+            npx playwright install --with-deps chromium firefox webkit
+          else
+            npx playwright install --with-deps chromium
+          fi
+      # With the `update-snapshots` label the visual baselines are rewritten
+      # (on Linux, as CI expects) and uploaded in the artifact below.
+      - name: Run Playwright
+        run: |
+          args=()
+          if [ "$ALL_BROWSERS" != "true" ]; then args+=(--project=chromium); fi
+          if [ "$UPDATE_SNAPSHOTS" = "true" ]; then args+=(--update-snapshots); fi
+          npx playwright test "${args[@]}"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            e2e/__screenshots__/
+          retention-days: 14

@@ -12,7 +12,7 @@ Screenshot tests of the main screens, so that an unintended change of the layout
 
 ## Behavior
 
-Each test is tagged `@visual`, opens a screen with mocked API responses and compares it with a baseline in `e2e/__screenshots__/chromium/visual.spec.ts/`. A difference above the threshold in `playwright.config.ts` fails the `E2E / e2e` job.
+Each test is tagged `@visual`, opens a screen with mocked API responses and compares it with a baseline in `e2e/__screenshots__/chromium/visual.spec.ts/`. A difference above the threshold in `playwright.config.ts` fails the `CI / e2e` job.
 
 ### Screens
 
