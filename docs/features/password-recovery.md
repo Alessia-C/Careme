@@ -40,7 +40,7 @@ None: the feature reads and writes the Supabase Auth user through the API. No ta
 ## Security and access
 
 - The reset link's `redirectTo` is built by the server from `APP_URL` (see [`auth-recover`](../api/auth-recover.md)).
-- `Referrer-Policy: no-referrer` on `/reset-password`, set in [`vercel.json`](../../vercel.json), so the tokens do not leak in the `Referer` of outgoing requests.
+- `Referrer-Policy: no-referrer` on `/reset-password`, set in [`vercel.json`](../../vercel.json), so the tokens do not leak in the `Referer` of outgoing requests. The other security headers are in [Backend](../architecture/backend.md).
 - The page removes the tokens from the URL as soon as it mounts, and never writes them to storage, the router state or the DOM. The session check (`GET /api/auth/me`) runs before the page mounts: the fragment is not part of that request.
 - Sentry records URLs on its own, so [`src/lib/sentry.ts`](../../src/lib/sentry.ts) strips the fragment from breadcrumbs, the page URL and stack frames before anything is sent.
 - Known limit: leaving the reset page without submitting (Cancel, closing the tab, being already signed in) does not revoke the session that the link created on Supabase. Its tokens are dropped by the page but stay valid until they expire. The API still refuses to change the password with a recovery session older than 15 minutes. Revoking it would need a change to the API.

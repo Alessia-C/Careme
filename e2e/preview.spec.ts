@@ -23,3 +23,35 @@ test('/reset-password is served without leaking a referrer', async ({
   expect(response.status()).toBe(200);
   expect(response.headers()['referrer-policy']).toBe('no-referrer');
 });
+
+// Same header the Vitest test reads from vercel.json, here as the deployment
+// really sends it. Report-only until the console shows no violation.
+const CSP_HEADER = 'content-security-policy-report-only';
+
+for (const path of ['/login', '/api/health']) {
+  test(`${path} carries the security headers`, async ({ request }) => {
+    const headers = (await request.get(path)).headers();
+
+    expect(headers['strict-transport-security']).toContain('max-age=');
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['x-frame-options']).toBe('DENY');
+    expect(headers['permissions-policy']).toContain('camera=()');
+    expect(headers[CSP_HEADER]).toContain("frame-ancestors 'none'");
+  });
+}
+
+test('the login page loads with no CSP violation in the console', async ({
+  page,
+}) => {
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) {
+      violations.push(message.text());
+    }
+  });
+
+  await page.goto('/login');
+  await expect(page.getByRole('heading').first()).toBeVisible();
+
+  expect(violations).toEqual([]);
+});
