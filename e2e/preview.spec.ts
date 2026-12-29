@@ -48,9 +48,10 @@ test('the login page loads with no CSP violation in the console', async ({
   await mockNoSession(page);
   const violations: string[] = [];
   page.on('console', (message) => {
-    if (isOwnCspViolation(message.text())) {
-      // The source URL tells a message of the app from one of an injected script.
-      violations.push(`${message.text()} [source: ${message.location().url}]`);
+    const source = message.location().url;
+    if (isOwnCspViolation(message.text(), source)) {
+      // The source tells a message of the app from one of an injected script.
+      violations.push(`${message.text()} [source: ${source}]`);
     }
   });
 

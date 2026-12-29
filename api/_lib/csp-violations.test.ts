@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { isOwnCspViolation } from '../../e2e/csp-violations';
 
@@ -33,5 +35,52 @@ describe('isOwnCspViolation', () => {
       "[Report Only] Refused to load the script 'https://example.com/a.js' because it violates the following Content Security Policy directive: \"script-src 'self'\".";
 
     expect(isOwnCspViolation(message)).toBe(true);
+  });
+
+  it('ignores any message whose source is the Vercel toolbar script', () => {
+    const message =
+      '[Report Only] Refused to load the frame because it violates the following Content Security Policy directive: "frame-src".';
+
+    expect(
+      isOwnCspViolation(
+        message,
+        'https://vercel.live/_next-live/feedback/feedback.js',
+      ),
+    ).toBe(false);
+  });
+
+  it('ignores the inline styles that Vercel injects in previews', () => {
+    const applying =
+      "Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash, or a nonce is required.";
+    const refused =
+      "[Report Only] Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.";
+
+    expect(isOwnCspViolation(applying)).toBe(false);
+    expect(isOwnCspViolation(refused)).toBe(false);
+  });
+
+  it('keeps an external stylesheet that the CSP blocks', () => {
+    const message =
+      "[Report Only] Refused to load the stylesheet 'https://example.com/a.css' because it violates the following Content Security Policy directive: \"style-src 'self'\".";
+
+    expect(isOwnCspViolation(message, 'http://localhost/login')).toBe(true);
+  });
+});
+
+// The console test ignores inline-style messages on previews because Vercel
+// injects its own. That hides an inline style of ours, so the app shell must
+// have none: the CSP has no 'unsafe-inline' for styles.
+describe('index.html and the CSP style-src', () => {
+  const html = readFileSync(
+    fileURLToPath(new URL('../../index.html', import.meta.url)),
+    'utf8',
+  );
+
+  it('has no inline <style> element', () => {
+    expect(html).not.toMatch(/<style[\s>]/i);
+  });
+
+  it('has no style attribute', () => {
+    expect(html).not.toMatch(/\sstyle\s*=/i);
   });
 });
