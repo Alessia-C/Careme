@@ -870,8 +870,9 @@ paths:
       tags: [Users]
       summary: Updates the names and status of a user (admin only)
       description: |
-        **Changes real data.** `blocked` blocks the account, `active` unblocks
-        it. Any other field is refused. An admin cannot block their own account.
+        **Changes real data.** `blocked` blocks the account and bans it on
+        Supabase Auth for one year, `active` unblocks it and lifts the ban.
+        Any other field is refused. An admin cannot block their own account.
         The email is not returned. `Cache-Control: no-store`.
       security:
         - bearerAuth: []
@@ -933,7 +934,13 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
-        '500': { $ref: '#/components/responses/ServerError' }
+        '500':
+          description: |
+            Generic server error, or the status was saved but the Auth ban could
+            not be updated (retry: the call is idempotent)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
     delete:
       operationId: deleteUser
       tags: [Users]

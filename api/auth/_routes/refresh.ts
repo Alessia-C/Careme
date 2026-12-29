@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { isAuthApiError } from '@supabase/supabase-js';
 import {
   clearSessionCookies,
   getAccessToken,
@@ -53,6 +54,11 @@ async function handleRefresh(req: Request, res: Response) {
 
   if (isRateLimitError(error)) {
     return sendTooManyRequests(res);
+  }
+  // Checked before the dead-token case, which also lists user_banned (for
+  // logout): a banned user is a blocked account, as in the profile check below.
+  if (isAuthApiError(error) && error.code === 'user_banned') {
+    return sendSessionEnded(res, 403, ACCOUNT_BLOCKED_MESSAGE);
   }
   if (isRefreshTokenInvalid(error)) {
     return sendSessionEnded(res, 401, 'Session expired or invalid');

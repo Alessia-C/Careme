@@ -17,6 +17,7 @@ A web app for tracking personal skincare and makeup products: what you own, whic
 - [Code quality](#code-quality)
 - [Project structure](#project-structure)
 - [API documentation](#api-documentation)
+- [Security](#security)
 - [Troubleshooting](#troubleshooting)
 
 ## About
@@ -282,6 +283,10 @@ index.html                Vite HTML entry
 Each endpoint in `api/` is documented in [`docs/api/`](docs/api/), and the [API index](docs/api/README.md) lists all of them.
 
 **When you add or change an endpoint:** copy [`docs/api/_TEMPLATE.md`](docs/api/_TEMPLATE.md), fill in every section, add a row to the index and update [`docs/api/openapi.yaml`](docs/api/openapi.yaml) in the same PR.
+
+## Security
+
+To report a vulnerability, read [`SECURITY.md`](SECURITY.md) and use the private form it links to. Do not open a public issue.
 
 ## Troubleshooting
 

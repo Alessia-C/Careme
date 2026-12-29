@@ -329,8 +329,9 @@ const REFRESH_TOKEN_INVALID_CODES = [
   'refresh_token_not_found',
   'refresh_token_already_used',
   'session_not_found',
-  // A user banned on Supabase (for example from the dashboard: the app itself
-  // never bans) gets a 400 on refresh: it is a dead session, not a server fault.
+  // A banned user (blocked by an admin, or banned from the dashboard) gets a 400
+  // on refresh: a dead session, not a server fault. Kept here for logout; the
+  // refresh endpoint answers 403 for it before reaching this list.
   'user_banned',
 ];
 
