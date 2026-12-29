@@ -26,7 +26,11 @@
   background: var(--color-grey-300);
 }
 
+/* Out of the flow: the portrait photo at its natural height would make the page
+   taller than the viewport on a wide screen. The panel sets the size and
+   object-fit crops the photo. */
 .image {
+  position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;

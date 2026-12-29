@@ -58,6 +58,8 @@ interface PasswordInputProps extends Omit<
   status?: FieldStatus;
   // Shown in place of the requirements list when that is hidden.
   errorText?: string;
+  // See FormField: no layout shift when the helper appears or disappears.
+  reserveHelperSpace?: boolean;
 }
 
 const PasswordInput = ({
@@ -65,6 +67,7 @@ const PasswordInput = ({
   requirements = DEFAULT_REQUIREMENTS,
   status = 'default',
   errorText,
+  reserveHelperSpace,
   disabled,
   value,
   defaultValue,
@@ -112,6 +115,7 @@ const PasswordInput = ({
       status={status}
       disabled={disabled}
       helper={helper}
+      reserveHelperSpace={reserveHelperSpace}
     >
       <input
         {...rest}

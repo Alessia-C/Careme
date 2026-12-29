@@ -57,7 +57,8 @@ None: the feature reads and writes the Supabase Auth user through the API. No ta
 
 ## Changelog
 
-| Date       | Change                                    | PR      |
-| ---------- | ----------------------------------------- | ------- |
-| 2026-11-30 | Initial implementation                    | Pending |
-| 2026-12-08 | Also used by accounts created by an admin | Pending |
+| Date       | Change                                                                                                 | PR      |
+| ---------- | ------------------------------------------------------------------------------------------------------ | ------- |
+| 2026-11-30 | Initial implementation                                                                                 | Pending |
+| 2026-12-08 | Also used by accounts created by an admin                                                              | Pending |
+| 2026-12-29 | Desktop: the photo no longer makes the pages scroll; Confirm Password keeps its helper line after blur | Pending |

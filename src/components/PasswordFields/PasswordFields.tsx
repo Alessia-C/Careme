@@ -67,6 +67,10 @@ const PasswordFields = ({
           confirmPassword.onBlur();
         }}
         required
+        // The one-line help appears on focus and goes away on blur: the room
+        // stays, or the submit button below would move under the pointer
+        // between mousedown and mouseup.
+        reserveHelperSpace
         // While focused the only help is the match check; after blur the
         // error message takes its place.
         requirements={

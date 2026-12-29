@@ -40,6 +40,13 @@ describe('FormField', () => {
     expect(helper).toHaveTextContent('We never share it');
   });
 
+  it('keeps an empty helper element when it must reserve space', () => {
+    renderField({ reserveHelperSpace: true });
+    const helper = document.getElementById('email-helper');
+    expect(helper).toBeEmptyDOMElement();
+    expect(helper).toHaveAttribute('data-reserved');
+  });
+
   it('renders no helper when helper is omitted', () => {
     renderField();
     expect(document.getElementById('email-helper')).toBeNull();

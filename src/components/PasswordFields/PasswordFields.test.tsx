@@ -135,4 +135,18 @@ describe('PasswordFields', () => {
     expect(passwordInput()).not.toHaveAccessibleDescription();
     expect(confirmInput()).not.toHaveAccessibleDescription();
   });
+
+  it('keeps room under the confirmation so the layout does not move on blur', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    const helperOf = () =>
+      document.getElementById(`${confirmInput().id}-helper`);
+    expect(helperOf()).toHaveAttribute('data-reserved');
+
+    await user.click(confirmInput());
+    expect(helperOf()).toHaveTextContent('Passwords match');
+    await user.tab();
+    expect(helperOf()).toBeEmptyDOMElement();
+  });
 });
