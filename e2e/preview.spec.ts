@@ -49,7 +49,8 @@ test('the login page loads with no CSP violation in the console', async ({
   const violations: string[] = [];
   page.on('console', (message) => {
     if (isOwnCspViolation(message.text())) {
-      violations.push(message.text());
+      // The source URL tells a message of the app from one of an injected script.
+      violations.push(`${message.text()} [source: ${message.location().url}]`);
     }
   });
 
