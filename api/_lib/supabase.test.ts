@@ -86,6 +86,7 @@ describe('createAdminClient', () => {
   const admin = {
     createUser: vi.fn(),
     deleteUser: vi.fn(),
+    updateUserById: vi.fn(),
     listUsers: vi.fn(),
   };
 
@@ -124,11 +125,30 @@ describe('createAdminClient', () => {
   });
 
   // The service role bypasses RLS: nothing else of the client may be reachable.
-  it('should expose only createUser and deleteUser', () => {
+  it('should expose only the Auth admin calls the app needs', () => {
     expect(Object.keys(createAdminClient())).toEqual([
       'createUser',
       'deleteUser',
+      'banUser',
+      'unbanUser',
     ]);
+  });
+
+  // A block lasts one year (8760 hours); profiles.status stays blocked after it.
+  it('should ban a user for one year and nothing else', () => {
+    createAdminClient().banUser('user-1');
+
+    expect(admin.updateUserById).toHaveBeenCalledWith('user-1', {
+      ban_duration: '8760h',
+    });
+  });
+
+  it('should lift the ban of a user', () => {
+    createAdminClient().unbanUser('user-1');
+
+    expect(admin.updateUserById).toHaveBeenCalledWith('user-1', {
+      ban_duration: 'none',
+    });
   });
 
   it('should pass the calls to the Auth admin API', () => {

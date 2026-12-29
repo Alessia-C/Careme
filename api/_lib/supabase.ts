@@ -61,7 +61,12 @@ export function createUserClient(accessToken: string) {
 
 type NewAuthUser = { email: string; firstName: string; lastName: string };
 
-// Service role: bypasses RLS, so only the two Auth admin calls are exposed and
+// A block bans the user for one year (8760 hours). The ban then expires on its
+// own, but profiles.status stays 'blocked', so withAuth and RLS keep refusing
+// the user: only Supabase's own refusal of login and refresh lapses.
+const BAN_DURATION = '8760h';
+
+// Service role: bypasses RLS, so only the four Auth admin calls are exposed and
 // the client itself (with .from and .rpc) never leaves this function. The caller
 // must have checked that the requester is an admin.
 export function createAdminClient() {
@@ -87,5 +92,11 @@ export function createAdminClient() {
         user_metadata: { first_name: firstName, last_name: lastName },
       }),
     deleteUser: (userId: string) => admin.deleteUser(userId),
+    // Only the ban duration is sent, so no other attribute of the user (email,
+    // password, role) can be changed through these two.
+    banUser: (userId: string) =>
+      admin.updateUserById(userId, { ban_duration: BAN_DURATION }),
+    unbanUser: (userId: string) =>
+      admin.updateUserById(userId, { ban_duration: 'none' }),
   };
 }
