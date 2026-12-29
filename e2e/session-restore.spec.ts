@@ -66,26 +66,19 @@ test('after a logout a reload shows the login without any message', async ({
   await login(page);
   await page.getByRole('button', { name: 'Logout' }).click();
   await expect(page).toHaveURL(/\/login$/);
+  // The login page clears the "signed out" navigation state from the history
+  // entry after its first render, and that state survives a reload. Reloading
+  // before it is cleared (slow Firefox on previews) shows the notice again.
+  await expect
+    .poll(() => page.evaluate(() => window.history.state?.usr ?? null))
+    .toBeNull();
 
   await page.reload();
 
   await expect(
     page.getByRole('heading', { name: 'Sign in to your account' }),
   ).toBeVisible();
-  // TEMP-DIAGNOSTIC-326: remove before committing.
-  try {
-    await expect(page.getByRole('status')).toHaveCount(0);
-  } catch (error) {
-    const found = await page.getByRole('status').evaluateAll((nodes) =>
-      nodes.map((node) => ({
-        html: node.outerHTML,
-        parent: node.parentElement?.outerHTML.slice(0, 300),
-        insideMain: node.closest('main') !== null,
-      })),
-    );
-    console.log('STATUS-DIAGNOSTIC-326', JSON.stringify(found));
-    throw error;
-  }
+  await expect(page.getByRole('status')).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
