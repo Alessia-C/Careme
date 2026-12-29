@@ -108,7 +108,7 @@ jobs:
         with:
           node-version: 22
           cache: 'npm'
-      - run: npm audit --audit-level=critical
+      - run: npm audit --omit=dev --audit-level=high
 
   # The single required check. A skipped job counts as success, a failed or
   # cancelled one does not.
