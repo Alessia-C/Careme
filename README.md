@@ -232,7 +232,7 @@ A **Husky pre-commit hook** runs `lint-staged`, which lints and formats staged f
 - `CI / changes`: decides what runs. A PR that touches only `docs/`, `.claude/` or `*.md` skips `quality` and `e2e`; pushes and changes to the workflows run everything
 - `CI / quality`: lint, format check, build and unit tests with coverage
 - `CI / e2e`: Playwright on Chromium for PRs and on all three browsers for pushes (the visual tests run on Chromium only)
-- `CI / audit`: `npm audit --omit=dev --audit-level=high` and `npm audit --audit-level=critical` (dev dependencies included), weekly and when `package.json` or the lockfile change
+- `CI / audit`: `npm audit --audit-level=high` (dev dependencies included), weekly and when `package.json` or the lockfile change
 - `CI / ci-success`: the single required check; a skipped job counts as success, a failed or cancelled one fails it
 - `E2E / e2e-preview`: the same suite, without the visual tests, on every successful Vercel preview deployment of a branch of this repository (Dependabot excluded)
 
