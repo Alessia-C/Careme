@@ -2,12 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches:
-      [
-        staging,
-        main,
-        310-tech-skip-unneeded-ci-jobs-and-make-e2e-a-required-check,
-      ]
+    branches: [staging, main]
     # `labeled` re-runs E2E when the `update-snapshots` label is added.
     types: [opened, synchronize, reopened, labeled]
   push:
