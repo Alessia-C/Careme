@@ -108,10 +108,9 @@ jobs:
         with:
           node-version: 22
           cache: 'npm'
-      # Runtime dependencies: fail on high. Dev dependencies run in CI and in
-      # the Vercel build (with secrets), so they stay covered at critical.
-      - run: npm audit --omit=dev --audit-level=high
-      - run: npm audit --audit-level=critical
+      # Whole tree, dev dependencies included: they run in CI and in the
+      # Vercel build (with secrets), so they fail on high like the runtime ones.
+      - run: npm audit --audit-level=high
 
   # The single required check. A skipped job counts as success, a failed or
   # cancelled one does not.
