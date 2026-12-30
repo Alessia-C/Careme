@@ -7,7 +7,7 @@
   outline-offset: 2px;
 }
 
-/* Default font for the whole app (Open Sans is loaded in index.html). */
+/* Default font for the whole app (Open Sans is self-hosted: fonts.css). */
 body {
   font-family: var(--font-family-base);
 }

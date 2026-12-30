@@ -64,6 +64,27 @@ describe('data inventory', () => {
   });
 });
 
+describe('cookies', () => {
+  const authSource = readFileSync(join(root, 'api/_lib/auth.ts'), 'utf8');
+  // The prefixed names are the ones used in production; the local dev names
+  // are the same without the prefix.
+  const cookieNames = [
+    ...authSource.matchAll(/'(__(?:Host|Secure)-[a-z-]+)'/g),
+  ].map((match) => match[1]);
+
+  it('should find the session cookies in the API', () => {
+    expect(cookieNames.length).toBeGreaterThan(0);
+  });
+
+  it.each(cookieNames)('should list the cookie %s', (name) => {
+    expect(readInventory()).toContain(`\`${name}\``);
+  });
+
+  it('should state that no consent banner is needed', () => {
+    expect(readInventory()).toMatch(/no (consent )?banner/i);
+  });
+});
+
 describe('retention periods', () => {
   // The last migration that defines the purge is the one in force.
   const purgeMigrations = readdirSync(migrationsDir)

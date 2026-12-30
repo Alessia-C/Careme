@@ -70,14 +70,19 @@ describe('security headers in vercel.json', () => {
     expect(csp).not.toContain("'unsafe-eval'");
   });
 
-  it('allows the Sentry ingest host and the Google Fonts hosts in the CSP', () => {
+  it('allows the Sentry ingest host and no font origin in the CSP', () => {
     const csp = all()[CSP_HEADER];
 
     expect(directive(csp, 'connect-src')).toEqual(["'self'", SENTRY_INGEST]);
-    expect(directive(csp, 'style-src')).toContain(
-      'https://fonts.googleapis.com',
+    expect(directive(csp, 'style-src')).toEqual(["'self'"]);
+    expect(directive(csp, 'font-src')).toEqual(["'self'"]);
+    expect(csp).not.toMatch(/googleapis|gstatic/);
+  });
+
+  it('caches the fingerprinted files in /assets for a year', () => {
+    expect(headersOf('/assets/(.*)')['Cache-Control']).toBe(
+      'public, max-age=31536000, immutable',
     );
-    expect(directive(csp, 'font-src')).toEqual(['https://fonts.gstatic.com']);
   });
 
   it('keeps Referrer-Policy: no-referrer on /reset-password only', () => {

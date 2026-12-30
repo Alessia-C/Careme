@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   makeReq,
@@ -189,6 +191,28 @@ describe('POST /api/auth/login - successful login', () => {
         /^__Secure-sb-refresh-token=refresh-token; HttpOnly; SameSite=Strict; Path=\/api\/auth; Secure$/,
       ),
     ]);
+  });
+
+  it('should set only the cookies the data inventory declares', async () => {
+    const res = await callHandler('POST', validBody);
+
+    const [, cookies] = res.setHeader.mock.calls[0] as [string, string[]];
+    const inventory = readFileSync(
+      join(__dirname, '../../../docs/legal/data-inventory.md'),
+      'utf8',
+    );
+    const declaredRows = inventory
+      .split('\n')
+      .filter((line) => /^\| `__(Host|Secure)-/.test(line));
+
+    expect(cookies).toHaveLength(declaredRows.length);
+    for (const cookie of cookies) {
+      const [name] = cookie.split('=');
+      const path = cookie.match(/Path=([^;]+)/)?.[1];
+      const row = declaredRows.find((line) => line.includes(`\`${name}\``));
+      expect(row, `${name} is not in the inventory`).toBeDefined();
+      expect(row, `${name} path`).toContain(`\`${path}\``);
+    }
   });
 
   it('should never expose the refresh token outside the cookie', async () => {

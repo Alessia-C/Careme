@@ -19,7 +19,7 @@ The user can read the privacy policy from the signup form, the footers and the p
   - a "Legal" section in the [profile drawer](profile.md).
 - The modal has the title "Privacy Policy", the text (it scrolls inside the modal, and can be focused to scroll with the keyboard; it is a region named "Privacy Policy text") and a Close button. Esc and a click outside also close it.
 - When it closes, the focus goes back to the button that opened it.
-- The text is short and says three things: Careme is a study project, the limits of use (no promise of availability, data can be deleted, no health or other sensitive data, no backups) and the information it collects. It has no contact and no named data controller, because it is not a commercial service. It was not reviewed by a lawyer.
+- The text is short and says four things: Careme is a study project, the limits of use (no promise of availability, data can be deleted, no health or other sensitive data, no backups) the information it collects and the cookies it uses (see [Cookies](cookies.md): no banner is needed). It has no contact and no named data controller, because it is not a commercial service. It was not reviewed by a lawyer.
 - The signup checkbox is required: the "Create account" button stays disabled and the submit is refused until it is checked. The choice is not stored or sent to the API. Details in [Signup](signup.md).
 - The note of a product shows a warning under it, linked to the textarea as its accessible description, ("Do not write health or other sensitive data in the note."), in the add and edit forms.
 

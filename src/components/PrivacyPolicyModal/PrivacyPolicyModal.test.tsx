@@ -56,6 +56,23 @@ describe('PrivacyPolicyModal', () => {
     expect(region).toHaveAttribute('tabindex', '0');
   });
 
+  it('has a section on cookies and browser storage', () => {
+    render(<PrivacyPolicyModal />);
+    act(() => usePrivacyStore.getState().open());
+
+    expect(
+      screen.getByRole('heading', { name: 'Cookies and browser storage' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/only to keep you signed in/i)).toBeInTheDocument();
+  });
+
+  it('asks for no consent: it has no cookie banner or choice', () => {
+    render(<PrivacyPolicyModal />);
+    act(() => usePrivacyStore.getState().open());
+
+    expect(screen.queryByRole('button', { name: /accept|reject/i })).toBeNull();
+  });
+
   it('no longer shows the placeholder text', () => {
     render(<PrivacyPolicyModal />);
     act(() => usePrivacyStore.getState().open());

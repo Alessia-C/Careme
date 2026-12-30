@@ -44,6 +44,21 @@ Supabase Auth keeps the email, the password (hashed), the sessions and its own a
 | Supabase | Everything above (database and Auth). One project is shared by local development, previews and production.                    |
 | Vercel   | Hosts the site and the API. It keeps its own request logs (IP address, URL, time), as any host does.                          |
 | Sentry   | Error reports from the browser and the API: message, stack and route. User info, cookies, headers, bodies and tokens are off. |
-| Browser  | The session cookies set by the API. They hold the session tokens and nothing else. No analytics or advertising cookies.       |
+| Browser  | Only the two session cookies below. No analytics or advertising cookies, and no other storage.                                |
+
+## Cookies and browser storage
+
+The API sets two cookies, both first-party, `HttpOnly`, `SameSite=Strict` and `Secure`. Both are strictly necessary: without them the user cannot stay signed in. In local development (`vercel dev`, plain http) the names have no prefix and are not `Secure`.
+
+| Cookie                      | Purpose                                        | Path        | Lasts                                                                                                | Necessary |
+| --------------------------- | ---------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------- | --------- |
+| `__Host-sb-access-token`    | Session access token, sent with every API call | `/`         | The token lifetime (`expires_in`, set in Supabase)                                                   | Yes       |
+| `__Secure-sb-refresh-token` | Refresh token, used to renew the access cookie | `/api/auth` | Usually until the browser closes (some browsers restore session cookies); always removed on sign out | Yes       |
+
+- Careme writes nothing to `localStorage`, `sessionStorage` or IndexedDB, and loads no third-party script that could. Sentry is configured without user info and without session replay.
+- Decision: no consent banner. Consent is required only for cookies that are not strictly necessary, and there are none. If one is ever added (analytics, preferences), this decision no longer holds: add it to this table and build the choice before it ships.
+- The test [`shared/data-inventory.test.ts`](../../shared/data-inventory.test.ts) fails if a cookie named in `api/_lib/auth.ts` is missing here; [`e2e/cookies.spec.ts`](../../e2e/cookies.spec.ts) checks that a first visit sets no cookie or storage and calls no third party.
+
+The font (Open Sans) is served from Careme's own origin, so no font provider receives the visitor's IP address ([#320](https://github.com/Alessia-C/Careme/issues/320)).
 
 There are no backups of the database made by Careme (see [#293](https://github.com/Alessia-C/Careme/issues/293)).

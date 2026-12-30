@@ -77,9 +77,28 @@ const PrivacyPolicyModal = () => {
             sign-in).
           </li>
         </ul>
+
+        <h3>Cookies and browser storage</h3>
         <p>
-          We use cookies only to keep you signed in. There is no analytics and
-          no advertising.
+          We use cookies only to keep you signed in. They are needed for the
+          service to work, so there is no cookie banner and nothing to accept.
+          There is no analytics and no advertising, and nothing is stored in
+          your browser besides these cookies.
+        </p>
+        <ul>
+          <li>
+            Access cookie: proves who you are. It expires when your session
+            token does.
+          </li>
+          <li>
+            Refresh cookie: renews the access cookie. It is usually removed when
+            you close the browser, and always when you sign out. On a shared
+            device, sign out.
+          </li>
+        </ul>
+        <p>
+          Both are sent only to Careme, and scripts on the page cannot read
+          them.
         </p>
 
         <h3>Your data</h3>
