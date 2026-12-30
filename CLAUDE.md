@@ -72,7 +72,10 @@ Endpoint and feature documentation rules, the commit and branch rules, and the i
 ## Code quality
 
 - DRY: before writing new logic, check whether a helper already exists (`api/_lib/`, `src/`, `shared/`) and reuse it. Extract shared logic when it repeats a third time, not before.
-- Readability first: small single-purpose functions, descriptive names, no clever one-liners. Comments explain why, not what.
+- Readability first: small single-purpose functions, descriptive names, no clever one-liners.
+- Comments explain why, never what. Do not add comments that restate the code or describe obvious behavior.
+- Keep comments that document constraints (RLS, auth, service role, workarounds), TODO/FIXME with a reason, and eslint-disable with a reason.
+- When you change code, update or remove the comments that describe it.
 - Strict TypeScript: no `any`, no non-null assertions (`!`) or `as` casts unless justified with a comment.
 - Performance: select only needed columns, paginate lists, avoid N+1 queries and unnecessary re-renders. Do not micro-optimize at the expense of readability without a measured reason.
 - Every change ships with tests for the new behavior; lint, format and type-check must pass.
