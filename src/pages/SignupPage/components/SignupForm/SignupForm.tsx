@@ -102,13 +102,16 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
             checked={hasAcceptedPrivacy}
             onChange={(event) => setHasAcceptedPrivacy(event.target.checked)}
             onBlur={() => setHasLeftPrivacy(true)}
+            // A refused submit also explains it: the user may never have
+            // reached the checkbox.
             error={
-              hasLeftPrivacy && !hasAcceptedPrivacy
+              (hasLeftPrivacy || isInvalidAttempt) && !hasAcceptedPrivacy
                 ? PRIVACY_REQUIRED_ERROR
                 : undefined
             }
           >
-            I confirm that I have read the <PrivacyPolicyButton />.
+            I confirm that I have read the <PrivacyPolicyButton />
+            .*
           </Checkbox>
           <SubmitButton
             label={isSubmitting ? 'Creating account…' : 'Create account'}

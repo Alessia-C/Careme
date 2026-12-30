@@ -9,6 +9,9 @@ async function fillValidForm(page: Page) {
   await page.getByLabel('Email*').fill('jane@example.com');
   await page.getByLabel('Password*', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Confirm Password*').fill(PASSWORD);
+  await page
+    .getByRole('checkbox', { name: /read the privacy policy/i })
+    .check();
 }
 
 test('signup shows the check-email message after a successful request', async ({

@@ -66,11 +66,11 @@ describe('data inventory', () => {
 
 describe('retention periods', () => {
   // The last migration that defines the purge is the one in force.
-  const purgeSql = readdirSync(migrationsDir)
+  const purgeMigrations = readdirSync(migrationsDir)
     .sort()
     .map((file) => readFileSync(join(migrationsDir, file), 'utf8'))
-    .filter((sql) => sql.includes('function public.purge_security_events()'))
-    .at(-1);
+    .filter((sql) => sql.includes('function public.purge_security_events()'));
+  const purgeSql = purgeMigrations[purgeMigrations.length - 1];
 
   const daysIn = (text: string): number[] =>
     [...text.matchAll(/(\d+) days/g)].map((match) => Number(match[1]));

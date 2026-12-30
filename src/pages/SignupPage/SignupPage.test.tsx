@@ -118,6 +118,29 @@ describe('SignupPage', () => {
     expect(privacyCheckbox()).not.toHaveAttribute('aria-invalid');
   });
 
+  it('marks the checkbox as required with an asterisk, like the other fields', () => {
+    renderPage();
+
+    expect(screen.getByTestId('signup-form')).toHaveTextContent(
+      'I confirm that I have read the Privacy Policy.*',
+    );
+  });
+
+  it('explains the missing consent when the form is sent without touching the checkbox', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(screen.getByLabelText('First Name*'), 'Jane');
+    expect(privacyCheckbox()).not.toHaveAttribute('aria-invalid');
+
+    await user.click(submitButton());
+
+    expect(privacyCheckbox()).toHaveAttribute('aria-invalid', 'true');
+    expect(privacyCheckbox()).toHaveAccessibleDescription(
+      'You need to accept the Privacy Policy to create an account.',
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('shows an inline error for an empty first name after blur', async () => {
     const user = userEvent.setup();
     renderPage();
