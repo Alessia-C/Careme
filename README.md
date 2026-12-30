@@ -24,15 +24,15 @@ A web app for tracking personal skincare and makeup products: what you own, whic
 
 ### Tech stack
 
-| Layer      | Technology                                                                        |
-| ---------- | --------------------------------------------------------------------------------- |
-| Frontend   | React 19, TypeScript 6, Vite 6                                                    |
-| Backend    | Vercel serverless functions (Node, `@vercel/node`) in [`api/`](api/)              |
-| Database   | Supabase: Postgres 17, Auth, Row Level Security; client `@supabase/supabase-js` 2 |
-| Monitoring | Sentry (`@sentry/react` in the frontend, `@sentry/node` in `api/`)                |
-| Testing    | Vitest 4 + Testing Library (unit), Playwright 1.63 (E2E and visual regression)    |
-| Tooling    | ESLint 10, Prettier 3, Husky + lint-staged, GitHub Actions, Dependabot            |
-| Hosting    | Vercel (preview deployment per PR, production from `main`)                        |
+| Layer      | Technology                                                                                                                                                             |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend   | React 19, TypeScript 6, Vite 6                                                                                                                                         |
+| Backend    | Vercel serverless functions (Node, `@vercel/node`) in [`api/`](api/)                                                                                                   |
+| Database   | Supabase: Postgres 17, Auth, Row Level Security; client `@supabase/supabase-js` 2                                                                                      |
+| Monitoring | Sentry (`@sentry/react` in the frontend, `@sentry/node` in `api/`), UptimeRobot on `/api/health` (rules: [`docs/features/monitoring.md`](docs/features/monitoring.md)) |
+| Testing    | Vitest 4 + Testing Library (unit), Playwright 1.63 (E2E and visual regression)                                                                                         |
+| Tooling    | ESLint 10, Prettier 3, Husky + lint-staged, GitHub Actions, Dependabot                                                                                                 |
+| Hosting    | Vercel (preview deployment per PR, production from `main`)                                                                                                             |
 
 ## Requirements
 
