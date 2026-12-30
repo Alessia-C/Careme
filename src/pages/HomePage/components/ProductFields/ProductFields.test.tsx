@@ -28,6 +28,20 @@ describe('ProductFields', () => {
     expect(screen.getByLabelText('Note')).toBeInTheDocument();
   });
 
+  it('warns not to write health or sensitive data in the note', () => {
+    renderFields();
+    expect(
+      screen.getByText(/do not write health or other sensitive data/i),
+    ).toBeInTheDocument();
+  });
+
+  it('describes the note field with that warning', () => {
+    renderFields();
+    expect(screen.getByLabelText('Note')).toHaveAccessibleDescription(
+      /do not write health or other sensitive data/i,
+    );
+  });
+
   it('limits the length of name, brand and note like the API', () => {
     renderFields();
     expect(screen.getByLabelText('Name*')).toHaveAttribute('maxlength', '100');

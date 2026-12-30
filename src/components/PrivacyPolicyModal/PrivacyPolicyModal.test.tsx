@@ -32,4 +32,34 @@ describe('PrivacyPolicyModal', () => {
     expect(usePrivacyStore.getState().isOpen).toBe(false);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('explains that it is a study project, its limits and the data kept', () => {
+    render(<PrivacyPolicyModal />);
+    act(() => usePrivacyStore.getState().open());
+
+    expect(screen.getByText(/study project/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Limits of use' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Information we collect' }),
+    ).toBeInTheDocument();
+  });
+
+  it('names the scrollable text so a screen reader can announce it', () => {
+    render(<PrivacyPolicyModal />);
+    act(() => usePrivacyStore.getState().open());
+
+    const region = screen.getByRole('region', {
+      name: 'Privacy Policy text',
+    });
+    expect(region).toHaveAttribute('tabindex', '0');
+  });
+
+  it('no longer shows the placeholder text', () => {
+    render(<PrivacyPolicyModal />);
+    act(() => usePrivacyStore.getState().open());
+
+    expect(screen.queryByText(/being prepared/i)).toBeNull();
+  });
 });

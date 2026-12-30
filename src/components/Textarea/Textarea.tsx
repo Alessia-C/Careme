@@ -14,9 +14,16 @@ const Textarea = ({
   helperText,
   status = 'default',
   disabled,
+  'aria-describedby': describedBy,
   ...rest
 }: TextareaProps) => {
   const id = useId();
+  // The helper text can be an error, so a description from the caller (a hint
+  // that is always there) is joined to it instead of being replaced.
+  const description =
+    [describedBy, helperText ? `${id}-helper` : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   return (
     <FormField
@@ -32,7 +39,7 @@ const Textarea = ({
         disabled={disabled}
         className={[fieldStyles.control, styles.textarea].join(' ')}
         aria-invalid={status === 'error' || undefined}
-        aria-describedby={helperText ? `${id}-helper` : undefined}
+        aria-describedby={description}
       />
     </FormField>
   );

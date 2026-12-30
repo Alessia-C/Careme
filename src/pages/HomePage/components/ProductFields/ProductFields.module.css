@@ -1,0 +1,6 @@
+.noteWarning {
+  margin: 0;
+  font: var(--text-caption);
+  letter-spacing: var(--tracking-caption);
+  color: var(--color-black-60);
+}
