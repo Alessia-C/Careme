@@ -131,6 +131,7 @@ describe('createAdminClient', () => {
       'deleteUser',
       'banUser',
       'unbanUser',
+      'logSecurityEvent',
     ]);
   });
 
@@ -163,6 +164,51 @@ describe('createAdminClient', () => {
       user_metadata: { first_name: 'Anna', last_name: 'Rossi' },
     });
     expect(admin.deleteUser).toHaveBeenCalledWith('user-2');
+  });
+
+  // The only table the service role can reach, and only to insert: .from and
+  // .rpc of the client stay out of reach.
+  it('should insert the three columns of a security event and nothing else', () => {
+    const abortSignal = vi.fn();
+    const insert = vi.fn().mockReturnValue({ abortSignal });
+    const from = vi.fn().mockReturnValue({ insert });
+    createClient.mockReturnValue({ auth: { admin }, from });
+    const wider = {
+      eventType: 'login_failed',
+      userId: null,
+      ip: '203.0.113.0',
+      email: 'jane@example.com',
+      password: 'x',
+    } as const;
+
+    createAdminClient().logSecurityEvent(wider);
+
+    expect(from).toHaveBeenCalledWith('security_events');
+    expect(insert).toHaveBeenCalledWith({
+      event_type: 'login_failed',
+      user_id: null,
+      ip: '203.0.113.0',
+    });
+  });
+
+  // The log is awaited inside public endpoints: a database that hangs must not
+  // hold a login, a reset or a password change until the function times out.
+  it('should give up on the insert after a few seconds', () => {
+    const abortSignal = vi.fn();
+    const insert = vi.fn().mockReturnValue({ abortSignal });
+    createClient.mockReturnValue({
+      auth: { admin },
+      from: vi.fn().mockReturnValue({ insert }),
+    });
+
+    createAdminClient().logSecurityEvent({
+      eventType: 'login_failed',
+      userId: null,
+      ip: null,
+    });
+
+    expect(abortSignal).toHaveBeenCalledOnce();
+    expect(abortSignal.mock.calls[0][0]).toBeInstanceOf(AbortSignal);
   });
 
   it.each(['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'])(

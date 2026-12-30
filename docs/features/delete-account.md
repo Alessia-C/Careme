@@ -70,7 +70,7 @@ It is **not verified** whether other tables of the Supabase `auth` schema keep d
 
 - The API checks first: `withAuth` verifies the session and refuses a blocked account, then the endpoint lets only the role `user` go on. The role is read from `profiles`, never from the request.
 - The database checks again: `delete_own_account()` deletes only if the caller's profile is `active` with role `user` and the session of the token is still live in `auth.sessions`, so a token revoked by a logout or a password change cannot delete the account through PostgREST either. It is `security definer` (RLS is bypassed inside it), has an empty `search_path`, takes no parameter and can be executed by `authenticated` only, not by `anon`.
-- The service role key is not used.
+- The service role key is not used. The deletion is recorded in `security_events` by the function itself, in the same transaction: if the row cannot be written, the account is not deleted. The row has the user id and no IP (the database only sees the address of the API). See [Security events](security-events.md).
 - No delete policy is added on `profiles`: the function is the only way a user can delete their own profile. The migration does not change RLS, the helpers, `handle_new_user` or the privilege triggers.
 - The cookies are `SameSite=Strict` (CSRF defence).
 - After the deletion the API refuses the user's old access tokens with `401`, because `withAuth` verifies them with Supabase.

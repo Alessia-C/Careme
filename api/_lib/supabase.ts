@@ -1,5 +1,6 @@
 import { createClient, type PostgrestError } from '@supabase/supabase-js';
 import type { Response } from 'express';
+import type { ApiSecurityEventType } from '../../shared/security-events.js';
 import { sendTooManyRequests } from './http.js';
 
 // The server has no storage and must not keep or refresh sessions between
@@ -61,14 +62,28 @@ export function createUserClient(accessToken: string) {
 
 type NewAuthUser = { email: string; firstName: string; lastName: string };
 
+type NewSecurityEvent = {
+  eventType: ApiSecurityEventType;
+  userId: string | null;
+  ip: string | null;
+};
+
 // A block bans the user for one year (8760 hours). The ban then expires on its
 // own, but profiles.status stays 'blocked', so withAuth and RLS keep refusing
 // the user: only Supabase's own refusal of login and refresh lapses.
 const BAN_DURATION = '8760h';
 
-// Service role: bypasses RLS, so only the four Auth admin calls are exposed and
-// the client itself (with .from and .rpc) never leaves this function. The caller
-// must have checked that the requester is an admin.
+// The log is awaited inside endpoints that answer a login, a reset or a password
+// change: a database that hangs must not hold them until the function times out.
+const SECURITY_EVENT_TIMEOUT_MS = 3000;
+
+// Service role: bypasses RLS, so only the four Auth admin calls and the insert
+// of a security event are exposed, and the client itself (with .from and .rpc)
+// never leaves this function. The Auth calls need the caller to have checked
+// that the requester is an admin. The insert is the one way the API writes to
+// security_events, for every event, whoever the user is: no signed-in role has
+// a write policy on that table, so nobody can forge an entry in their own name.
+// The caller says what happened and the three columns are fixed here.
 export function createAdminClient() {
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -77,9 +92,10 @@ export function createAdminClient() {
     throw new Error('Missing Supabase environment variables');
   }
 
-  const { admin } = createClient(supabaseUrl, serviceRoleKey, {
+  const client = createClient(supabaseUrl, serviceRoleKey, {
     auth: serverAuthOptions,
-  }).auth;
+  });
+  const { admin } = client.auth;
 
   return {
     // The attributes are listed one by one, so a password, a role or any other
@@ -98,5 +114,18 @@ export function createAdminClient() {
       admin.updateUserById(userId, { ban_duration: BAN_DURATION }),
     unbanUser: (userId: string) =>
       admin.updateUserById(userId, { ban_duration: 'none' }),
+    // Insert only, in one table, with the three columns listed one by one: no
+    // other field of a wider object can reach the log. The cast is the same
+    // justified exception as for the other tables: the generated DB types are
+    // still empty.
+    logSecurityEvent: ({ eventType, userId, ip }: NewSecurityEvent) =>
+      client
+        .from('security_events' as never)
+        .insert({
+          event_type: eventType,
+          user_id: userId,
+          ip,
+        } as never)
+        .abortSignal(AbortSignal.timeout(SECURITY_EVENT_TIMEOUT_MS)),
   };
 }

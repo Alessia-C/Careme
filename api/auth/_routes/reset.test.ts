@@ -28,6 +28,14 @@ vi.mock('@sentry/node', async (importOriginal) => ({
   flush: vi.fn(),
 }));
 
+// The log has its own tests (security-events.test.ts): here only the calls of
+// the route are checked.
+const { logSecurityEvent } = vi.hoisted(() => ({
+  logSecurityEvent: vi.fn(),
+}));
+
+vi.mock('../../_lib/security-events.js', () => ({ logSecurityEvent }));
+
 const NOW_SECONDS = 1790000000;
 
 // Only the payload matters to the handler (the signature is verified by
@@ -63,7 +71,12 @@ function verifiedSession({
   return Promise.resolve({
     data: {
       user: { id: 'user-1', email: 'test@example.com' },
-      session: { access_token, refresh_token, expires_in: 3600 },
+      session: {
+        access_token,
+        refresh_token,
+        expires_in: 3600,
+        user: { id: 'user-1' },
+      },
     },
     error: null,
   });
@@ -499,5 +512,72 @@ describe('POST /api/auth/reset - unexpected failures', () => {
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(setSession).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/auth/reset - security log', () => {
+  it('should log the completed reset with the user of the session', async () => {
+    await callHandler('POST', validBody);
+
+    expect(logSecurityEvent).toHaveBeenCalledOnce();
+    expect(logSecurityEvent).toHaveBeenCalledWith(
+      expect.anything(),
+      'password_reset_completed',
+      'user-1',
+    );
+  });
+
+  // The revocation is the security step: a slow or failing log must never
+  // delay it.
+  it('should log after the sessions are revoked', async () => {
+    await callHandler('POST', validBody);
+
+    expect(signOut).toHaveBeenCalledOnce();
+    expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(
+      logSecurityEvent.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('should log even when the revocation reports an error', async () => {
+    signOut.mockResolvedValue({ error: new Error('revoke failed') });
+
+    const res = await callHandler('POST', validBody);
+
+    expect(logSecurityEvent).toHaveBeenCalledOnce();
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it('should not wait for the log to revoke the sessions', async () => {
+    logSecurityEvent.mockReturnValue(new Promise(() => {}));
+
+    // The log never settles: the revocation has already been sent.
+    void callHandler('POST', validBody);
+    await vi.waitFor(() => expect(signOut).toHaveBeenCalledOnce());
+  });
+
+  it('should not log an invalid link', async () => {
+    await callHandler('POST', { ...validBody, accessToken: 'garbage' });
+
+    expect(logSecurityEvent).not.toHaveBeenCalled();
+  });
+
+  it('should not log a weak password', async () => {
+    updateUser.mockResolvedValue({
+      data: { user: null },
+      error: { code: 'weak_password', status: 422 },
+    });
+
+    await callHandler('POST', validBody);
+
+    expect(logSecurityEvent).not.toHaveBeenCalled();
+  });
+
+  it('should not log when the account is blocked', async () => {
+    rpc.mockResolvedValue({ data: false, error: null });
+
+    await callHandler('POST', validBody);
+
+    expect(updateUser).not.toHaveBeenCalled();
+    expect(logSecurityEvent).not.toHaveBeenCalled();
   });
 });

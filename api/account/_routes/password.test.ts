@@ -50,6 +50,14 @@ vi.mock('@sentry/node', async (importOriginal) => ({
   flush: vi.fn(),
 }));
 
+// The log has its own tests (security-events.test.ts): here only the calls of
+// the route are checked.
+const { logSecurityEvent } = vi.hoisted(() => ({
+  logSecurityEvent: vi.fn(),
+}));
+
+vi.mock('../../_lib/security-events.js', () => ({ logSecurityEvent }));
+
 const validHeaders = { authorization: 'Bearer valid-token' };
 const validBody = {
   current_password: 'Current123!',
@@ -326,5 +334,53 @@ describe('POST /api/account/password - refused change', () => {
     expect(res.status).toHaveBeenCalledWith(500);
     expect(signOut).toHaveBeenCalledWith('new-access', 'local');
     expectNoSessionCookie(res);
+  });
+});
+
+describe('POST /api/account/password - security log', () => {
+  it('should log the change with the user of the session', async () => {
+    await callHandler();
+
+    expect(logSecurityEvent).toHaveBeenCalledOnce();
+    expect(logSecurityEvent).toHaveBeenCalledWith(
+      expect.anything(),
+      'password_changed',
+      'user-1',
+    );
+  });
+
+  // The revocation is the security step: a slow or failing log must never
+  // delay it.
+  it('should log after the other sessions are revoked', async () => {
+    await callHandler();
+
+    expect(signOut).toHaveBeenCalledOnce();
+    expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(
+      logSecurityEvent.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('should log it even when revoking the other sessions fails', async () => {
+    signOut.mockResolvedValue({ error: new Error('revoke failed') });
+
+    await callHandler();
+
+    expect(logSecurityEvent).toHaveBeenCalledOnce();
+  });
+
+  it('should not log a wrong current password', async () => {
+    failSignIn('invalid_credentials');
+
+    await callHandler();
+
+    expect(logSecurityEvent).not.toHaveBeenCalled();
+  });
+
+  it('should not log a refused change', async () => {
+    failUpdate('weak_password');
+
+    await callHandler();
+
+    expect(logSecurityEvent).not.toHaveBeenCalled();
   });
 });
