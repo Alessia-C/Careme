@@ -148,6 +148,18 @@ describe('ProfileDrawer - view mode', () => {
     expect(button('Change Password')).toBeEnabled();
   });
 
+  it('has a Legal section with the privacy policy button', async () => {
+    mockApi(loaded);
+    await openLoadedDrawer();
+
+    expect(
+      within(screen.getByRole('region', { name: 'Legal' })).getByRole(
+        'button',
+        { name: 'Privacy Policy' },
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('gives the danger zone a heading like the other sections', async () => {
     mockApi(loaded);
     await openLoadedDrawer();

@@ -28,7 +28,7 @@ Lets a logged-in user add a product (name, brand, category, status, optional not
   - Brand\* (text, required, up to 100 characters, placeholder "Enter brand name").
   - Category\* (select: Makeup, Skincare). Default: Makeup.
   - Status\* (select: New, Used, Finished). Default: New.
-  - Note (textarea, optional, up to 500 characters, enforced with `maxLength` on the field as well as by the validation, placeholder "Enter notes…").
+  - Note (textarea, optional, up to 500 characters, enforced with `maxLength` on the field as well as by the validation, placeholder "Enter notes…"). A line under it says "Do not write health or other sensitive data in the note." (see [Privacy policy](privacy-policy.md)).
 - The two selects always hold a valid value, so the form can never be sent with an empty category or status.
 - Validation is inline, next to each field, on the same rules as the API ([`shared/products.ts`](../../shared/products.ts)): a blank Name shows "Name is required", a blank Brand shows "Brand is required", a Note longer than 500 characters shows "Note must be at most 500 characters". The "Add Product" button is disabled while the form is invalid.
 - The form always starts empty with the defaults: the page remounts the drawer every time it opens, so nothing typed before is shown again.
@@ -99,10 +99,11 @@ Reads and writes `products` only through the API (the frontend never talks to Su
 
 ## Changelog
 
-| Date       | Change                                                                                                         | PR  |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | --- |
-| 2026-11-01 | Initial implementation (drawer, phone layout)                                                                  | TBD |
-| 2026-11-01 | The list refreshes after a creation (#67)                                                                      | TBD |
-| 2026-11-02 | Fields shared with the edit mode (`ProductFields`); the Note has `maxLength` 500; `DrawerForm` extracted (#69) | TBD |
-| 2026-12-28 | "Add" button disabled at the limit of 50 products; `409` message in the drawer (#288)                          | TBD |
-| 2026-11-15 | Unsaved changes warning when leaving the drawer (#165)                                                         | TBD |
+| Date       | Change                                                                                                         | PR   |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | ---- |
+| 2026-11-01 | Initial implementation (drawer, phone layout)                                                                  | TBD  |
+| 2026-11-01 | The list refreshes after a creation (#67)                                                                      | TBD  |
+| 2026-11-02 | Fields shared with the edit mode (`ProductFields`); the Note has `maxLength` 500; `DrawerForm` extracted (#69) | TBD  |
+| 2026-12-28 | "Add" button disabled at the limit of 50 products; `409` message in the drawer (#288)                          | TBD  |
+| 2026-11-15 | Unsaved changes warning when leaving the drawer (#165)                                                         | TBD  |
+| 2026-12-30 | Warning under the Note about health and sensitive data (#297)                                                  | #342 |

@@ -1,9 +1,10 @@
-import type { Ref } from 'react';
+import { useId, type Ref } from 'react';
 import FormFields, {
   type FieldDescriptor,
 } from '@/components/FormFields/FormFields';
 import type { FieldBinding } from '@/hooks/useForm/useForm';
 import type { ProductFieldName } from '@/lib/products/productForm';
+import styles from './ProductFields.module.css';
 import {
   PRODUCT_BRAND_MAX_LENGTH,
   PRODUCT_NAME_MAX_LENGTH,
@@ -25,6 +26,8 @@ const ProductFields = ({
   nameRef,
   autoFocusName,
 }: ProductFieldsProps) => {
+  // Unique per form: the add and edit forms can both be in the page.
+  const noteWarningId = useId();
   const fields: FieldDescriptor<ProductFieldName>[] = [
     {
       kind: 'input',
@@ -91,12 +94,22 @@ const ProductFields = ({
       props: {
         label: 'Note',
         placeholder: 'Enter notes…',
+        'aria-describedby': noteWarningId,
         maxLength: PRODUCT_NOTE_MAX_LENGTH,
       },
     },
   ];
 
-  return <FormFields fields={fields} field={field} />;
+  return (
+    <>
+      <FormFields fields={fields} field={field} />
+      {/* The note is free text: the privacy policy asks users to keep health
+          and other sensitive data out of it. */}
+      <p id={noteWarningId} className={styles.noteWarning}>
+        Do not write health or other sensitive data in the note.
+      </p>
+    </>
+  );
 };
 
 export default ProductFields;

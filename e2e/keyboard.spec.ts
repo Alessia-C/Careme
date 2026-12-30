@@ -40,14 +40,16 @@ async function mockProducts(page: Page) {
   );
 }
 
-// The name a screen reader would give the focused element: its aria-label,
-// its label, or its text.
+// The name a screen reader would give the focused element: its aria-label, the
+// element aria-labelledby points at, its label, or its text.
 async function focusedName(page: Page) {
   return page.evaluate(() => {
     const element = document.activeElement;
     if (!(element instanceof HTMLElement)) return '';
+    const labelledBy = element.getAttribute('aria-labelledby');
     const label =
       element.getAttribute('aria-label') ??
+      (labelledBy ? document.getElementById(labelledBy)?.textContent : null) ??
       (element instanceof HTMLInputElement ||
       element instanceof HTMLSelectElement ||
       element instanceof HTMLTextAreaElement
@@ -102,7 +104,7 @@ test.describe('tab order', () => {
     await page.goto('/signup');
     await expect(page.getByLabel('First Name*')).toBeVisible();
 
-    expect(await tabSequence(page, 9)).toEqual([
+    expect(await tabSequence(page, 11)).toEqual([
       'First Name*',
       'Last Name*',
       'Email*',
@@ -110,6 +112,8 @@ test.describe('tab order', () => {
       'Show password',
       'Confirm Password*',
       'Show confirm password',
+      'I confirm that I have read the Privacy Policy.*',
+      'Privacy Policy',
       'Create account',
       'Log in',
     ]);

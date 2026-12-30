@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import usePrivacyStore from '@/stores/privacyStore';
 import SignupPage from './SignupPage';
 
 const VALID_PASSWORD = 'Str0ng!pass';
@@ -19,12 +20,16 @@ const renderPage = () =>
 const submitButton = () =>
   screen.getByRole('button', { name: /create account/i });
 
+const privacyCheckbox = () =>
+  screen.getByRole('checkbox', { name: /read the privacy policy/i });
+
 async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('First Name*'), 'Jane');
   await user.type(screen.getByLabelText('Last Name*'), 'Doe');
   await user.type(screen.getByLabelText('Email*'), 'jane@example.com');
   await user.type(screen.getByLabelText('Password*'), VALID_PASSWORD);
   await user.type(screen.getByLabelText('Confirm Password*'), VALID_PASSWORD);
+  await user.click(privacyCheckbox());
 }
 
 describe('SignupPage', () => {
@@ -39,6 +44,28 @@ describe('SignupPage', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('asks to confirm the privacy policy and opens it in the modal', async () => {
+    renderPage();
+
+    const form = screen.getByTestId('signup-form');
+    expect(form).toHaveTextContent(
+      'I confirm that I have read the Privacy Policy.',
+    );
+
+    // The sentence is the only entry: no footer on the signup page.
+    expect(
+      screen.getAllByRole('button', { name: 'Privacy Policy' }),
+    ).toHaveLength(1);
+
+    await userEvent.click(
+      within(form).getByRole('button', { name: 'Privacy Policy' }),
+    );
+
+    expect(usePrivacyStore.getState().isOpen).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+    usePrivacyStore.getState().close();
   });
 
   it('renders the form with a link to the login page', () => {
@@ -63,6 +90,55 @@ describe('SignupPage', () => {
     renderPage();
     await fillValidForm(user);
     expect(submitButton()).toBeEnabled();
+  });
+
+  it('keeps the button disabled until the privacy policy is accepted', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await fillValidForm(user);
+    await user.click(privacyCheckbox());
+    expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(privacyCheckbox());
+    expect(submitButton()).toBeEnabled();
+  });
+
+  it('explains that the privacy policy is required after leaving the checkbox unchecked', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(privacyCheckbox());
+    await user.tab();
+    await user.click(privacyCheckbox());
+    await user.tab();
+    expect(privacyCheckbox()).toHaveAccessibleDescription(
+      'You need to accept the Privacy Policy to create an account.',
+    );
+
+    await user.click(privacyCheckbox());
+    expect(privacyCheckbox()).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('marks the checkbox as required with an asterisk, like the other fields', () => {
+    renderPage();
+
+    expect(screen.getByTestId('signup-form')).toHaveTextContent(
+      'I confirm that I have read the Privacy Policy.*',
+    );
+  });
+
+  it('explains the missing consent when the form is sent without touching the checkbox', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(screen.getByLabelText('First Name*'), 'Jane');
+    expect(privacyCheckbox()).not.toHaveAttribute('aria-invalid');
+
+    await user.click(submitButton());
+
+    expect(privacyCheckbox()).toHaveAttribute('aria-invalid', 'true');
+    expect(privacyCheckbox()).toHaveAccessibleDescription(
+      'You need to accept the Privacy Policy to create an account.',
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('shows an inline error for an empty first name after blur', async () => {

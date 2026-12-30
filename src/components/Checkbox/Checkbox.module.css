@@ -1,0 +1,35 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font: var(--text-caption);
+  color: var(--color-grey-900);
+  cursor: pointer;
+}
+
+.control {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-primary-action);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary-900);
+    outline-offset: 2px;
+  }
+}
+
+.error {
+  margin: 0;
+  font: var(--text-caption);
+  /* red-800, not red-600: 4.5:1 is needed for text this small. */
+  color: var(--color-red-800);
+}

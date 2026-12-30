@@ -1,6 +1,7 @@
-import { render, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import usePrivacyStore from '@/stores/privacyStore';
 import RootLayout from './RootLayout';
 
 // Two pages under the root layout, so a navigation can be made between them.
@@ -49,5 +50,18 @@ describe('RootLayout scroll handling', () => {
     await waitFor(() => {
       expect(scrollTo).toHaveBeenCalledWith(0, 0);
     });
+  });
+});
+
+describe('RootLayout privacy policy', () => {
+  it('shows the privacy policy modal over any page when it is opened', () => {
+    renderRouter();
+
+    act(() => usePrivacyStore.getState().open());
+
+    expect(
+      screen.getByRole('dialog', { name: 'Privacy Policy' }),
+    ).toBeInTheDocument();
+    act(() => usePrivacyStore.getState().close());
   });
 });

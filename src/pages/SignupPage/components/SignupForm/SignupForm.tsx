@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import authFormStyles from '@/components/AuthLayout/AuthForm.module.css';
 import SubmitButton from '@/components/SubmitButton/SubmitButton';
@@ -13,7 +14,12 @@ import {
   validateInput,
   validatePassword,
 } from '@shared/validation';
+import Checkbox from '@/components/Checkbox/Checkbox';
 import PasswordFields from '@/components/PasswordFields/PasswordFields';
+import PrivacyPolicyButton from '@/components/PrivacyPolicyButton/PrivacyPolicyButton';
+
+const PRIVACY_REQUIRED_ERROR =
+  'You need to accept the Privacy Policy to create an account.';
 
 interface SignupFormProps {
   onSuccess: () => void;
@@ -29,9 +35,12 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
       validate: (confirm, current) => confirm === current.password,
     },
   });
+  // Not in useForm: it only holds text values.
+  const [hasAcceptedPrivacy, setHasAcceptedPrivacy] = useState(false);
+  const [hasLeftPrivacy, setHasLeftPrivacy] = useState(false);
   const { isSubmitting, errorReason, isInvalidAttempt, handleSubmit } =
     useSubmit({
-      isValid,
+      isValid: isValid && hasAcceptedPrivacy,
       action: () =>
         signup({
           firstName: values.firstName,
@@ -87,9 +96,26 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
           confirmPassword={field('confirmPassword')}
         />
         <div className={authFormStyles.actions}>
+          <Checkbox
+            name="privacy"
+            required
+            checked={hasAcceptedPrivacy}
+            onChange={(event) => setHasAcceptedPrivacy(event.target.checked)}
+            onBlur={() => setHasLeftPrivacy(true)}
+            // A refused submit also explains it: the user may never have
+            // reached the checkbox.
+            error={
+              (hasLeftPrivacy || isInvalidAttempt) && !hasAcceptedPrivacy
+                ? PRIVACY_REQUIRED_ERROR
+                : undefined
+            }
+          >
+            I confirm that I have read the <PrivacyPolicyButton />
+            .*
+          </Checkbox>
           <SubmitButton
             label={isSubmitting ? 'Creating account…' : 'Create account'}
-            isDisabled={!isValid}
+            isDisabled={!isValid || !hasAcceptedPrivacy}
             isSubmitting={isSubmitting}
           />
           <p className={authFormStyles.footerRow}>

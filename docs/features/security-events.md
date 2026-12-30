@@ -29,7 +29,7 @@ Role and status changes are not logged here: blocks and unblocks are already in 
 - A failed login and a reset request have no user on purpose: the log must not say which emails are registered.
 - The table holds no email, password, token, cookie or request body: only the type, the user id (when known), the IP and the time.
 - The IP is truncated before it is written: `/24` for IPv4 and `/48` for IPv6. It is read from `x-real-ip`, which Vercel sets to the address of the client. A value that is not a single address is stored as null. `account_deleted_by_user` has no IP, because the database only sees the address of the API.
-- Rows are deleted every day at 03:30 UTC by a `pg_cron` job: those with no user (`login_failed`, `password_reset_requested`) after 30 days, the others after 90. The events with no user can be produced by anyone and the app has no limit of its own on them, so they are kept for less time to protect the space of the Free plan. Both periods are provisional, to be aligned with the privacy policy ([#297](https://github.com/Alessia-C/Careme/issues/297)).
+- Rows are deleted every day at 03:30 UTC by a `pg_cron` job: those with no user (`login_failed`, `password_reset_requested`) after 30 days, the others after 90. The events with no user can be produced by anyone and the app has no limit of its own on them, so they are kept for less time to protect the space of the Free plan. Both periods are stated in the [privacy policy](privacy-policy.md) and the [data inventory](../legal/data-inventory.md).
 - A failure to write the log never changes the answer of the endpoint: it is reported to Sentry (context `security-event`). The insert is awaited, because a serverless function can be frozen once it has answered, and it gives up after 3 s. In `reset` and `password` it runs after the sessions are revoked, so a slow log never delays the revocation. The exception is the account deletion: there the log is part of the transaction, so a failure rolls the deletion back.
 
 ## Data
@@ -68,7 +68,6 @@ Role and status changes are not logged here: blocks and unblocks are already in 
 
 ## Open decisions
 
-- Retention (30 and 90 days) and what is stored: to be confirmed with the privacy policy ([#297](https://github.com/Alessia-C/Careme/issues/297)).
 - Not decided yet: a limit on the number of events with no user (deduplication or a daily cap), and a limit on the reports to Sentry when the log cannot be written (security audit M1 and M2).
 - The migration must be applied on the shared Supabase project before the code is deployed, and `pg_cron` must be available there.
 

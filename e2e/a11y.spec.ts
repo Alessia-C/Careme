@@ -53,6 +53,23 @@ async function mockProducts(page: Page) {
   );
 }
 
+async function mockAccount(page: Page) {
+  await page.route(
+    (url) => url.pathname === '/api/account',
+    (route) =>
+      route.fulfill({
+        status: 200,
+        json: {
+          account: {
+            first_name: 'Jane',
+            last_name: 'Doe',
+            email: 'jane@example.com',
+          },
+        },
+      }),
+  );
+}
+
 async function mockUsers(page: Page) {
   await mockAdminSession(page);
   await page.route(
@@ -85,6 +102,34 @@ for (const { name, path, field } of publicPages) {
   });
 }
 
+test('privacy policy modal has no serious a11y violations', async ({
+  page,
+}) => {
+  await mockNoSession(page);
+  await page.goto('/signup');
+  await page.getByRole('button', { name: 'Privacy Policy' }).first().click();
+  await expect(
+    page.getByRole('dialog', { name: 'Privacy Policy' }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
+test('privacy policy modal opened from the profile drawer has no serious a11y violations', async ({
+  page,
+}) => {
+  await mockProducts(page);
+  await mockAccount(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Your profile (Jane Doe)' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Your Profile' });
+  await expect(drawer.getByText('jane@example.com')).toBeVisible();
+  await drawer.getByRole('button', { name: 'Privacy Policy' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Privacy Policy' }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
 test('product list has no serious a11y violations', async ({ page }) => {
   await mockProducts(page);
   await page.goto('/');
@@ -100,6 +145,19 @@ test('product detail drawer has no serious a11y violations', async ({
   await page.getByRole('button', { name: 'Detail Eye Palette' }).click();
   await expect(page.getByRole('dialog', { name: 'Eye Palette' })).toContainText(
     'Warm Neutrals',
+  );
+  await expectNoSeriousViolations(page);
+});
+
+test('add product drawer has no serious a11y violations', async ({ page }) => {
+  await mockProducts(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add product' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Add Product' });
+  await expect(drawer).toBeVisible();
+  // The warning that describes the note: axe cannot tell it is linked.
+  await expect(drawer.getByLabel('Note')).toHaveAccessibleDescription(
+    /sensitive data/i,
   );
   await expectNoSeriousViolations(page);
 });
@@ -122,20 +180,7 @@ test('product update drawer has no serious a11y violations', async ({
 
 test('profile drawer has no serious a11y violations', async ({ page }) => {
   await mockProducts(page);
-  await page.route(
-    (url) => url.pathname === '/api/account',
-    (route) =>
-      route.fulfill({
-        status: 200,
-        json: {
-          account: {
-            first_name: 'Jane',
-            last_name: 'Doe',
-            email: 'jane@example.com',
-          },
-        },
-      }),
-  );
+  await mockAccount(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Your profile (Jane Doe)' }).click();
   const drawer = page.getByRole('dialog', { name: 'Your Profile' });

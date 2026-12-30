@@ -15,7 +15,7 @@ Lets a logged-in user edit one of their own products from the [product detail](p
 ### Entering edit mode
 
 - In the detail drawer, the "Update" button switches it to edit mode. It is shown once the product is loaded. "Delete" stays disabled (see [Product detail](product-detail.md)).
-- In edit mode the title is "Update Product" and there is no subtitle. The fields are the ones of [Add product](add-product.md), filled with the loaded product: Name\*, Brand\*, Category\*, Status\* and Note (a product without a note gives an empty field). The same component ([`ProductFields`](../../src/pages/HomePage/components/ProductFields/ProductFields.tsx)) renders them in both forms. The focus goes to Name. "Delete" is hidden.
+- In edit mode the title is "Update Product" and there is no subtitle. The fields are the ones of [Add product](add-product.md), filled with the loaded product: Name\*, Brand\*, Category\*, Status\* and Note (a product without a note gives an empty field), with the same warning under the Note as in Add product ("Do not write health or other sensitive data in the note.", see [Privacy policy](privacy-policy.md)). The same component ([`ProductFields`](../../src/pages/HomePage/components/ProductFields/ProductFields.tsx)) renders them in both forms. The focus goes to Name. "Delete" is hidden.
 - The buttons are "Save Changes" and "Cancel", in the shared [`DrawerForm`](../../src/components/DrawerForm/DrawerForm.tsx) (the structure that `FormDrawer` of Add product also uses).
 - Each time edit mode is entered the form starts again from the loaded product, so a discarded edit is never shown again.
 
@@ -106,7 +106,8 @@ Updates one row of `products` by `id` ([migration](../../supabase/migrations/202
 
 ## Changelog
 
-| Date       | Change                                                                                     | PR  |
-| ---------- | ------------------------------------------------------------------------------------------ | --- |
-| 2026-11-01 | Initial implementation (backend)                                                           | TBD |
-| 2026-11-02 | Edit mode of the detail drawer: validation, unsaved-changes protection, cache update (#69) | TBD |
+| Date       | Change                                                                                     | PR   |
+| ---------- | ------------------------------------------------------------------------------------------ | ---- |
+| 2026-11-01 | Initial implementation (backend)                                                           | TBD  |
+| 2026-11-02 | Edit mode of the detail drawer: validation, unsaved-changes protection, cache update (#69) | TBD  |
+| 2026-12-30 | Warning under the Note about health and sensitive data (#297)                              | #342 |

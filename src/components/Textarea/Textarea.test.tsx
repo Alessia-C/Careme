@@ -16,6 +16,30 @@ describe('Textarea', () => {
     );
   });
 
+  it('keeps a description from the caller next to the helper text', () => {
+    render(
+      <>
+        <p id="hint">Avoid sensitive data</p>
+        <Textarea label="Notes" helperText="Required" aria-describedby="hint" />
+      </>,
+    );
+    expect(screen.getByLabelText('Notes')).toHaveAccessibleDescription(
+      'Avoid sensitive data Required',
+    );
+  });
+
+  it('describes the textarea with the description of the caller alone', () => {
+    render(
+      <>
+        <p id="hint">Avoid sensitive data</p>
+        <Textarea label="Notes" aria-describedby="hint" />
+      </>,
+    );
+    expect(screen.getByLabelText('Notes')).toHaveAccessibleDescription(
+      'Avoid sensitive data',
+    );
+  });
+
   it('marks the textarea as invalid only with error status', () => {
     const { rerender } = render(<Textarea label="Notes" />);
     expect(screen.getByLabelText('Notes')).not.toHaveAttribute('aria-invalid');
