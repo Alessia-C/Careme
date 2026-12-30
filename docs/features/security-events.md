@@ -62,7 +62,7 @@ Role and status changes are not logged here: blocks and unblocks are already in 
   rollback;
   ```
 
-  Run each statement on its own if the editor stops at the first error. Repeat the `select` with the id of an active admin: it must return the rows. These queries were written but not run by the author.
+  Run each statement on its own if the editor stops at the first error. Repeat the `select` with the id of an active admin: it must return the rows. Run on the shared Supabase project on 2026-12-30: a user with role `user` saw no row and got `permission denied` on insert, update and delete, and an active admin saw the rows.
 
 - E2E tests: None.
 
