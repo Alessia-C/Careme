@@ -43,3 +43,6 @@ playwright-report/
 docs/dev/analysis-images-barcode-quantity.md
 docs/dev/pre-production-review.md
 docs/dev/v2-notes.md
+docs/dev/incident-runbook.it.md
+docs/dev/incident-runbook.md
+docs/dev/risk-list.md
