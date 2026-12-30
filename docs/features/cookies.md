@@ -44,6 +44,7 @@ None.
 
 ## Changelog
 
-| Date       | Change                                              | PR  |
-| ---------- | --------------------------------------------------- | --- |
-| 2026-12-30 | Cookie inventory, modal section, no-banner decision | -   |
+| Date       | Change                                              | PR   |
+| ---------- | --------------------------------------------------- | ---- |
+| 2026-12-30 | Cookie inventory, modal section, no-banner decision | #343 |
+| 2026-12-30 | Open Sans self-hosted: no Google request (#320)     | #343 |
