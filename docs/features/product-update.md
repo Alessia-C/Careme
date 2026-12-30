@@ -106,8 +106,8 @@ Updates one row of `products` by `id` ([migration](../../supabase/migrations/202
 
 ## Changelog
 
-| Date       | Change                                                                                     | PR  |
-| ---------- | ------------------------------------------------------------------------------------------ | --- |
-| 2026-11-01 | Initial implementation (backend)                                                           | TBD |
-| 2026-11-02 | Edit mode of the detail drawer: validation, unsaved-changes protection, cache update (#69) | TBD |
-| 2026-12-30 | Warning under the Note about health and sensitive data (#297)                              | TBD |
+| Date       | Change                                                                                     | PR   |
+| ---------- | ------------------------------------------------------------------------------------------ | ---- |
+| 2026-11-01 | Initial implementation (backend)                                                           | TBD  |
+| 2026-11-02 | Edit mode of the detail drawer: validation, unsaved-changes protection, cache update (#69) | TBD  |
+| 2026-12-30 | Warning under the Note about health and sensitive data (#297)                              | #342 |

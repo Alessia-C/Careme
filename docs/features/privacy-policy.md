@@ -50,8 +50,8 @@ None.
 
 ## Changelog
 
-| Date       | Change                                    | PR  |
-| ---------- | ----------------------------------------- | --- |
-| 2026-12-30 | Modal with a placeholder text, 4 entries  | TBD |
-| 2026-12-30 | Policy text, data inventory, note warning | TBD |
-| 2026-12-30 | Required checkbox on signup               | TBD |
+| Date       | Change                                    | PR   |
+| ---------- | ----------------------------------------- | ---- |
+| 2026-12-30 | Modal with a placeholder text, 4 entries  | #342 |
+| 2026-12-30 | Policy text, data inventory, note warning | #342 |
+| 2026-12-30 | Required checkbox on signup               | #342 |

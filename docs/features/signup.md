@@ -72,4 +72,4 @@ The page reads and writes no table directly. The API creates the Supabase Auth u
 | 2026-11-26 | API: names limited to 50 characters, NUL characters refused; the form is unchanged                    | TBD     |
 | 2026-11-30 | Error message under the password fields after blur                                                    | Pending |
 | 2026-12-29 | Desktop: the photo no longer makes the page scroll; Confirm Password keeps its helper line after blur | Pending |
-| 2026-12-30 | Required privacy checkbox with a button that opens the privacy policy modal (#297)                    | Pending |
+| 2026-12-30 | Required privacy checkbox with a button that opens the privacy policy modal (#297)                    | #342    |

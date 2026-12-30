@@ -99,11 +99,11 @@ Reads and writes `products` only through the API (the frontend never talks to Su
 
 ## Changelog
 
-| Date       | Change                                                                                                         | PR  |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | --- |
-| 2026-11-01 | Initial implementation (drawer, phone layout)                                                                  | TBD |
-| 2026-11-01 | The list refreshes after a creation (#67)                                                                      | TBD |
-| 2026-11-02 | Fields shared with the edit mode (`ProductFields`); the Note has `maxLength` 500; `DrawerForm` extracted (#69) | TBD |
-| 2026-12-28 | "Add" button disabled at the limit of 50 products; `409` message in the drawer (#288)                          | TBD |
-| 2026-11-15 | Unsaved changes warning when leaving the drawer (#165)                                                         | TBD |
-| 2026-12-30 | Warning under the Note about health and sensitive data (#297)                                                  | TBD |
+| Date       | Change                                                                                                         | PR   |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | ---- |
+| 2026-11-01 | Initial implementation (drawer, phone layout)                                                                  | TBD  |
+| 2026-11-01 | The list refreshes after a creation (#67)                                                                      | TBD  |
+| 2026-11-02 | Fields shared with the edit mode (`ProductFields`); the Note has `maxLength` 500; `DrawerForm` extracted (#69) | TBD  |
+| 2026-12-28 | "Add" button disabled at the limit of 50 products; `409` message in the drawer (#288)                          | TBD  |
+| 2026-11-15 | Unsaved changes warning when leaving the drawer (#165)                                                         | TBD  |
+| 2026-12-30 | Warning under the Note about health and sensitive data (#297)                                                  | #342 |
