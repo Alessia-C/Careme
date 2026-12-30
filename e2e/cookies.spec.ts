@@ -19,7 +19,11 @@ test('a first visit sets no cookie, no storage and calls no third party', async 
   await page.goto('/login');
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 
-  expect(await page.context().cookies()).toEqual([]);
+  // On a protected preview Vercel sets _vercel_jwt when the global setup passes
+  // the bypass secret: the cookie is Vercel's, not the app's. Any other cookie
+  // still fails the test.
+  const cookies = await page.context().cookies();
+  expect(cookies.filter((cookie) => cookie.name !== '_vercel_jwt')).toEqual([]);
   const storage = await page.evaluate(async () => ({
     local: Object.keys(localStorage),
     session: Object.keys(sessionStorage),
