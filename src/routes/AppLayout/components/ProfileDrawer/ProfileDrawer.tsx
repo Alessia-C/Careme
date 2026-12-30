@@ -15,6 +15,7 @@ import { WRONG_PASSWORD_MESSAGE } from '@/lib/account/accountApi';
 import useAuthStore from '@/stores/authStore';
 import DangerZoneSection from './components/DangerZoneSection/DangerZoneSection';
 import DeleteAccountModal from './components/DeleteAccountModal/DeleteAccountModal';
+import LegalSection from './components/LegalSection/LegalSection';
 import PersonalInfoSection from './components/PersonalInfoSection/PersonalInfoSection';
 import SecuritySection from './components/SecuritySection/SecuritySection';
 import styles from './ProfileDrawer.module.css';
@@ -97,6 +98,7 @@ const ProfileDrawer = ({ open, onClose }: ProfileDrawerProps) => {
           isLocked={profile.isEditing}
           onCancel={() => requestLeave('cancel-password', password.isDirty)}
         />
+        <LegalSection />
         <DangerZoneSection
           isAdmin={isAdmin}
           isDisabled={isEditingAForm}

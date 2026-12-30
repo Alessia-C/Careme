@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import usePrivacyStore from '@/stores/privacyStore';
 import SignupPage from './SignupPage';
 
 const VALID_PASSWORD = 'Str0ng!pass';
@@ -39,6 +40,28 @@ describe('SignupPage', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('says the user has read the privacy policy and opens it in the modal', async () => {
+    renderPage();
+
+    const form = screen.getByTestId('signup-form');
+    expect(form).toHaveTextContent(
+      'By creating an account you confirm that you have read the Privacy Policy.',
+    );
+
+    // The sentence is the only entry: no footer on the signup page.
+    expect(
+      screen.getAllByRole('button', { name: 'Privacy Policy' }),
+    ).toHaveLength(1);
+
+    await userEvent.click(
+      within(form).getByRole('button', { name: 'Privacy Policy' }),
+    );
+
+    expect(usePrivacyStore.getState().isOpen).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+    usePrivacyStore.getState().close();
   });
 
   it('renders the form with a link to the login page', () => {

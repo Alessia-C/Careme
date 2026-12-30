@@ -1,0 +1,18 @@
+.button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--color-primary-action);
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-primary-action-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary-900);
+    outline-offset: 2px;
+  }
+}

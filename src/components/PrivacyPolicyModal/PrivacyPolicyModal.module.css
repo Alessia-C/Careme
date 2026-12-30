@@ -1,0 +1,16 @@
+.modal {
+  width: min(100vw - 2 * var(--space-16), 640px);
+}
+
+/* The text scrolls, not the modal: on a phone the Close button stays in view. */
+.text {
+  max-height: 60dvh;
+  overflow-y: auto;
+  font: var(--text-body-small);
+  color: var(--color-grey-900);
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary-900);
+    outline-offset: 2px;
+  }
+}

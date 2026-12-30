@@ -85,6 +85,18 @@ for (const { name, path, field } of publicPages) {
   });
 }
 
+test('privacy policy modal has no serious a11y violations', async ({
+  page,
+}) => {
+  await mockNoSession(page);
+  await page.goto('/signup');
+  await page.getByRole('button', { name: 'Privacy Policy' }).first().click();
+  await expect(
+    page.getByRole('dialog', { name: 'Privacy Policy' }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
 test('product list has no serious a11y violations', async ({ page }) => {
   await mockProducts(page);
   await page.goto('/');

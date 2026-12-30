@@ -26,7 +26,11 @@ function SignupPage() {
   }
 
   return (
-    <AuthLayout info={PAGE_INFO} panelClassName={styles.signupPanel}>
+    <AuthLayout
+      info={PAGE_INFO}
+      panelClassName={styles.signupPanel}
+      hasLegalFooter={false}
+    >
       <SignupForm onSuccess={() => setIsDone(true)} />
     </AuthLayout>
   );

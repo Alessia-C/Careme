@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react';
+import LegalFooter from '@/components/LegalFooter/LegalFooter';
 import logo from '../../assets/icons/logo.svg';
 import authPanel from '../../assets/images/auth-panel.jpg';
 import styles from './AuthLayout.module.css';
@@ -12,6 +13,8 @@ interface AuthLayoutProps {
   // Page-specific class on the form panel, so each page (or view) can set its
   // own card height from its CSS module.
   panelClassName?: string;
+  // The signup form has the policy in its own sentence, so it has no footer.
+  hasLegalFooter?: boolean;
   info?: {
     title: string;
     description?: string;
@@ -25,6 +28,7 @@ const AuthLayout = ({
   headingRef,
   headingDescribedBy,
   panelClassName,
+  hasLegalFooter = true,
   children,
 }: AuthLayoutProps) => (
   <main className={styles.page}>
@@ -45,6 +49,7 @@ const AuthLayout = ({
         </div>
       )}
       {children}
+      {hasLegalFooter && <LegalFooter />}
     </div>
     <aside className={styles.imagePanel}>
       <img src={authPanel} alt="" className={styles.image} />

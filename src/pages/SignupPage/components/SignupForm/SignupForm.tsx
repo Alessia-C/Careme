@@ -14,6 +14,7 @@ import {
   validatePassword,
 } from '@shared/validation';
 import PasswordFields from '@/components/PasswordFields/PasswordFields';
+import PrivacyPolicyButton from '@/components/PrivacyPolicyButton/PrivacyPolicyButton';
 
 interface SignupFormProps {
   onSuccess: () => void;
@@ -86,6 +87,10 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
           password={field('password')}
           confirmPassword={field('confirmPassword')}
         />
+        <p className={authFormStyles.note}>
+          By creating an account you confirm that you have read the{' '}
+          <PrivacyPolicyButton />.
+        </p>
         <div className={authFormStyles.actions}>
           <SubmitButton
             label={isSubmitting ? 'Creating account…' : 'Create account'}

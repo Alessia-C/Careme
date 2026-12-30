@@ -15,6 +15,20 @@ describe('AuthLayout', () => {
     );
   });
 
+  it('has a button to open the privacy policy in the form panel', () => {
+    render(<AuthLayout>content</AuthLayout>);
+    expect(
+      screen.getByRole('button', { name: 'Privacy Policy' }),
+    ).toBeInTheDocument();
+  });
+
+  it('leaves out the privacy policy button when asked', () => {
+    render(<AuthLayout hasLegalFooter={false}>content</AuthLayout>);
+    expect(
+      screen.queryByRole('button', { name: 'Privacy Policy' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('keeps the photo decorative with an empty alt', () => {
     const { container } = render(<AuthLayout>content</AuthLayout>);
     expect(container.querySelector('aside img')).toHaveAttribute('alt', '');
