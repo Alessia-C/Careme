@@ -20,12 +20,16 @@ const renderPage = () =>
 const submitButton = () =>
   screen.getByRole('button', { name: /create account/i });
 
+const privacyCheckbox = () =>
+  screen.getByRole('checkbox', { name: /read the privacy policy/i });
+
 async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('First Name*'), 'Jane');
   await user.type(screen.getByLabelText('Last Name*'), 'Doe');
   await user.type(screen.getByLabelText('Email*'), 'jane@example.com');
   await user.type(screen.getByLabelText('Password*'), VALID_PASSWORD);
   await user.type(screen.getByLabelText('Confirm Password*'), VALID_PASSWORD);
+  await user.click(privacyCheckbox());
 }
 
 describe('SignupPage', () => {
@@ -42,12 +46,12 @@ describe('SignupPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('says the user has read the privacy policy and opens it in the modal', async () => {
+  it('asks to confirm the privacy policy and opens it in the modal', async () => {
     renderPage();
 
     const form = screen.getByTestId('signup-form');
     expect(form).toHaveTextContent(
-      'By creating an account you confirm that you have read the Privacy Policy.',
+      'I confirm that I have read the Privacy Policy.',
     );
 
     // The sentence is the only entry: no footer on the signup page.
@@ -86,6 +90,32 @@ describe('SignupPage', () => {
     renderPage();
     await fillValidForm(user);
     expect(submitButton()).toBeEnabled();
+  });
+
+  it('keeps the button disabled until the privacy policy is accepted', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await fillValidForm(user);
+    await user.click(privacyCheckbox());
+    expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(privacyCheckbox());
+    expect(submitButton()).toBeEnabled();
+  });
+
+  it('explains that the privacy policy is required after leaving the checkbox unchecked', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(privacyCheckbox());
+    await user.tab();
+    await user.click(privacyCheckbox());
+    await user.tab();
+    expect(privacyCheckbox()).toHaveAccessibleDescription(
+      'You need to accept the Privacy Policy to create an account.',
+    );
+
+    await user.click(privacyCheckbox());
+    expect(privacyCheckbox()).not.toHaveAttribute('aria-invalid');
   });
 
   it('shows an inline error for an empty first name after blur', async () => {
