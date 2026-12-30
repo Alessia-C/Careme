@@ -91,8 +91,9 @@ const PrivacyPolicyModal = () => {
             token does.
           </li>
           <li>
-            Refresh cookie: renews the access cookie. It is removed when you
-            close the browser or sign out.
+            Refresh cookie: renews the access cookie. It is usually removed when
+            you close the browser, and always when you sign out. On a shared
+            device, sign out.
           </li>
         </ul>
         <p>

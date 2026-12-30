@@ -35,7 +35,7 @@ None.
 
 ## Tests
 
-- Unit tests: the cookie names in `api/_lib/auth.ts` must appear in the inventory, and the inventory must state the no-banner decision ([`data-inventory.test.ts`](../../shared/data-inventory.test.ts)); the modal section and the absence of consent buttons ([`PrivacyPolicyModal.test.tsx`](../../src/components/PrivacyPolicyModal/PrivacyPolicyModal.test.tsx)).
+- Unit tests: the cookie names in `api/_lib/auth.ts` must appear in the inventory, and the inventory must state the no-banner decision ([`data-inventory.test.ts`](../../shared/data-inventory.test.ts)); the cookies the login endpoint really sets must be exactly those in the inventory, with the same path ([`login.test.ts`](../../api/auth/_routes/login.test.ts)); the modal section and the absence of consent buttons ([`PrivacyPolicyModal.test.tsx`](../../src/components/PrivacyPolicyModal/PrivacyPolicyModal.test.tsx)).
 - E2E tests: [`e2e/cookies.spec.ts`](../../e2e/cookies.spec.ts) checks that a first visit sets no cookie or storage, makes no third-party request and shows no consent dialog. The cookies set after login are not checked there, because the API is mocked in E2E.
 
 ## Open decisions

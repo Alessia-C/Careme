@@ -50,10 +50,10 @@ Supabase Auth keeps the email, the password (hashed), the sessions and its own a
 
 The API sets two cookies, both first-party, `HttpOnly`, `SameSite=Strict` and `Secure`. Both are strictly necessary: without them the user cannot stay signed in. In local development (`vercel dev`, plain http) the names have no prefix and are not `Secure`.
 
-| Cookie                      | Purpose                                        | Path        | Lasts                                              | Necessary |
-| --------------------------- | ---------------------------------------------- | ----------- | -------------------------------------------------- | --------- |
-| `__Host-sb-access-token`    | Session access token, sent with every API call | `/`         | The token lifetime (`expires_in`, set in Supabase) | Yes       |
-| `__Secure-sb-refresh-token` | Refresh token, used to renew the access cookie | `/api/auth` | Until the browser closes or the user signs out     | Yes       |
+| Cookie                      | Purpose                                        | Path        | Lasts                                                                                                | Necessary |
+| --------------------------- | ---------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------- | --------- |
+| `__Host-sb-access-token`    | Session access token, sent with every API call | `/`         | The token lifetime (`expires_in`, set in Supabase)                                                   | Yes       |
+| `__Secure-sb-refresh-token` | Refresh token, used to renew the access cookie | `/api/auth` | Usually until the browser closes (some browsers restore session cookies); always removed on sign out | Yes       |
 
 - Careme writes nothing to `localStorage`, `sessionStorage` or IndexedDB, and loads no third-party script that could. Sentry is configured without user info and without session replay.
 - Decision: no consent banner. Consent is required only for cookies that are not strictly necessary, and there are none. If one is ever added (analytics, preferences), this decision no longer holds: add it to this table and build the choice before it ships.
