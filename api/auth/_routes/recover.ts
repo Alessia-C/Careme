@@ -5,11 +5,12 @@ import {
   withObjectBody,
 } from '../../_lib/http.js';
 import { getResetPageUrl } from '../../_lib/reset-page.js';
+import { logSecurityEvent } from '../../_lib/security-events.js';
 import { createAnonClient, isRateLimitError } from '../../_lib/supabase.js';
 import { normalizeEmail, validateEmail } from '../../../shared/validation.js';
 
 async function handleRecover(
-  _req: Request,
+  req: Request,
   res: Response,
   body: Record<string, unknown>,
 ) {
@@ -36,6 +37,10 @@ async function handleRecover(
   if (error) {
     throw error;
   }
+
+  // Logged for every valid request and without a user, whether or not the
+  // email is registered (no enumeration).
+  await logSecurityEvent(req, 'password_reset_requested');
 
   // Same response whether or not the email is registered (no enumeration).
   return res.status(200).json({

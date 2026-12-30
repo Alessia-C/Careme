@@ -9,6 +9,7 @@ import {
   withMethod,
   withObjectBody,
 } from '../../_lib/http.js';
+import { logSecurityEvent } from '../../_lib/security-events.js';
 import {
   createAnonClient,
   createUserClient,
@@ -93,9 +94,11 @@ function isNonEmptyString(value: unknown): value is string {
 // Everything after Supabase has verified the session. Kept apart so that
 // handleReset can close the session if anything here fails unexpectedly.
 async function changePassword(
+  req: Request,
   res: Response,
   supabase: AnonClient,
   sessionToken: string,
+  userId: string,
   password: string,
 ) {
   // Supabase Auth ignores profiles.status, so a blocked user gets a recovery
@@ -131,11 +134,15 @@ async function changePassword(
     context: 'revoke-sessions-after-password-reset',
   });
 
+  // After the revocation, which is the security step: a slow log must never
+  // delay it.
+  await logSecurityEvent(req, 'password_reset_completed', userId);
+
   return res.status(200).json({ message: 'Password updated' });
 }
 
 async function handleReset(
-  _req: Request,
+  req: Request,
   res: Response,
   body: Record<string, unknown>,
 ) {
@@ -187,7 +194,14 @@ async function handleReset(
   // An unexpected failure must not leave this session open: it is a complete
   // session of the app, and its tokens are in the browser history.
   try {
-    return await changePassword(res, supabase, sessionToken, password);
+    return await changePassword(
+      req,
+      res,
+      supabase,
+      sessionToken,
+      data.session.user.id,
+      password,
+    );
   } catch (error) {
     await revokeSessionBestEffort(supabase, sessionToken, {
       context: 'revoke-recovery-session-after-error',

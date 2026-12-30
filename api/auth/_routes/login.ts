@@ -10,6 +10,7 @@ import {
   withMethod,
   withObjectBody,
 } from '../../_lib/http.js';
+import { logSecurityEvent } from '../../_lib/security-events.js';
 import {
   createAnonClient,
   createUserClient,
@@ -26,7 +27,7 @@ import {
 const FORBIDDEN_CODES = ['user_banned', 'email_not_confirmed'];
 
 async function handleLogin(
-  _req: Request,
+  req: Request,
   res: Response,
   body: Record<string, unknown>,
 ) {
@@ -52,6 +53,8 @@ async function handleLogin(
     return sendTooManyRequests(res);
   }
   if (error?.code === 'invalid_credentials') {
+    // No user: the log must not say which emails are registered.
+    await logSecurityEvent(req, 'login_failed');
     return res.status(400).json({ message: 'Invalid email or password' });
   }
   if (error) {

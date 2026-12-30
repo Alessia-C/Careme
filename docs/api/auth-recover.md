@@ -88,5 +88,6 @@ curl -X POST http://localhost:3000/api/auth/recover \
   - `<APP_URL>/reset-password` must be listed in the project's **Redirect URLs** (Authentication → URL Configuration). Otherwise Supabase ignores `redirectTo` and falls back to the **Site URL**.
   - The **Site URL** must be set to the app URL.
 - **Frontend:** the page at `/reset-password` reads `access_token` and `refresh_token` from the URL fragment, removes the fragment from the URL and sends the tokens with the new password to [`/api/auth/reset`](auth-reset.md), see [Password recovery](../features/password-recovery.md). The `/reset-password` rewrite and the `Referrer-Policy: no-referrer` header are set in [`vercel.json`](../../vercel.json).
-- **Requires** `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `APP_URL` (see the [README](../../README.md#environment-variables)). The service role key is not used.
+- **Security log:** every valid request writes a `password_reset_requested` event with no user, whether or not the email is registered. The answer does not change.
+- **Requires** `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `APP_URL` (see the [README](../../README.md#environment-variables)). The service role key is used only to write the [security log](../features/security-events.md): if it is missing, the endpoint still answers as usual and the failure is reported to Sentry.
 - Locally, run it with `vercel dev`: `npm run dev` does not serve `/api/*`. Set `APP_URL=http://localhost:3000`.

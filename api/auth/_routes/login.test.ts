@@ -36,6 +36,14 @@ vi.mock('@sentry/node', async (importOriginal) => ({
   flush: vi.fn(),
 }));
 
+// The log has its own tests (security-events.test.ts): here only the calls of
+// the route are checked.
+const { logSecurityEvent } = vi.hoisted(() => ({
+  logSecurityEvent: vi.fn(),
+}));
+
+vi.mock('../../_lib/security-events.js', () => ({ logSecurityEvent }));
+
 const validBody = { email: 'test@example.com', password: 'Valid123!' };
 
 const session = {
@@ -403,5 +411,57 @@ describe('POST /api/auth/login - unexpected failures', () => {
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/auth/login - security log', () => {
+  it('should log a failed login without a user', async () => {
+    signInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: { code: 'invalid_credentials' },
+    });
+
+    await callHandler('POST', validBody);
+
+    expect(logSecurityEvent).toHaveBeenCalledOnce();
+    expect(logSecurityEvent).toHaveBeenCalledWith(
+      expect.anything(),
+      'login_failed',
+    );
+  });
+
+  it('should not log a successful login', async () => {
+    await callHandler('POST', validBody);
+
+    expect(logSecurityEvent).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a banned account', 'user_banned'],
+    ['an unconfirmed email', 'email_not_confirmed'],
+    ['a rate limit', 'over_request_rate_limit'],
+  ])('should not log %s as a failed login', async (_reason, code) => {
+    signInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: { code },
+    });
+
+    await callHandler('POST', validBody);
+
+    expect(logSecurityEvent).not.toHaveBeenCalled();
+  });
+
+  it('should answer the same wrong-credentials 400 once logged', async () => {
+    signInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: { code: 'invalid_credentials' },
+    });
+
+    const res = await callHandler('POST', validBody);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      message: 'Invalid email or password',
+    });
   });
 });

@@ -12,6 +12,7 @@ import {
   withMethod,
   withObjectBody,
 } from '../../_lib/http.js';
+import { logSecurityEvent } from '../../_lib/security-events.js';
 import { createAnonClient, isRateLimitError } from '../../_lib/supabase.js';
 import {
   PASSWORD_POLICY_MESSAGE,
@@ -40,9 +41,11 @@ const UPDATE_ERROR_MESSAGES = new Map<string, string>([
 // Everything after the current password was verified. Kept apart so that
 // changePassword can close the new session if anything here fails.
 async function updatePassword(
+  req: Request,
   res: Response,
   supabase: AnonClient,
   session: Session,
+  userId: string,
   { current_password, new_password }: PasswordInput,
 ) {
   // The current password is sent to Supabase too: with "require current
@@ -73,6 +76,10 @@ async function updatePassword(
     context: 'revoke-other-sessions-after-password-change',
   });
 
+  // After the revocation, which is the security step: a slow log must never
+  // delay it.
+  await logSecurityEvent(req, 'password_changed', userId);
+
   // Set only now, so that no earlier failure leaves cookies of a revoked
   // session in the browser.
   setSessionCookies(res, session);
@@ -84,6 +91,7 @@ async function updatePassword(
 }
 
 async function changePassword(
+  req: Request,
   res: Response,
   auth: AuthContext,
   input: PasswordInput,
@@ -116,7 +124,14 @@ async function changePassword(
     if (data.user.id !== auth.id) {
       throw new Error('Unexpected user for the verified password');
     }
-    return await updatePassword(res, supabase, data.session, input);
+    return await updatePassword(
+      req,
+      res,
+      supabase,
+      data.session,
+      auth.id,
+      input,
+    );
   } catch (error) {
     await revokeSessionBestEffort(supabase, data.session.access_token, {
       context: 'revoke-session-after-password-change-error',
@@ -137,7 +152,7 @@ function handlePassword(req: Request, res: Response, auth: AuthContext) {
     if (!parsed.ok) {
       return res.status(400).json({ message: parsed.message });
     }
-    return changePassword(res, auth, parsed.value);
+    return changePassword(req, res, auth, parsed.value);
   })(req, res);
 }
 

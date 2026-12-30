@@ -17,6 +17,14 @@ vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({ auth: { resetPasswordForEmail } }),
 }));
 
+// The log has its own tests (security-events.test.ts): here only the calls of
+// the route are checked.
+const { logSecurityEvent } = vi.hoisted(() => ({
+  logSecurityEvent: vi.fn(),
+}));
+
+vi.mock('../../_lib/security-events.js', () => ({ logSecurityEvent }));
+
 const validBody = { email: 'test@example.com' };
 const GENERIC_RESPONSE = {
   message:
@@ -171,5 +179,55 @@ describe('POST /api/auth/recover - unexpected failures', () => {
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/auth/recover - security log', () => {
+  // The user is not looked up: the log must not say which emails are registered.
+  it('should log the request without a user', async () => {
+    await callHandler('POST', validBody);
+
+    expect(logSecurityEvent).toHaveBeenCalledOnce();
+    expect(logSecurityEvent).toHaveBeenCalledWith(
+      expect.anything(),
+      'password_reset_requested',
+    );
+  });
+
+  it('should log the same for an email that is not registered', async () => {
+    await callHandler('POST', { email: 'nobody@example.com' });
+
+    expect(logSecurityEvent).toHaveBeenCalledWith(
+      expect.anything(),
+      'password_reset_requested',
+    );
+  });
+
+  it('should not log an invalid email', async () => {
+    await callHandler('POST', { email: 'no-at-sign' });
+
+    expect(logSecurityEvent).not.toHaveBeenCalled();
+  });
+
+  it('should not log a rate limit', async () => {
+    resetPasswordForEmail.mockResolvedValue({
+      data: null,
+      error: { code: 'over_email_send_rate_limit' },
+    });
+
+    await callHandler('POST', validBody);
+
+    expect(logSecurityEvent).not.toHaveBeenCalled();
+  });
+
+  it('should not log an unexpected failure', async () => {
+    resetPasswordForEmail.mockResolvedValue({
+      data: null,
+      error: new Error('connection refused'),
+    });
+
+    await callHandler('POST', validBody);
+
+    expect(logSecurityEvent).not.toHaveBeenCalled();
   });
 });

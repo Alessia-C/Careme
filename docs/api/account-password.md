@@ -126,5 +126,6 @@ On success `$TOKEN` belongs to a revoked session: the new tokens are only in the
 - **For the frontend (not built yet):** after a `200` the new `expires_at` has to reach the auth store and the other tabs, and requests sent with the old tokens can fail with `401`, see [Change password](../features/change-password.md#open-decisions).
 - **Response time:** the target is under 1 second. It has not been measured (estimate with warm functions: 400-650 ms).
 - **Sentry and privacy:** [`api/_lib/sentry.ts`](../../api/_lib/sentry.ts) turns off the collection of request bodies, cookies and headers, so passwords and tokens are not reported.
-- **Requires** `SUPABASE_URL` and `SUPABASE_ANON_KEY` (see the [README](../../README.md#environment-variables)). The service role key is not used.
+- **Security log:** a password changed writes a `password_changed` event with the user. A wrong current password or a refused change is not logged. The answer does not change.
+- **Requires** `SUPABASE_URL` and `SUPABASE_ANON_KEY` (see the [README](../../README.md#environment-variables)). The service role key is used only to write the [security log](../features/security-events.md): if it is missing, the endpoint still answers as usual and the failure is reported to Sentry.
 - Related: [`POST /api/auth/reset`](auth-reset.md) sets a new password from a recovery link, without the current one.

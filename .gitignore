@@ -42,3 +42,4 @@ playwright-report/
 # Local analysis notes, not tracked
 docs/dev/analysis-images-barcode-quantity.md
 docs/dev/pre-production-review.md
+docs/dev/v2-notes.md
