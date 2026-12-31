@@ -1,4 +1,8 @@
 import type { Request, Response } from 'express';
+import {
+  isAccountLimitError,
+  reportAccountRefusal,
+} from '../../_lib/accounts.js';
 import { requireCaptcha } from '../../_lib/captcha.js';
 import {
   sendTooManyRequests,
@@ -13,6 +17,10 @@ import {
   validateEmail,
   validatePassword,
 } from '../../../shared/validation.js';
+
+function sendSignupRefused(res: Response) {
+  return res.status(400).json({ message: 'Unable to complete signup' });
+}
 
 async function handleSignup(
   req: Request,
@@ -49,7 +57,16 @@ async function handleSignup(
     error?.code === 'user_already_exists' ||
     data.user?.identities?.length === 0;
   if (isDuplicateEmail) {
-    return res.status(400).json({ message: 'Unable to complete signup' });
+    return sendSignupRefused(res);
+  }
+
+  // The account limit shares the answer of a duplicate email on purpose: once
+  // the limit is reached a duplicate gets no insert, so a different answer for
+  // a new email would tell which emails exist. Not exact for an unconfirmed
+  // duplicate, which may still get a 201 (to check on a preview, #304).
+  if (isAccountLimitError(error)) {
+    await reportAccountRefusal('signup', error?.code);
+    return sendSignupRefused(res);
   }
 
   if (isRateLimitError(error)) {

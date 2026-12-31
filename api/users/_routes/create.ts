@@ -1,5 +1,10 @@
 import type { Request, Response } from 'express';
 import {
+  isAccountLimitError,
+  reportAccountRefusal,
+  sendAccountLimitReached,
+} from '../../_lib/accounts.js';
+import {
   handleTokenAndBody,
   withAuth,
   type AuthContext,
@@ -158,6 +163,10 @@ async function saveUser(res: Response, token: string, newUser: NewUser) {
     }
     if (isRateLimitError(error)) {
       return sendTooManyRequests(res);
+    }
+    if (isAccountLimitError(error)) {
+      await reportAccountRefusal('create-user', error.code);
+      return sendAccountLimitReached(res);
     }
     // Not rethrown as it is: an Auth message can quote the address, and
     // errorHandler would send it to Sentry.

@@ -55,6 +55,8 @@ This is the creation by an admin. A person who registers by themselves uses [sig
 
 ## Changelog
 
+See also [Account limit](account-limit.md): over 1,000 accounts the creation answers `409` (#304).
+
 | Date       | Change                                 | PR      |
 | ---------- | -------------------------------------- | ------- |
 | 2026-12-08 | Initial implementation                 | Pending |

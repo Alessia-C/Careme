@@ -80,3 +80,4 @@ The page reads and writes no table directly. The API creates the Supabase Auth u
 | 2026-12-29 | Desktop: the photo no longer makes the page scroll; Confirm Password keeps its helper line after blur | Pending |
 | 2026-12-30 | Required privacy checkbox with a button that opens the privacy policy modal (#297)                    | #342    |
 | 2026-12-31 | Cloudflare Turnstile security check on the form (#303)                                                | Pending |
+| 2026-12-31 | Over the account limit the API answers the generic error of a duplicate email (#304)                  | Pending |

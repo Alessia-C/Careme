@@ -99,6 +99,7 @@ Errors return JSON shaped `{ "message": string }`, except the `500` responses, w
 | `403 Forbidden`              | Not an admin                                     | `{ "message": "Admin access required" }`                      |
 | `405 Method Not Allowed`     | Any method other than `GET` and `POST`           | `{ "message": "Method not allowed" }`                         |
 | `409 Conflict`               | The email belongs to an account                  | `{ "message": "Email already registered" }`                   |
+| `409 Conflict`               | The account limit is reached                     | `{ "message": "Account limit reached (max 1000)" }`           |
 | `415 Unsupported Media Type` | The body is not JSON                             | `{ "message": "Content-Type must be application/json" }`      |
 | `429 Too Many Requests`      | Supabase rate limit (see "If saving them fails") | `{ "message": "Too many requests, please try again later" }`  |
 | `500 Internal Server Error`  | Missing env var, or unexpected Supabase error    | `{ "status": "error", "message": "Internal server error" }`   |
@@ -121,6 +122,7 @@ curl -X POST http://localhost:3000/api/users \
 - **Service role:** used only to create the Auth user and, if needed, to delete it. This bypasses the database, so the admin check of the API is the only one on that call.
 - **Role and status:** saved with the caller's JWT, also when they are the defaults, so RLS and `prevent_privilege_change` check the caller again.
 - **If saving them fails:** the new user is deleted, with one retry. If both attempts fail, an `active` account with role `user` remains, even if `blocked` was asked: Sentry receives its id (tag `delete-orphan-user`) and it must be removed by hand. A new request for that email answers `409`. The same account remains if the function is stopped between the two writes.
+- **Account limit:** at `MAX_ACCOUNTS` (1,000) the trigger on `profiles` refuses the account, and the API answers `409` with the real reason, because the caller is an admin. Turning off "User Signups" in Supabase is expected not to stop this endpoint (to verify by hand). The refusal is also sent to Sentry (context `account-limit`), because the same answer hides a real database failure. See [Account limit](../features/account-limit.md).
 - **Duplicate email:** the `409` is shown to the admin as is, because only an admin can call this endpoint and the users list already shows every email. Signup answers a generic `400` instead, on purpose ([`auth-signup`](auth-signup.md)). If this endpoint opens to other roles, answer the same generic way.
 - **Feature:** [user creation](../features/user-create.md).
 - **Requires** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and, for an `active` user, `APP_URL` (see the [README](../../README.md#environment-variables)).

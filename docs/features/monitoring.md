@@ -14,13 +14,14 @@ Sentry alert rules and an UptimeRobot monitor tell the owner by email when the a
 
 The rules live in the dashboards of Sentry, UptimeRobot and Vercel, so they are not versioned in the repository. Change them there and update this document. Notifications go by email to the project owner; the address is set in each dashboard and is not written in the repository.
 
-| Source      | Rule                              | Threshold (proposed)                                            | Why                                                                                                                        |
-| ----------- | --------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Sentry      | Spike of 5xx errors               | More than 5 error events in 5 minutes                           | A few isolated errors are noise; a burst means a broken deploy or a database outage.                                       |
-| Sentry      | Spike of errors on one route      | The same issue seen more than 10 times in 1 hour                | One failing route can hide behind a low overall count.                                                                     |
-| Sentry      | New issue in production           | Any new issue, environment `production`                         | A new kind of error is worth reading even if it happens once.                                                              |
-| UptimeRobot | HTTP monitor on `GET /api/health` | Every 5 minutes (free plan minimum), alert on the first failure | `/api/health` does not load Express or the database, so a failure means Vercel itself is failing.                          |
-| Vercel      | 401 and 429 on `/api/auth`        | More than 100 responses with status 429 in one day              | The Firewall rule `Rate limit auth` (30 requests per minute per IP) answers 429; a high count means a brute-force attempt. |
+| Source      | Rule                               | Threshold (proposed)                                                             | Why                                                                                                                                                                         |
+| ----------- | ---------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sentry      | Spike of 5xx errors                | More than 5 error events in 5 minutes                                            | A few isolated errors are noise; a burst means a broken deploy or a database outage.                                                                                        |
+| Sentry      | Spike of errors on one route       | The same issue seen more than 10 times in 1 hour                                 | One failing route can hide behind a low overall count.                                                                                                                      |
+| Sentry      | New issue in production            | Any new issue, environment `production`                                          | A new kind of error is worth reading even if it happens once.                                                                                                               |
+| UptimeRobot | HTTP monitor on `GET /api/health`  | Every 5 minutes (free plan minimum), alert on the first failure                  | `/api/health` does not load Express or the database, so a failure means Vercel itself is failing.                                                                           |
+| Supabase    | Database size (Reports → Database) | By hand, once a week and after a signup flood: act at 400 MB of the 500 MB quota | The quota is a fair-use limit on the daily average: above it the project answers 402 to everybody. The [account limit](account-limit.md) caps the damage of a signup flood. |
+| Vercel      | 401 and 429 on `/api/auth`         | More than 100 responses with status 429 in one day                               | The Firewall rule `Rate limit auth` (30 requests per minute per IP) answers 429; a high count means a brute-force attempt.                                                  |
 
 ## Business rules
 
@@ -60,6 +61,7 @@ Manual checks, to repeat after any change to a rule. Use a preview deployment, n
 
 ## Changelog
 
-| Date       | Change                               | PR  |
-| ---------- | ------------------------------------ | --- |
-| 2026-12-30 | Rules, thresholds and test procedure | TBD |
+| Date       | Change                               | PR      |
+| ---------- | ------------------------------------ | ------- |
+| 2026-12-30 | Rules, thresholds and test procedure | TBD     |
+| 2026-12-31 | Database size check by hand (#304)   | Pending |

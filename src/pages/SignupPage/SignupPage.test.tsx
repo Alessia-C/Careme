@@ -282,6 +282,22 @@ describe('SignupPage', () => {
     expect(submitButton()).toBeEnabled();
   });
 
+  it('shows the same generic error when the account limit is reached', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ message: 'Unable to complete signup' }, { status: 400 }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await fillValidForm(user);
+    await user.click(submitButton());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong',
+    );
+    expect(screen.queryByText(/closed/i)).not.toBeInTheDocument();
+    expect(submitButton()).toBeEnabled();
+  });
+
   it('shows a specific message on rate limit', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 429 }));
     const user = userEvent.setup();
