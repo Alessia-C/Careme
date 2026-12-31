@@ -29,7 +29,7 @@ The user can read the privacy policy from the signup form, the footers and the p
 - There is one modal, mounted in `RootLayout`, and one store (`stores/privacyStore.ts`) that says whether it is open. It is not inside the profile drawer because a dialog inside another dialog lets its events reach the outer one.
 - Opening the policy never submits or resets a form.
 
-- Third party: Cloudflare Turnstile is the only third-party service of the app. Its script and iframe load from `https://challenges.cloudflare.com` only on `/login`, `/signup` and `/forgot-password`, as a security check of the forms (see [Login](login.md#captcha)), and the visitor's browser talks to Cloudflare there. The modal text and the [personal data inventory](../legal/data-inventory.md) do not mention it yet (see Open decisions). Careme sends Cloudflare the captcha token and the visitor's IP from the server (`siteverify`).
+- Third party: Cloudflare Turnstile is the only third-party service of the app. Its script and iframe load from `https://challenges.cloudflare.com` only on `/login`, `/signup` and `/forgot-password`, as a security check of the forms (see [Login](captcha.md)), and the visitor's browser talks to Cloudflare there. The modal text and the [personal data inventory](../legal/data-inventory.md) do not mention it yet (see Open decisions). Careme sends Cloudflare the captcha token and the visitor's IP from the server (`siteverify`).
 
 ## Data
 

@@ -12,7 +12,7 @@ Lets a user who forgot the password ask for a reset link by email and then set a
 
 ## Behavior
 
-1. **Forgot password** (`/forgot-password`), opened from the "Forgot password?" link of the login page. The form has only the Email field. The form also holds the Turnstile security check (invisible unless Cloudflare asks for an interaction), see [Captcha](login.md#captcha). The button stays disabled until the email is valid and the security check has given a token.
+1. **Forgot password** (`/forgot-password`), opened from the "Forgot password?" link of the login page. The form has only the Email field. The form also holds the Turnstile security check (invisible unless Cloudflare asks for an interaction), see [Captcha](captcha.md). The button stays disabled until the email is valid and the security check has given a token.
 2. On submit the page sends `POST /api/auth/recover` with `email` and `captchaToken`. Any `200` shows the same "Check your email" screen, whatever the email, with the sentence "If the email is registered, you will receive a link to reset your password." The `429` and network failures show the shared error message and keep the form. A captcha `400` shows "The security check did not pass. Please try again." and a captcha `503` shows "We couldn’t run the security check. Please try again in a moment." (the outage page is not shown). If the security check cannot load, the form shows the alert "Security check not available" and cannot be submitted. The reset page (`/reset-password`) has no captcha.
 3. The user opens the link from the email. Supabase redirects to `/reset-password` with the tokens in the URL fragment.
 4. **Reset Password** (`/reset-password`) reads `access_token` and `refresh_token` from the fragment, then removes the fragment from the address bar. The tokens stay in memory and are never stored. A new link opened in the same tab replaces the previous one and starts an empty form.
@@ -39,7 +39,7 @@ None: the feature reads and writes the Supabase Auth user through the API. No ta
 
 ## Security and access
 
-- The captcha is checked by `/api/auth/recover` before Supabase is called, so a request without a valid token sends no email. `/api/auth/reset` does not change: the link carries the authorization. Details, environment and CSP: [Captcha](login.md#captcha).
+- The captcha is checked by `/api/auth/recover` before Supabase is called, so a request without a valid token sends no email. `/api/auth/reset` does not change: the link carries the authorization. Details, environment and CSP: [Captcha](captcha.md).
 - The reset link's `redirectTo` is built by the server from `APP_URL` (see [`auth-recover`](../api/auth-recover.md)).
 - `Referrer-Policy: no-referrer` on `/reset-password`, set in [`vercel.json`](../../vercel.json), so the tokens do not leak in the `Referer` of outgoing requests. The other security headers are in [Backend](../architecture/backend.md).
 - The page removes the tokens from the URL as soon as it mounts, and never writes them to storage, the router state or the DOM. The session check (`GET /api/auth/me`) runs before the page mounts: the fragment is not part of that request.
@@ -50,7 +50,7 @@ None: the feature reads and writes the Supabase Auth user through the API. No ta
 ## Tests
 
 - Unit tests: [`src/lib/auth/resetFragment.test.ts`](../../src/lib/auth/resetFragment.test.ts), [`src/lib/auth/authApi.test.ts`](../../src/lib/auth/authApi.test.ts), [`src/lib/sentry.test.ts`](../../src/lib/sentry.test.ts), [`src/lib/auth/passwordResetState.test.ts`](../../src/lib/auth/passwordResetState.test.ts), [`src/components/PasswordFields/PasswordFields.test.tsx`](../../src/components/PasswordFields/PasswordFields.test.tsx), [`src/components/AuthMessage/AuthMessage.test.tsx`](../../src/components/AuthMessage/AuthMessage.test.tsx), [`src/pages/ForgotPasswordPage/ForgotPasswordPage.test.tsx`](../../src/pages/ForgotPasswordPage/ForgotPasswordPage.test.tsx), [`src/pages/ResetPasswordPage/ResetPasswordPage.test.tsx`](../../src/pages/ResetPasswordPage/ResetPasswordPage.test.tsx), [`src/pages/LoginPage/LoginPage.test.tsx`](../../src/pages/LoginPage/LoginPage.test.tsx), [`src/router.test.tsx`](../../src/router.test.tsx)
-- E2E tests: [`e2e/captcha.spec.ts`](../../e2e/captcha.spec.ts): the shared captcha scenarios (see [Login](login.md#tests)) on `/forgot-password`. [`e2e/password-recovery.spec.ts`](../../e2e/password-recovery.spec.ts) with the API mocked: request from the login page, new password from a link (tokens removed from the URL), unusable link.
+- E2E tests: [`e2e/captcha.spec.ts`](../../e2e/captcha.spec.ts): the shared captcha scenarios (see [Captcha](captcha.md#tests)) on `/forgot-password`. [`e2e/password-recovery.spec.ts`](../../e2e/password-recovery.spec.ts) with the API mocked: request from the login page, new password from a link (tokens removed from the URL), unusable link.
 
 ## Open decisions
 

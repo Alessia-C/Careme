@@ -15,7 +15,7 @@ The inventory of the cookies and browser storage Careme uses, and the decision t
 - The privacy policy modal has a "Cookies and browser storage" section: the two session cookies, what they are for and how long they last, and a statement that there is nothing to accept.
 - There is no cookie banner and no consent choice.
 - A first visit sets no cookie and writes nothing to `localStorage`, `sessionStorage` or IndexedDB. Cookies appear only after login or signup confirmation, set by the API.
-- The only third party is Cloudflare Turnstile, the captcha of `/login`, `/signup` and `/forgot-password` ([#303](https://github.com/Alessia-C/Careme/issues/303), see [Login](login.md#captcha)). Its script and iframe are loaded from `https://challenges.cloudflare.com` only on those pages, as a security check of the forms. No banner is added (decision confirmed by the project owner). With the public Turnstile test key the E2E test sees no cookie and no `localStorage`, `sessionStorage` or IndexedDB entry once the widget has finished. What Turnstile stores with the production key was not verified: to check before release.
+- The only third party is Cloudflare Turnstile, the captcha of `/login`, `/signup` and `/forgot-password` ([#303](https://github.com/Alessia-C/Careme/issues/303), see [Login](captcha.md)). Its script and iframe are loaded from `https://challenges.cloudflare.com` only on those pages, as a security check of the forms. No banner is added (decision confirmed by the project owner). With the public Turnstile test key the E2E test sees no cookie and no `localStorage`, `sessionStorage` or IndexedDB entry once the widget has finished. What Turnstile stores with the production key was not verified: to check before release.
 
 ## Business rules
 

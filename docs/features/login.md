@@ -14,7 +14,7 @@ Lets an existing user sign in to Careme with email and password. The session is 
 
 1. The user opens `/login`, directly or because [`ProtectedRoute`](../../src/routes/ProtectedRoute/ProtectedRoute.tsx) redirected them there from a protected page (the URL then carries `?next=<original path>`). The page uses the same layout as the signup page. The document title is "Login – Careme" and the heading is "Sign in to your account".
 2. The form has two fields: Email\* and Password\* (with a show/hide toggle). Below them there are:
-   - the Turnstile security check, see [Captcha](#captcha);
+   - the Turnstile security check, see [Captcha](captcha.md);
    - a "Forgot password?" link to `/forgot-password` (see [Password recovery](password-recovery.md));
    - the "Sign in" button;
    - the text "You don’t have an account?" with a "Go to the registration" link to `/signup`.
@@ -72,29 +72,12 @@ The access token is stored by the browser in the `__Host-sb-access-token` cookie
   - [`src/lib/auth/authApi.test.ts`](../../src/lib/auth/authApi.test.ts): `login()` status mapping and response validation.
   - [`src/router.test.tsx`](../../src/router.test.tsx): unauthenticated access to a protected page redirects to `/login?next=...`.
   - [`api/auth/login.test.ts`](../../api/auth/login.test.ts) and [`api/_lib/auth.test.ts`](../../api/_lib/auth.test.ts): the cookie, the body without tokens, and `withAuth` accepting the cookie.
-- E2E tests: [`e2e/captcha.spec.ts`](../../e2e/captcha.spec.ts) (shared with signup and recovery): real widget with the Cloudflare test key and the API mocked; button enabled by the token, token sent, new submit after a failure, captcha `503` keeps the form (no outage page), axe check. [`e2e/security-review.spec.ts`](../../e2e/security-review.spec.ts): `POST /api/auth/login` without a token is a generic `400`.
+- E2E tests: [`e2e/captcha.spec.ts`](../../e2e/captcha.spec.ts) (shared with signup and recovery, see [Captcha](captcha.md#tests)): real widget with the Cloudflare test key and the API mocked; button enabled by the token, token sent, new submit after a failure, captcha `503` keeps the form (no outage page), axe check. [`e2e/security-review.spec.ts`](../../e2e/security-review.spec.ts): `POST /api/auth/login` without a token is a generic `400`.
 
 ## Open decisions
 
-- What Turnstile stores with the production key is not verified: the E2E test only checks that the test key sets no cookie and no storage. To check with the real key before release.
-- The keyboard and screen reader check of the widget (with a real challenge) has not been done: to do by hand.
 - Out of scope, planned for later issues: handling of `401` responses from other endpoints in the client.
 - Whether the user should get a specific message for an unconfirmed email (today the `403` is shown as the generic invalid-credentials message) is not defined in the code.
-
-## Captcha
-
-Shared by login, signup and password recovery (issue [#303](https://github.com/Alessia-C/Careme/issues/303)).
-
-- The page loads the Cloudflare script `https://challenges.cloudflare.com/turnstile/v0/api.js` (explicit rendering, no npm package) only on `/login`, `/signup` and `/forgot-password`, through the `Turnstile` component ([`src/components/Turnstile/Turnstile.tsx`](../../src/components/Turnstile/Turnstile.tsx)) and the `useCaptcha` hook ([`src/hooks/useCaptcha/useCaptcha.ts`](../../src/hooks/useCaptcha/useCaptcha.ts)).
-- The token is sent in the body as `captchaToken`. It works once and for 300 seconds, so after every submit, whatever the outcome, the widget is reset and asks Cloudflare for a new token; the button stays disabled until it arrives. If the token expires before the submit the button is disabled again.
-- `captchaToken` is verified by the API after the body validation and before Supabase. Two failures have their own message in the form (an error `Feedback`, role alert, as the other errors):
-  - `400` "Captcha verification failed": "The security check did not pass. Please try again." (`captcha-failed`).
-  - `503` "Captcha verification is unavailable, please try again later": "We couldn’t run the security check. Please try again in a moment." (`captcha-unavailable`). `authApi` tells it apart from the other `503` answers by the message (constants in [`shared/captcha.ts`](../../shared/captcha.ts)), so it does **not** switch the app to the [outage page](service-unavailable.md).
-- If the Cloudflare script does not load, the widget reports an error, or `VITE_TURNSTILE_SITE_KEY` is not set, the form shows an error alert "Security check not available" ("Reload the page and try again.") and cannot be submitted.
-- Environment: `TURNSTILE_SECRET_KEY` (server only, never prefixed with `VITE_`) and `VITE_TURNSTILE_SITE_KEY` (public). Real keys are set only in Production. Preview, Development and CI use the public Cloudflare test keys (`1x00000000000000000000AA` for the site, `1x0000000000000000000000000000000AA` for the secret): with them every non-empty token passes, so the captcha does not stop a script on a preview. Previews must be protected separately (issue [#296](https://github.com/Alessia-C/Careme/issues/296)).
-- CSP ([`vercel.json`](../../vercel.json), still `Report-Only`): `https://challenges.cloudflare.com` is allowed in `script-src`, and a new `frame-src` allows only that origin.
-- Privacy and cookies: Cloudflare is the only third-party service of the app. See [Privacy policy](privacy-policy.md) and [Cookies](cookies.md).
-- Not affected: refresh, `GET /api/auth/me`, logout and reset do not need a token.
 
 ## Changelog
 
