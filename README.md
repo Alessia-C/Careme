@@ -18,6 +18,7 @@ A web app for tracking personal skincare and makeup products: what you own, whic
 - [Project structure](#project-structure)
 - [API documentation](#api-documentation)
 - [Security](#security)
+- [Closing the site](#closing-the-site)
 - [Troubleshooting](#troubleshooting)
 
 ## About
@@ -289,12 +290,23 @@ Each endpoint in `api/` is documented in [`docs/api/`](docs/api/), and the [API 
 
 To report a vulnerability, read [`SECURITY.md`](SECURITY.md) and use the private form it links to. Do not open a public issue.
 
+## Closing the site
+
+When the API or Supabase is down, or the site is closed on purpose, users see one page, "We'll be back soon" (details: [`docs/features/service-unavailable.md`](docs/features/service-unavailable.md)). Three switches, from the slowest to the fastest:
+
+- `MAINTENANCE_MODE=true` on **Production** (Vercel → Environment Variables): every endpoint of `api/` answers 503, except `GET /api/health`. It needs a redeploy: use it for planned work.
+- The Firewall rules `Maintenance redirect` and `Maintenance API` (Vercel → Firewall → Rules, kept disabled): they close pages and API at once, with no redeploy. Pages go to the static [`maintenance.html`](maintenance.html).
+- Attack Mode or an IP block of the Firewall: for hostile traffic, not for closing the site.
+
+The step-by-step instructions are in the incident runbook (`docs/dev/incident-runbook.md`, local and not tracked in git). The status page will be linked here when it exists ([#294](https://github.com/Alessia-C/Careme/issues/294)).
+
 ## Troubleshooting
 
 | Problem                                                        | Fix                                                                                                                                                                                                                                                                |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `npm run lint` fails with a syntax or engine error             | Your Node version is too old. Switch to Node 22 (`nvm use`).                                                                                                                                                                                                       |
 | `/api/...` returns 404                                         | You are on `npm run dev`. Use `vercel dev` instead.                                                                                                                                                                                                                |
+| `/api/...` returns 503 and the app shows "We'll be back soon"  | `MAINTENANCE_MODE` is set in `.env.local`. Empty it and restart `vercel dev`: it reads the variables only at start.                                                                                                                                                |
 | An endpoint using Supabase returns `500 Internal server error` | Check that the Supabase variables are set and restart `vercel dev` if you changed them. Check that no migration is pending with `supabase migration list`.                                                                                                         |
 | `supabase link` / `db push` fails with an authentication error | Run `supabase login` again and use the database password from **Project Settings → Database**.                                                                                                                                                                     |
 | `npm run lint` / `npm test` hang on macOS                      | The project is in an iCloud-synced folder (Desktop/Documents) and some `node_modules` files have been evicted. Move the project outside iCloud (e.g. `~/dev`), delete `node_modules` and run `npm ci`. Also check you are on Node 22.13+ (see [`.nvmrc`](.nvmrc)). |

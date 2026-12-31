@@ -32,7 +32,7 @@ There are three switches, from the slowest to the fastest. Steps and rollback ar
 | Firewall rules `Maintenance …` | Vercel → Firewall → Rules                   | At once, no redeploy | Closing the site now: pages and API          |
 | Attack Mode or an IP block     | Vercel → Firewall → Rules                   | At once, no redeploy | Hostile traffic, not a closure for the users |
 
-The two Firewall rules are created disabled and are not versioned in the repository (they live in the dashboard: change them there and update this document):
+The two Firewall rules are created disabled and are not versioned in the repository (they live in the Vercel dashboard: change them there and update this document):
 
 - **Redirect of the pages**: if the path does not start with `/api` and is not `/maintenance.html` and does not start with `/assets/`, redirect to `/maintenance.html`. The exclusions are the API (it has its own rule), the page itself (no redirect loop) and the CSS and fonts that the page loads, which are in `/assets/`. The redirect must be temporary (302 or 307): a permanent one is remembered by the browser.
 - **503 on the API**: if the path starts with `/api` and is not `/api/health`, answer 503.
@@ -69,13 +69,13 @@ None. No table, column or migration is involved. The flag is in memory (`service
 
 ## Open decisions
 
-- The Firewall rules are not created yet. To check on the Hobby plan: the status code that the Redirect action sends (it must be temporary) and how fast a change applies. The action itself is available.
+- The Firewall rules exist, disabled, and the Redirect action is available on the Hobby plan. Still to record here after a test on a preview: the status code that the Redirect sends (it must be temporary, 302 or 307) and how fast a change applies.
 - Status page: the link from the README, and from the page once the URL exists, is waiting for the status page of [#294](https://github.com/Alessia-C/Careme/issues/294).
 - A `GET /api/status` that checks Supabase would be a new endpoint: not included.
 - If Vercel itself is down nothing can be served: the status page is the only channel.
 
 ## Changelog
 
-| Date       | Change                                                                                   | PR  |
-| ---------- | ---------------------------------------------------------------------------------------- | --- |
-| 2026-12-31 | Unavailable page, `MAINTENANCE_MODE`, `maintenance.html`; Firewall rules still to create | TBD |
+| Date       | Change                                                                                      | PR  |
+| ---------- | ------------------------------------------------------------------------------------------- | --- |
+| 2026-12-31 | Unavailable page, `MAINTENANCE_MODE`, `maintenance.html`; Firewall rules created (disabled) | TBD |
