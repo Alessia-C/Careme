@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import usePrivacyStore from '@/stores/privacyStore';
 import { stubTurnstile } from '@/lib/captcha/testTurnstile';
+import { CAPTCHA_PENDING_HINT } from '@/lib/feedbackMessages';
 import useServiceStatusStore from '@/stores/serviceStatusStore';
 import {
   CAPTCHA_FAILED_MESSAGE,
@@ -311,6 +312,18 @@ describe('SignupPage', () => {
       await fillValidForm(user);
 
       expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
+      expect(submitButton()).toHaveAccessibleDescription(CAPTCHA_PENDING_HINT);
+    });
+
+    it('does not call a refused submit a validation error when only the token is missing', async () => {
+      turnstile.restore();
+      turnstile = stubTurnstile({ givesToken: false });
+      const user = userEvent.setup();
+      renderPage();
+      await fillValidForm(user);
+      await user.click(submitButton());
+
+      expect(screen.queryByText('Validation Error')).not.toBeInTheDocument();
     });
 
     it('asks the widget for a new token after the submit', async () => {

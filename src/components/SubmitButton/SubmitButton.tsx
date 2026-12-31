@@ -10,6 +10,8 @@ interface SubmitButtonProps {
   // Sending: the button keeps the focus the user has on it.
   isSubmitting?: boolean;
   fullWidth?: boolean;
+  // Replaces the default hint when the reason is not "the form is incomplete".
+  hint?: string;
 }
 
 // The submit button of a form. It is never `disabled`: a disabled button loses
@@ -20,6 +22,7 @@ const SubmitButton = ({
   isDisabled,
   isSubmitting = false,
   fullWidth,
+  hint = SUBMIT_HINT_MESSAGE,
 }: SubmitButtonProps) => {
   const hintId = useId();
   const isUnavailable = isDisabled || isSubmitting;
@@ -33,9 +36,7 @@ const SubmitButton = ({
         aria-disabled={isUnavailable || undefined}
         aria-describedby={isDisabled ? hintId : undefined}
       />
-      {isDisabled && (
-        <VisuallyHidden id={hintId}>{SUBMIT_HINT_MESSAGE}</VisuallyHidden>
-      )}
+      {isDisabled && <VisuallyHidden id={hintId}>{hint}</VisuallyHidden>}
     </>
   );
 };

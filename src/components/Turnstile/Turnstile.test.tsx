@@ -46,6 +46,16 @@ describe('Turnstile', () => {
     );
   });
 
+  it('puts the widget in a group named "Security check"', async () => {
+    await renderWidget();
+
+    const group = screen.getByRole('group', { name: 'Security check' });
+    expect(api.render).toHaveBeenCalledWith(
+      group.firstElementChild,
+      expect.anything(),
+    );
+  });
+
   it('passes the token to onToken', async () => {
     const { onToken } = await renderWidget();
 

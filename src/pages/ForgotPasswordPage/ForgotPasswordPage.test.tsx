@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import useAuthStore from '../../stores/authStore';
 import ForgotPasswordPage from './ForgotPasswordPage';
 import { stubTurnstile } from '@/lib/captcha/testTurnstile';
+import { CAPTCHA_PENDING_HINT } from '@/lib/feedbackMessages';
 import useServiceStatusStore from '@/stores/serviceStatusStore';
 import {
   CAPTCHA_FAILED_MESSAGE,
@@ -161,6 +162,18 @@ describe('ForgotPasswordPage', () => {
       await user.type(screen.getByLabelText('Email*'), 'jane@example.com');
 
       expect(sendButton()).toHaveAttribute('aria-disabled', 'true');
+      expect(sendButton()).toHaveAccessibleDescription(CAPTCHA_PENDING_HINT);
+    });
+
+    it('does not call a refused submit a validation error when only the token is missing', async () => {
+      turnstile.restore();
+      turnstile = stubTurnstile({ givesToken: false });
+      const user = userEvent.setup();
+      renderPage();
+      await user.type(screen.getByLabelText('Email*'), 'jane@example.com');
+      await user.click(sendButton());
+
+      expect(screen.queryByText('Validation Error')).not.toBeInTheDocument();
     });
 
     it('asks the widget for a new token after the submit', async () => {

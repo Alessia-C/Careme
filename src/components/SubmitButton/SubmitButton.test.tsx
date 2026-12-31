@@ -13,6 +13,14 @@ describe('SubmitButton', () => {
     expect(button).toHaveAccessibleDescription(SUBMIT_HINT_MESSAGE);
   });
 
+  it('uses the hint it is given instead of the default one', () => {
+    render(<SubmitButton label="Save" isDisabled hint="Wait a moment." />);
+
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).toHaveAccessibleDescription('Wait a moment.');
+    expect(screen.queryByText(SUBMIT_HINT_MESSAGE)).not.toBeInTheDocument();
+  });
+
   it('has no hint and is available when the form is ready', () => {
     render(<SubmitButton label="Save" isDisabled={false} />);
 

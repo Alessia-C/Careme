@@ -74,7 +74,9 @@ const Turnstile = ({ onToken, resetCount }: TurnstileProps) => {
 
   return (
     <>
-      <div ref={containerRef} />
+      <div role="group" aria-label="Security check">
+        <div ref={containerRef} />
+      </div>
       {hasFailed && (
         <Feedback
           status="error"

@@ -13,6 +13,10 @@ const SITEVERIFY_URL =
 // reached, and a serverless function should not hang on a third party.
 const SITEVERIFY_TIMEOUT_MS = 5000;
 
+// Cloudflare's public dummy secrets ("1x", "2x" and "3x" followed by zeros)
+// accept any token. Real secrets start with "0x".
+const CLOUDFLARE_TEST_SECRET = /^[123]x0+AA$/;
+
 export type CaptchaResult = 'ok' | 'invalid' | 'unavailable';
 
 // On Vercel this header is set by the platform, so the client cannot replace
@@ -23,7 +27,8 @@ function getRemoteIp(req: Request): string | undefined {
 }
 
 // Fail-closed: anything that is not a clear verdict from Cloudflare (network
-// error, timeout, error status, missing secret) is "unavailable", never "ok".
+// error, timeout, error status, missing secret, test secret in Production) is
+// "unavailable", never "ok".
 // "invalid" is only for a token Cloudflare itself rejected or that is missing.
 export async function verifyCaptcha(
   req: Request,
@@ -37,6 +42,18 @@ export async function verifyCaptcha(
   if (!secret) {
     await reportError(
       new Error('TURNSTILE_SECRET_KEY is not set'),
+      'captcha-verification',
+    );
+    return 'unavailable';
+  }
+  // A test secret in Production would silently turn the captcha off, so it is
+  // treated as a missing secret: the forms stop working and Sentry is told.
+  if (
+    process.env.VERCEL_ENV === 'production' &&
+    CLOUDFLARE_TEST_SECRET.test(secret)
+  ) {
+    await reportError(
+      new Error('TURNSTILE_SECRET_KEY is a Cloudflare test secret'),
       'captcha-verification',
     );
     return 'unavailable';

@@ -1,7 +1,10 @@
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import authFormStyles from '@/components/AuthLayout/AuthForm.module.css';
 import SubmitButton from '@/components/SubmitButton/SubmitButton';
-import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
+import {
+  CAPTCHA_PENDING_HINT,
+  INVALID_FORM_FEEDBACK,
+} from '@/lib/feedbackMessages';
 import Feedback from '@/components/Feedback/Feedback';
 import PasswordInput from '@/components/PasswordInput/PasswordInput';
 import Turnstile from '@/components/Turnstile/Turnstile';
@@ -31,6 +34,8 @@ const LoginForm = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const passwordField = field('password');
+  // Only the token is missing: the form itself has nothing to fix.
+  const isWaitingForCaptcha = isValid && !captcha.hasToken;
   const { isSubmitting, errorReason, isInvalidAttempt, handleSubmit } =
     useSubmit({
       isValid: isValid && captcha.hasToken,
@@ -51,7 +56,7 @@ const LoginForm = () => {
 
   return (
     <>
-      {isInvalidAttempt && (
+      {isInvalidAttempt && !isWaitingForCaptcha && (
         <Feedback status="error" {...INVALID_FORM_FEEDBACK} />
       )}
       {errorReason && (
@@ -97,6 +102,7 @@ const LoginForm = () => {
             label={isSubmitting ? 'Signing in…' : 'Sign in'}
             isDisabled={!isValid || !captcha.hasToken}
             isSubmitting={isSubmitting}
+            hint={isWaitingForCaptcha ? CAPTCHA_PENDING_HINT : undefined}
           />
           <p className={authFormStyles.footerRow}>
             You don’t have an account?{' '}

@@ -133,6 +133,62 @@ describe('verifyCaptcha', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(reportError).toHaveBeenCalled();
   });
+
+  describe('with a Cloudflare test secret', () => {
+    const TEST_SECRET = '1x0000000000000000000000000000000AA';
+
+    beforeEach(() => {
+      vi.stubEnv('TURNSTILE_SECRET_KEY', TEST_SECRET);
+    });
+
+    it('should return unavailable in production, as with a missing secret', async () => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+
+      const result = await verifyCaptcha(makeReq('POST'), 'any-token');
+
+      expect(result).toBe('unavailable');
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(reportError).toHaveBeenCalled();
+    });
+
+    it.each([
+      '2x0000000000000000000000000000000AA',
+      '3x0000000000000000000000000000000AA',
+    ])(
+      'should also refuse the other test secret %s in production',
+      async (secret) => {
+        vi.stubEnv('VERCEL_ENV', 'production');
+        vi.stubEnv('TURNSTILE_SECRET_KEY', secret);
+
+        const result = await verifyCaptcha(makeReq('POST'), 'any-token');
+
+        expect(result).toBe('unavailable');
+        expect(fetchMock).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['preview', 'development', ''])(
+      'should accept it outside production (VERCEL_ENV "%s")',
+      async (env) => {
+        vi.stubEnv('VERCEL_ENV', env);
+        siteverifyAnswers({ success: true });
+
+        const result = await verifyCaptcha(makeReq('POST'), 'any-token');
+
+        expect(result).toBe('ok');
+      },
+    );
+
+    it('should not refuse a real secret in production', async () => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('TURNSTILE_SECRET_KEY', '0x4AAAAAAAexampleRealSecret');
+      siteverifyAnswers({ success: true });
+
+      const result = await verifyCaptcha(makeReq('POST'), 'good-token');
+
+      expect(result).toBe('ok');
+    });
+  });
 });
 
 describe('requireCaptcha', () => {

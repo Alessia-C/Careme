@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import authFormStyles from '@/components/AuthLayout/AuthForm.module.css';
 import SubmitButton from '@/components/SubmitButton/SubmitButton';
-import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
+import {
+  CAPTCHA_PENDING_HINT,
+  INVALID_FORM_FEEDBACK,
+} from '@/lib/feedbackMessages';
 import Feedback from '@/components/Feedback/Feedback';
 import Turnstile from '@/components/Turnstile/Turnstile';
 import ValidatedInput from '@/components/ValidatedInput/ValidatedInput';
@@ -41,6 +44,9 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
   // Not in useForm: it only holds text values.
   const [hasAcceptedPrivacy, setHasAcceptedPrivacy] = useState(false);
   const [hasLeftPrivacy, setHasLeftPrivacy] = useState(false);
+  // Only the token is missing: the form itself has nothing to fix.
+  const isWaitingForCaptcha =
+    isValid && hasAcceptedPrivacy && !captcha.hasToken;
   const { isSubmitting, errorReason, isInvalidAttempt, handleSubmit } =
     useSubmit({
       isValid: isValid && hasAcceptedPrivacy && captcha.hasToken,
@@ -60,7 +66,7 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
 
   return (
     <>
-      {isInvalidAttempt && (
+      {isInvalidAttempt && !isWaitingForCaptcha && (
         <Feedback status="error" {...INVALID_FORM_FEEDBACK} />
       )}
       {errorReason && (
@@ -125,6 +131,7 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
             label={isSubmitting ? 'Creating account…' : 'Create account'}
             isDisabled={!isValid || !hasAcceptedPrivacy || !captcha.hasToken}
             isSubmitting={isSubmitting}
+            hint={isWaitingForCaptcha ? CAPTCHA_PENDING_HINT : undefined}
           />
           <p className={authFormStyles.footerRow}>
             Already have an account?{' '}
