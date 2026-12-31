@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { Router } from 'express';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { createApp } from './app.js';
 import { startTestServer } from './test-helpers.js';
 import accountApp from '../account/_app.js';
@@ -89,5 +97,68 @@ describe.each([
     } finally {
       domainServer.close();
     }
+  });
+});
+
+describe('createApp in maintenance mode', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    reached.mockClear();
+  });
+
+  it('answers 503 before the router, with Retry-After and no-store', async () => {
+    vi.stubEnv('MAINTENANCE_MODE', '1');
+
+    const res = await fetch(`${server.baseUrl}/api/fake/ok`);
+
+    expect(res.status).toBe(503);
+    expect(res.headers.get('retry-after')).toBe('600');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(await res.json()).toEqual({
+      message: 'Service under maintenance, please try again later',
+    });
+    expect(reached).not.toHaveBeenCalled();
+  });
+
+  it('answers 503, not 404, for an unknown path', async () => {
+    vi.stubEnv('MAINTENANCE_MODE', '1');
+
+    const res = await fetch(`${server.baseUrl}/api/fake/missing`);
+
+    expect(res.status).toBe(503);
+  });
+
+  // The middleware comes before the body parser: nothing of the request is
+  // read while the site is closed.
+  it('answers 503, not 400, for a malformed or oversized body', async () => {
+    vi.stubEnv('MAINTENANCE_MODE', '1');
+    const post = (body: string) =>
+      fetch(`${server.baseUrl}/api/fake/ok`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+      });
+
+    expect((await post('{not json')).status).toBe(503);
+    expect(
+      (await post(JSON.stringify({ text: 'x'.repeat(2000) }))).status,
+    ).toBe(503);
+  });
+
+  it('sets no cookie and no x-powered-by', async () => {
+    vi.stubEnv('MAINTENANCE_MODE', '1');
+
+    const res = await fetch(`${server.baseUrl}/api/fake/ok`);
+
+    expect(res.headers.get('set-cookie')).toBeNull();
+    expect(res.headers.get('x-powered-by')).toBeNull();
+  });
+
+  it('serves the router again when the mode is off', async () => {
+    vi.stubEnv('MAINTENANCE_MODE', 'false');
+
+    const res = await fetch(`${server.baseUrl}/api/fake/ok`);
+
+    expect(res.status).toBe(200);
   });
 });

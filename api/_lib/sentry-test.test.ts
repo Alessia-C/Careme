@@ -22,4 +22,17 @@ describe('GET /api/sentry-test', () => {
 
     expect(res.status).toHaveBeenCalledWith(404);
   });
+
+  it('should answer 503 in maintenance mode without throwing', async () => {
+    vi.stubEnv('MAINTENANCE_MODE', '1');
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    const { res } = makeRes();
+
+    await handler(
+      makeReq('GET') as unknown as VercelRequest,
+      res as unknown as VercelResponse,
+    );
+
+    expect(res.status).toHaveBeenCalledWith(503);
+  });
 });
