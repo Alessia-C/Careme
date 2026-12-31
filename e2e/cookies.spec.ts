@@ -17,6 +17,14 @@ const VERCEL_PREVIEW_HOST = 'vercel.live';
 // docs/features/cookies.md. The cookie and storage checks below still apply.
 const TURNSTILE_HOST = 'challenges.cloudflare.com';
 const VERCEL_BYPASS_COOKIE = '_vercel_jwt';
+// The same toolbar writes these sessionStorage keys once it has loaded, which
+// happens while the test waits for the captcha token. Exact names, so any other
+// key still fails the test.
+const VERCEL_TOOLBAR_SESSION_KEYS = [
+  'vc-dt-src',
+  'vc-mfe-session-cleared',
+  '__vtkb-hide-key',
+];
 
 test('a first visit sets no cookie, no storage and calls no third party', async ({
   page,
@@ -53,6 +61,9 @@ test('a first visit sets no cookie, no storage and calls no third party', async 
     session: Object.keys(sessionStorage),
     databases: (await indexedDB.databases()).map((db) => db.name),
   }));
+  storage.session = storage.session.filter(
+    (key) => !VERCEL_TOOLBAR_SESSION_KEYS.includes(key),
+  );
   expect(storage).toEqual({ local: [], session: [], databases: [] });
   expect(foreign).toEqual([]);
 });
