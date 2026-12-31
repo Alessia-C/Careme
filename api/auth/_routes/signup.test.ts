@@ -10,7 +10,17 @@ import route from './signup.js';
 
 // vi.mock is hoisted above the imports, so the fake must be created with
 // vi.hoisted to already exist when the mock factory runs.
-const { signUp } = vi.hoisted(() => ({ signUp: vi.fn() }));
+const { signUp, captureException, flush } = vi.hoisted(() => ({
+  signUp: vi.fn(),
+  captureException: vi.fn(),
+  flush: vi.fn(),
+}));
+
+vi.mock('@sentry/node', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@sentry/node')>()),
+  captureException,
+  flush,
+}));
 
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({ auth: { signUp } }),
@@ -250,6 +260,64 @@ describe('POST /api/auth/signup - duplicate email', () => {
     expect(res.json).toHaveBeenCalledWith({
       message: 'Unable to complete signup',
     });
+  });
+});
+
+describe('POST /api/auth/signup - account limit', () => {
+  // Oversized signups must look like a duplicate email: a different answer
+  // would tell which emails exist once the limit is reached.
+  it('should return the same generic 400 as a duplicate email', async () => {
+    signUp.mockResolvedValue({
+      data: { user: null },
+      error: {
+        code: 'unexpected_failure',
+        status: 500,
+        message: 'Database error saving new user',
+      },
+    });
+
+    const res = await callHandler('POST', validBody);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      message: 'Unable to complete signup',
+    });
+  });
+
+  // The generic answer hides a real database failure too, so Sentry must hear
+  // about it, with no email or name.
+  it('should report it to Sentry with the error code only', async () => {
+    signUp.mockResolvedValue({
+      data: { user: null },
+      error: {
+        code: 'unexpected_failure',
+        status: 500,
+        message: 'Database error saving new user',
+      },
+    });
+
+    await callHandler('POST', validBody);
+
+    expect(captureException).toHaveBeenCalledTimes(1);
+    const [error, options] = captureException.mock.calls[0];
+    expect(error.message).toBe(
+      'User creation refused: account limit or database error',
+    );
+    expect(options).toEqual({
+      tags: { context: 'account-limit' },
+      extra: { source: 'signup', code: 'unexpected_failure' },
+    });
+  });
+
+  it('should not report a duplicate email to Sentry', async () => {
+    signUp.mockResolvedValue({
+      data: { user: null },
+      error: { code: 'user_already_exists' },
+    });
+
+    await callHandler('POST', validBody);
+
+    expect(captureException).not.toHaveBeenCalled();
   });
 });
 

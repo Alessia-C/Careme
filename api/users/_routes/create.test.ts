@@ -266,6 +266,34 @@ describe('POST /api/users', () => {
     },
   );
 
+  it('should return 409 when the account limit is reached', async () => {
+    createAuthUser.mockResolvedValue({
+      data: { user: null },
+      error: new AuthApiError(
+        'Database error creating new user',
+        500,
+        'unexpected_failure',
+      ),
+    });
+
+    const res = await callHandler();
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      message: 'Account limit reached (max 1000)',
+    });
+    // The answer may hide a real database failure, so Sentry hears about it.
+    expect(captureException).toHaveBeenCalledTimes(1);
+    const [error, options] = captureException.mock.calls[0];
+    expect(error.message).toBe(
+      'User creation refused: account limit or database error',
+    );
+    expect(options).toEqual({
+      tags: { context: 'account-limit' },
+      extra: { source: 'create-user', code: 'unexpected_failure' },
+    });
+  });
+
   it('should return 500 without sending the Auth message to Sentry', async () => {
     createAuthUser.mockResolvedValue({
       data: { user: null },
