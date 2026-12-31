@@ -47,4 +47,4 @@ None. The files are static assets: [`src/assets/fonts/`](../../src/assets/fonts/
 | Date       | Change                                       | PR   |
 | ---------- | -------------------------------------------- | ---- |
 | 2026-12-30 | Open Sans self-hosted, CSP `font-src 'self'` | #343 |
-| 2026-12-31 | E2E tests and this document                  | TBD  |
+| 2026-12-31 | E2E tests and this document                  | #347 |
