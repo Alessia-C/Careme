@@ -22,6 +22,9 @@
   --color-primary-600: #95b295;
   --color-primary-800: #779d77;
   --color-primary-900: #5f825f;
+  /* Background of the icon circle of the unavailable page. Pending design
+     sign-off, like the action colors below. */
+  --color-primary-tint: #eef3ee;
 
   /* Solid primary buttons: darker than the brand greens so white text passes
      4.5:1 (5.05:1 base, 6.08:1 hover, 7.46:1 press). Pending design sign-off. */

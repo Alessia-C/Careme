@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { apiFetch, UnauthorizedError } from './apiFetch';
+import {
+  apiFetch,
+  assertAvailable,
+  ServiceUnavailableError,
+  UnauthorizedError,
+} from './apiFetch';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -40,4 +45,37 @@ describe('apiFetch', () => {
 
     expect(response.status).toBe(status);
   });
+
+  it.each([502, 503, 504])(
+    'throws ServiceUnavailableError on %i',
+    async (status) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(new Response(null, { status })),
+      );
+
+      await expect(apiFetch('/api/products')).rejects.toBeInstanceOf(
+        ServiceUnavailableError,
+      );
+    },
+  );
+});
+
+describe('assertAvailable', () => {
+  it.each([502, 503, 504])('throws on %i', (status) => {
+    expect(() => assertAvailable(new Response(null, { status }))).toThrow(
+      ServiceUnavailableError,
+    );
+  });
+
+  // A 401 means "wrong credentials" on /api/auth/*: only apiFetch turns it into
+  // UnauthorizedError, so the shared check must leave it alone.
+  it.each([200, 204, 400, 401, 403, 404, 429, 500])(
+    'does not throw on %i',
+    (status) => {
+      expect(() =>
+        assertAvailable(new Response(null, { status })),
+      ).not.toThrow();
+    },
+  );
 });

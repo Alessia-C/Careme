@@ -1,5 +1,6 @@
 import express, { type Router } from 'express';
 import { notFound } from './http.js';
+import { maintenance } from './maintenance.js';
 import { errorHandler } from './sentry.js';
 
 interface CreateAppOptions {
@@ -21,9 +22,12 @@ export function createApp({ prefix, router, bodyLimit }: CreateAppOptions) {
   // prefix.
   app.set('case sensitive routing', true);
 
-  // Order matters: body parsing, then the routes, then the catch-all 404 and
-  // finally the error handler, which must be the last one. The limit is
-  // explicit: the bodies are a few hundred bytes.
+  // Order matters: the maintenance check first, so a closed site answers 503
+  // to everything (also unknown paths and bad bodies) before reading the
+  // request; then body parsing, the routes, the catch-all 404 and finally the
+  // error handler, which must be the last one. The limit is explicit: the
+  // bodies are a few hundred bytes.
+  app.use(maintenance);
   app.use(express.json({ limit: bodyLimit }));
   app.use(prefix, router);
   app.use(notFound);

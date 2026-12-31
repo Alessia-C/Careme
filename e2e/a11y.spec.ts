@@ -102,6 +102,32 @@ for (const { name, path, field } of publicPages) {
   });
 }
 
+// maintenance.html is static: no mock needed. It must stay usable when the app
+// is down, so it may not depend on anything outside our own origin.
+test('maintenance page has no serious a11y violations and no external request', async ({
+  page,
+  baseURL,
+}) => {
+  const origin = new URL(baseURL ?? '').origin;
+  const foreign: string[] = [];
+  page.on('request', (request) => {
+    const url = request.url();
+    // The Vercel toolbar on previews is not part of the page.
+    if (url.startsWith('data:') || new URL(url).hostname === 'vercel.live') {
+      return;
+    }
+    if (new URL(url).origin !== origin) foreign.push(url);
+  });
+
+  await page.goto('/maintenance.html');
+  await expect(
+    page.getByRole('heading', { level: 1, name: "We'll be back soon" }),
+  ).toBeVisible();
+
+  await expectNoSeriousViolations(page);
+  expect(foreign).toEqual([]);
+});
+
 test('privacy policy modal has no serious a11y violations', async ({
   page,
 }) => {

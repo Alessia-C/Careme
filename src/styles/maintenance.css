@@ -1,0 +1,103 @@
+/*
+ * Styles of maintenance.html, the static page served when the app cannot be
+ * loaded at all. It mirrors ServiceUnavailable.module.css: keep the two in
+ * step. It reuses the fonts and tokens, so it makes no request outside our own
+ * origin (CSP of #289).
+ */
+@import './fonts.css';
+@import './tokens.css';
+@import './base.css';
+
+/* The app sets no body margin either, but there the page is inside #root. */
+body {
+  margin: 0;
+}
+
+.page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-16);
+  background: var(--color-grey-100);
+}
+
+.card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-24);
+  padding: var(--space-40) var(--space-24);
+  border-radius: var(--radius-lg);
+  background: var(--color-white-100);
+  box-shadow: 0 1px 2px var(--color-black-20);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.icon-circle {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-primary-tint);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.eyebrow {
+  margin: 0;
+  font: var(--text-overline);
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+  color: var(--color-grey-900);
+}
+
+.title {
+  margin: 0;
+  /* The mobile title is the h2 size, but bold as the h1. */
+  font: var(--text-h2);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-h1);
+  color: var(--color-text-primary-black);
+}
+
+.description {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--color-grey-900);
+}
+
+.note {
+  margin: 0;
+  font: var(--text-caption);
+  letter-spacing: var(--tracking-caption);
+  color: var(--color-grey-900);
+}
+
+/* tablet = 768px, see the breakpoints in tokens.css */
+@media (min-width: 768px) {
+  .page {
+    padding: var(--space-24);
+  }
+
+  .card {
+    padding: var(--space-48) var(--space-32);
+  }
+
+  .title {
+    font: var(--text-h1);
+    letter-spacing: var(--tracking-h1);
+  }
+}

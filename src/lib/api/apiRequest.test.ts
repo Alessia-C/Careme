@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { UnauthorizedError } from './apiFetch';
+import { ServiceUnavailableError, UnauthorizedError } from './apiFetch';
 import { request, toFailure } from './apiRequest';
 
 afterEach(() => {
@@ -39,6 +39,24 @@ describe('request', () => {
     );
 
     await expect(request('/api/account')).rejects.toThrow(UnauthorizedError);
+  });
+
+  it('lets the ServiceUnavailableError of a 503 propagate', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(null, { status: 503 })),
+    );
+
+    await expect(request('/api/account')).rejects.toThrow(
+      ServiceUnavailableError,
+    );
+  });
+
+  it('leaves a 500 to the caller as a response', async () => {
+    const response = new Response(null, { status: 500 });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
+
+    expect(await request('/api/account')).toBe(response);
   });
 });
 

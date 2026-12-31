@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import usePrivacyStore from '@/stores/privacyStore';
+import useServiceStatusStore from '@/stores/serviceStatusStore';
 import RootLayout from './RootLayout';
 
 // Two pages under the root layout, so a navigation can be made between them.
@@ -63,5 +64,32 @@ describe('RootLayout privacy policy', () => {
       screen.getByRole('dialog', { name: 'Privacy Policy' }),
     ).toBeInTheDocument();
     act(() => usePrivacyStore.getState().close());
+  });
+});
+
+describe('RootLayout service status', () => {
+  afterEach(() => {
+    useServiceStatusStore.setState({ isUnavailable: false });
+  });
+
+  it('shows the page, not the app, once the service is flagged unavailable', () => {
+    renderRouter();
+    expect(screen.getByText('Login page')).toBeInTheDocument();
+
+    act(() => useServiceStatusStore.getState().markUnavailable());
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: "We'll be back soon" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Login page')).not.toBeInTheDocument();
+  });
+
+  it('shows the app while the service is available', () => {
+    renderRouter();
+
+    expect(screen.getByText('Login page')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: "We'll be back soon" }),
+    ).not.toBeInTheDocument();
   });
 });
