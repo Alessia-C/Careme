@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { requireCaptcha } from '../../_lib/captcha.js';
 import {
   sendTooManyRequests,
   withMethod,
@@ -20,6 +21,9 @@ async function handleRecover(
   // which emails are registered.
   if (typeof email !== 'string' || !validateEmail(email)) {
     return res.status(400).json({ message: 'Invalid email' });
+  }
+  if (!(await requireCaptcha(req, res, body.captchaToken))) {
+    return;
   }
 
   const supabase = createAnonClient();

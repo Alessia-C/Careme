@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { requireCaptcha } from '../../_lib/captcha.js';
 import {
   sendTooManyRequests,
   withMethod,
@@ -14,7 +15,7 @@ import {
 } from '../../../shared/validation.js';
 
 async function handleSignup(
-  _req: Request,
+  req: Request,
   res: Response,
   body: Record<string, unknown>,
 ) {
@@ -30,6 +31,9 @@ async function handleSignup(
   }
   if (typeof password !== 'string' || !validatePassword(password)) {
     return res.status(400).json({ message: PASSWORD_POLICY_MESSAGE });
+  }
+  if (!(await requireCaptcha(req, res, body.captchaToken))) {
+    return;
   }
 
   const supabase = createAnonClient();

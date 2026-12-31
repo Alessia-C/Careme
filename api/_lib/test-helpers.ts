@@ -33,6 +33,19 @@ export function stubSupabaseEnv() {
   vi.stubEnv('SUPABASE_ANON_KEY', 'anon-key');
 }
 
+// Cloudflare accepts every token. Returns the fetch fake, so a test can make
+// the verification fail. Pair it with vi.unstubAllEnvs() and
+// vi.unstubAllGlobals() in afterEach.
+export function stubCaptcha() {
+  vi.stubEnv('TURNSTILE_SECRET_KEY', 'test-secret');
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ success: true }),
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
 // Same kind of fake as makeReq: a partial Response, cast because the handlers
 // only call status, json, end and setHeader.
 export function makeRes() {
