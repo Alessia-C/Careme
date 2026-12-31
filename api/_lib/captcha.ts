@@ -1,4 +1,8 @@
 import type { Request, Response } from 'express';
+import {
+  CAPTCHA_FAILED_MESSAGE,
+  CAPTCHA_UNAVAILABLE_MESSAGE,
+} from '../../shared/captcha.js';
 import { reportError } from './sentry.js';
 import { isObject } from '../../shared/validation.js';
 
@@ -77,11 +81,9 @@ export async function requireCaptcha(
     return true;
   }
   if (result === 'unavailable') {
-    res.status(503).json({
-      message: 'Captcha verification is unavailable, please try again later',
-    });
+    res.status(503).json({ message: CAPTCHA_UNAVAILABLE_MESSAGE });
   } else {
-    res.status(400).json({ message: 'Captcha verification failed' });
+    res.status(400).json({ message: CAPTCHA_FAILED_MESSAGE });
   }
   return false;
 }

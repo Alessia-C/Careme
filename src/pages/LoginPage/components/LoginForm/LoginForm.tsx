@@ -4,7 +4,9 @@ import SubmitButton from '@/components/SubmitButton/SubmitButton';
 import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
 import Feedback from '@/components/Feedback/Feedback';
 import PasswordInput from '@/components/PasswordInput/PasswordInput';
+import Turnstile from '@/components/Turnstile/Turnstile';
 import ValidatedInput from '@/components/ValidatedInput/ValidatedInput';
+import { useCaptcha } from '@/hooks/useCaptcha/useCaptcha';
 import { useForm } from '@/hooks/useForm/useForm';
 import { useSubmit } from '@/hooks/useSubmit/useSubmit';
 import { login } from '@/lib/auth/authApi';
@@ -24,14 +26,23 @@ const LoginForm = () => {
     email: { validate: validateEmail, error: 'Enter a valid email address' },
     password: { validate: (password) => password.length > 0 },
   });
+  const captcha = useCaptcha();
   const setSession = useAuthStore((state) => state.setSession);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const passwordField = field('password');
   const { isSubmitting, errorReason, isInvalidAttempt, handleSubmit } =
     useSubmit({
-      isValid,
-      action: () => login({ email: values.email, password: values.password }),
+      isValid: isValid && captcha.hasToken,
+      action: async () => {
+        const result = await login({
+          email: values.email,
+          password: values.password,
+          captchaToken: captcha.token,
+        });
+        captcha.reset();
+        return result;
+      },
       onSuccess: (result) => {
         setSession(result.user, result.role, result.expiresAt);
         navigate(getSafeNextPath(searchParams.get('next')), { replace: true });
@@ -80,10 +91,11 @@ const LoginForm = () => {
             Forgot password?
           </Link>
         </div>
+        <Turnstile onToken={captcha.onToken} resetCount={captcha.resetCount} />
         <div className={authFormStyles.actions}>
           <SubmitButton
             label={isSubmitting ? 'Signing in…' : 'Sign in'}
-            isDisabled={!isValid}
+            isDisabled={!isValid || !captcha.hasToken}
             isSubmitting={isSubmitting}
           />
           <p className={authFormStyles.footerRow}>
