@@ -72,7 +72,15 @@ test('an unknown path shows "Page not found"', async ({ page }) => {
     route.fulfill({ status: 401, json: { message: 'No session' } }),
   );
 
-  await page.goto('/nowhere');
+  // Navigated to from inside the app, not with page.goto: on Vercel only a few
+  // paths are rewritten to index.html (vercel.json), so a direct request for an
+  // unknown path gets the 404 of Vercel and the app never loads.
+  await page.goto('/login');
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/nowhere');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
 
   await expect(
     page.getByRole('heading', { level: 1, name: 'Page not found' }),
