@@ -1,12 +1,26 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
-import { UnauthorizedError } from './apiFetch';
+import useServiceStatusStore from '@/stores/serviceStatusStore';
+import { ServiceUnavailableError, UnauthorizedError } from './apiFetch';
 import { handleUnauthorized } from './unauthorized';
 
 const DEFAULT_RETRIES = 3;
 
+// onError runs after the last retry, so a short 502 does not replace the app.
+// The store is read with getState because this file lives outside React.
+function handleServiceUnavailable(error: unknown) {
+  if (error instanceof ServiceUnavailableError) {
+    useServiceStatusStore.getState().markUnavailable();
+  }
+}
+
+function handleError(error: unknown) {
+  handleUnauthorized(error);
+  handleServiceUnavailable(error);
+}
+
 export const queryClient = new QueryClient({
-  queryCache: new QueryCache({ onError: handleUnauthorized }),
-  mutationCache: new MutationCache({ onError: handleUnauthorized }),
+  queryCache: new QueryCache({ onError: handleError }),
+  mutationCache: new MutationCache({ onError: handleError }),
   defaultOptions: {
     queries: {
       // Retrying a 401 cannot help: the session is gone.

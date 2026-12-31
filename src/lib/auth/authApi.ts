@@ -4,13 +4,28 @@ import {
   SAME_PASSWORD_MESSAGE,
   type Role,
 } from '@shared/validation';
+import { isServiceUnavailableStatus } from '@/lib/api/apiFetch';
 import { readMessage } from '@/lib/api/readMessage';
+import useServiceStatusStore from '@/stores/serviceStatusStore';
+
+// Plain fetch for every /api/auth/* call (a 401 here is not an expired
+// session, so apiFetch does not fit). A 502, 503 or 504 flags the service as
+// unavailable instead of throwing: the callers (mutateAsync in the session
+// hooks) rely on always getting a result, and the page that replaces the app
+// makes the "failed" message they show invisible.
+async function fetchAuth(...args: Parameters<typeof fetch>) {
+  const response = await fetch(...args);
+  if (isServiceUnavailableStatus(response.status)) {
+    useServiceStatusStore.getState().markUnavailable();
+  }
+  return response;
+}
 
 // Sends a JSON POST to the auth API. Resolves to null when no answer arrives
 // (offline, DNS, CORS): the callers report that as a failure.
 async function postJson(path: string, body: unknown): Promise<Response | null> {
   try {
-    return await fetch(path, {
+    return await fetchAuth(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -110,7 +125,7 @@ export type LoginResult =
 // this code. The browser stores it and sends it back on its own.
 export async function login(input: LoginInput): Promise<LoginResult> {
   try {
-    const response = await fetch('/api/auth/login', {
+    const response = await fetchAuth('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
@@ -142,7 +157,7 @@ export type LogoutResult = { ok: true } | { ok: false; reason: 'failed' };
 export async function logout(): Promise<LogoutResult> {
   try {
     // The API ignores the body but requires JSON: it is a CSRF defence.
-    const response = await fetch('/api/auth/logout', {
+    const response = await fetchAuth('/api/auth/logout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: '{}',
@@ -172,7 +187,7 @@ export type SessionResult =
 // Reads the HttpOnly cookie through the API: the token never reaches this code.
 export async function fetchSession(): Promise<SessionResult> {
   try {
-    const response = await fetch('/api/auth/me');
+    const response = await fetchAuth('/api/auth/me');
 
     if (response.status === 401 || response.status === 403) {
       return { ok: false, reason: 'no-session' };
@@ -201,7 +216,7 @@ export type RefreshResult =
 export async function refreshSession(): Promise<RefreshResult> {
   try {
     // The API ignores the body but requires JSON: it is a CSRF defence.
-    const response = await fetch('/api/auth/refresh', {
+    const response = await fetchAuth('/api/auth/refresh', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: '{}',

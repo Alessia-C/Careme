@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import useServiceStatusStore from '@/stores/serviceStatusStore';
 import {
   fetchSession,
   login,
@@ -446,5 +447,62 @@ describe('resetPassword', () => {
   it('returns failed when the network is down', async () => {
     mockFetch(new TypeError('Failed to fetch'));
     expect(await resetPassword(input)).toEqual({ ok: false, reason: 'failed' });
+  });
+});
+
+// These functions never throw: the callers (mutateAsync in the session hooks)
+// rely on always getting a result. A 502, 503 or 504 is reported through the
+// service status store instead, and the result stays the "failed" one.
+describe('service unavailable', () => {
+  const calls = {
+    signup: () => signup(input),
+    login: () => login({ email: input.email, password: input.password }),
+    logout: () => logout(),
+    fetchSession: () => fetchSession(),
+    refreshSession: () => refreshSession(),
+    requestPasswordReset: () => requestPasswordReset(input.email),
+    resetPassword: () =>
+      resetPassword({
+        accessToken: 'access',
+        refreshToken: 'refresh',
+        password: input.password,
+      }),
+  };
+
+  beforeEach(() => useServiceStatusStore.setState({ isUnavailable: false }));
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  describe.each(Object.entries(calls))('%s', (_name, call) => {
+    it.each([502, 503, 504])(
+      'flags the service and returns failed on %i',
+      async (status) => {
+        mockFetch(new Response(null, { status }));
+
+        expect(await call()).toEqual({ ok: false, reason: 'failed' });
+        expect(useServiceStatusStore.getState().isUnavailable).toBe(true);
+      },
+    );
+
+    it.each([400, 401, 403, 429, 500])(
+      'does not flag the service on %i',
+      async (status) => {
+        mockFetch(new Response(null, { status }));
+
+        await call();
+
+        expect(useServiceStatusStore.getState().isUnavailable).toBe(false);
+      },
+    );
+
+    it('does not flag the service when the network is down', async () => {
+      mockFetch(new TypeError('Failed to fetch'));
+
+      await call();
+
+      expect(useServiceStatusStore.getState().isUnavailable).toBe(false);
+    });
   });
 });
