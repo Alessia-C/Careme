@@ -44,6 +44,10 @@
     {
       "source": "/reset-password",
       "headers": [{ "key": "Referrer-Policy", "value": "no-referrer" }]
+    },
+    {
+      "source": "/maintenance.html",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
     }
   ],
   "git": {

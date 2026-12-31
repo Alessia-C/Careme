@@ -12,6 +12,18 @@ export default defineConfig({
       '@shared': fileURLToPath(new URL('./shared', import.meta.url)),
     },
   },
+  build: {
+    rollupOptions: {
+      // maintenance.html is a second page, with no script: it is served when
+      // the app cannot be loaded (Firewall redirect during an incident).
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        maintenance: fileURLToPath(
+          new URL('./maintenance.html', import.meta.url),
+        ),
+      },
+    },
+  },
   test: {
     include: [
       'src/**/*.{test,spec}.{ts,tsx}',
