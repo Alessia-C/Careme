@@ -36,6 +36,7 @@ None. The files are static assets: [`src/assets/fonts/`](../../src/assets/fonts/
 
 - Unit tests: [`src/styles/fonts.test.ts`](../../src/styles/fonts.test.ts) (no Google in `index.html` and `fonts.css`, both files and weights declared, license present), [`api/_lib/vercel-headers.test.ts`](../../api/_lib/vercel-headers.test.ts) (CSP and one-year cache for `/assets/`).
 - E2E tests: [`e2e/font.spec.ts`](../../e2e/font.spec.ts) (no request to Google; both files loaded; weights 300, 400, 600 and 700 and accented letters served by Open Sans). [`e2e/cookies.spec.ts`](../../e2e/cookies.spec.ts) also fails on any request to a foreign host.
+- Visual baselines: [`e2e/visual.spec.ts`](../../e2e/visual.spec.ts) passes against the existing Chromium baselines with the self-hosted font, none was updated (checked locally on macOS on 2026-12-31; CI on Linux is the reference).
 
 ## Open decisions
 
