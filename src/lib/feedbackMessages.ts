@@ -25,6 +25,10 @@ export const FEEDBACK_AUTO_CLOSE_MS = 8000;
 // a message on screen for every field.
 export const SUBMIT_HINT_MESSAGE = 'Complete the form correctly to continue.';
 
+// Said by a submit button of a form that is complete but still waits for the
+// security check: the reason is not a field the user can fix.
+export const CAPTCHA_PENDING_HINT = 'Waiting for the security check…';
+
 // Shown when a form is sent while it is not valid: the same words in every form.
 export const INVALID_FORM_FEEDBACK = {
   title: 'Validation Error',

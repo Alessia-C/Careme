@@ -35,6 +35,7 @@ export default defineConfig({
     environment: 'happy-dom',
     globals: true,
     setupFiles: './src/setupTests.ts',
+    env: { VITE_TURNSTILE_SITE_KEY: 'test-site-key' },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],

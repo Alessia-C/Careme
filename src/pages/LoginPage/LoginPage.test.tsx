@@ -6,6 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import useAuthStore from '@/stores/authStore';
 import LoginPage from './LoginPage';
 import { FEEDBACK_AUTO_CLOSE_MS } from '@/lib/feedbackMessages';
+import { stubTurnstile } from '@/lib/captcha/testTurnstile';
+import { CAPTCHA_PENDING_HINT } from '@/lib/feedbackMessages';
+import useServiceStatusStore from '@/stores/serviceStatusStore';
+import {
+  CAPTCHA_FAILED_MESSAGE,
+  CAPTCHA_UNAVAILABLE_MESSAGE,
+} from '@shared/captcha';
 import { PASSWORD_RESET_STATE } from '@/lib/auth/passwordResetState';
 
 const loginResponse = () =>
@@ -422,6 +429,7 @@ describe('LoginPage', () => {
     expect(JSON.parse(init.body)).toEqual({
       email: 'jane@example.com',
       password: 'any-password',
+      captchaToken: 'captcha-token',
     });
     const { user: sessionUser, role } = useAuthStore.getState();
     expect(sessionUser).toEqual({
@@ -506,6 +514,84 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Too many attempts',
     );
+  });
+
+  describe('captcha', () => {
+    let turnstile: ReturnType<typeof stubTurnstile>;
+
+    beforeEach(() => {
+      useServiceStatusStore.setState({ isUnavailable: false });
+      turnstile = stubTurnstile({ givesToken: true });
+    });
+
+    afterEach(() => turnstile.restore());
+
+    it('keeps the button disabled until the security check gives a token', async () => {
+      turnstile.restore();
+      turnstile = stubTurnstile({ givesToken: false });
+      const user = userEvent.setup();
+      renderPage();
+      await fillForm(user);
+
+      expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
+      expect(submitButton()).toHaveAccessibleDescription(CAPTCHA_PENDING_HINT);
+    });
+
+    it('does not call a refused submit a validation error when only the token is missing', async () => {
+      turnstile.restore();
+      turnstile = stubTurnstile({ givesToken: false });
+      const user = userEvent.setup();
+      renderPage();
+      await fillForm(user);
+      await user.click(submitButton());
+
+      expect(screen.queryByText('Validation Error')).not.toBeInTheDocument();
+    });
+
+    it('asks the widget for a new token after the submit', async () => {
+      fetchMock.mockResolvedValue(
+        Response.json({ message: CAPTCHA_FAILED_MESSAGE }, { status: 400 }),
+      );
+      const user = userEvent.setup();
+      renderPage();
+      await fillForm(user);
+      await user.click(submitButton());
+
+      await waitFor(() => expect(turnstile.reset).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(submitButton()).toBeEnabled());
+    });
+
+    it('says the security check did not pass', async () => {
+      fetchMock.mockResolvedValue(
+        Response.json({ message: CAPTCHA_FAILED_MESSAGE }, { status: 400 }),
+      );
+      const user = userEvent.setup();
+      renderPage();
+      await fillForm(user);
+      await user.click(submitButton());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'The security check did not pass',
+      );
+    });
+
+    it('says the security check is unavailable, without the outage page', async () => {
+      fetchMock.mockResolvedValue(
+        Response.json(
+          { message: CAPTCHA_UNAVAILABLE_MESSAGE },
+          { status: 503 },
+        ),
+      );
+      const user = userEvent.setup();
+      renderPage();
+      await fillForm(user);
+      await user.click(submitButton());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'We couldn’t run the security check',
+      );
+      expect(useServiceStatusStore.getState().isUnavailable).toBe(false);
+    });
   });
 
   it('shows a retry message on a network failure and allows a retry', async () => {

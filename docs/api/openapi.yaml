@@ -108,7 +108,9 @@ paths:
       summary: Registers a new user
       description: |
         **Creates a real user.** `role` and `status` cannot be set. A duplicate
-        email gets a generic `400`.
+        email gets a generic `400`. The captcha token is checked after the body
+        validation and before Supabase (`400` if it is missing or rejected, `503`
+        if Cloudflare cannot be asked).
       security: []
       requestBody:
         required: true
@@ -116,17 +118,19 @@ paths:
           application/json:
             schema:
               type: object
-              required: [firstName, lastName, email, password]
+              required: [firstName, lastName, email, password, captchaToken]
               properties:
                 firstName: { $ref: '#/components/schemas/PersonName' }
                 lastName: { $ref: '#/components/schemas/PersonName' }
                 email: { $ref: '#/components/schemas/Email' }
                 password: { $ref: '#/components/schemas/NewPassword' }
+                captchaToken: { $ref: '#/components/schemas/CaptchaToken' }
             example:
               firstName: Anna
               lastName: Rossi
               email: anna.rossi@example.com
               password: Valid123!
+              captchaToken: <token from the Turnstile widget>
       responses:
         '201':
           description: User created
@@ -138,7 +142,8 @@ paths:
           description: |
             `Missing or invalid request body`, `First name is required (max 50
             characters)` (same for the last name), `Invalid email`,
-            `Invalid password: ...` or `Unable to complete signup`
+            `Invalid password: ...`, `Captcha verification failed` or
+            `Unable to complete signup`
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
@@ -146,6 +151,7 @@ paths:
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/CaptchaUnavailable' }
 
   /api/auth/login:
     post:
@@ -155,6 +161,9 @@ paths:
       description: |
         The tokens are only in `Set-Cookie`; no cookie is set on an error. Unknown
         email and wrong password give the same `400`. A blocked user gets `403`.
+        The captcha token is checked after the body validation and before
+        Supabase (`400` if it is missing or rejected, `503` if Cloudflare cannot
+        be asked).
       security: []
       requestBody:
         required: true
@@ -162,13 +171,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [email, password]
+              required: [email, password, captchaToken]
               properties:
                 email: { $ref: '#/components/schemas/Email' }
                 password: { type: string, format: password }
+                captchaToken: { $ref: '#/components/schemas/CaptchaToken' }
             example:
               email: anna.rossi@example.com
               password: Valid123!
+              captchaToken: <token from the Turnstile widget>
       responses:
         '200':
           description: Logged in
@@ -185,7 +196,8 @@ paths:
         '400':
           description: |
             `Missing or invalid request body`, `Email and password are
-            required`, `Invalid email` or `Invalid email or password`
+            required`, `Invalid email`, `Captcha verification failed` or
+            `Invalid email or password`
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
@@ -198,6 +210,7 @@ paths:
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/CaptchaUnavailable' }
 
   /api/auth/refresh:
     post:
@@ -295,7 +308,9 @@ paths:
       summary: Emails a password reset link
       description: |
         **Sends a real email.** The answer is the same for a registered and an
-        unknown email.
+        unknown email. The captcha token is checked after the body validation and
+        before Supabase (`400` if it is missing or rejected, `503` if Cloudflare
+        cannot be asked).
       security: []
       requestBody:
         required: true
@@ -303,10 +318,13 @@ paths:
           application/json:
             schema:
               type: object
-              required: [email]
+              required: [email, captchaToken]
               properties:
                 email: { $ref: '#/components/schemas/Email' }
-            example: { email: anna.rossi@example.com }
+                captchaToken: { $ref: '#/components/schemas/CaptchaToken' }
+            example:
+              email: anna.rossi@example.com
+              captchaToken: <token from the Turnstile widget>
       responses:
         '200':
           description: Accepted, whether or not the email exists
@@ -316,7 +334,9 @@ paths:
               example:
                 message: If the email is registered, you will receive a link to reset your password
         '400':
-          description: '`Missing or invalid request body` or `Invalid email`'
+          description: |
+            `Missing or invalid request body`, `Invalid email` or
+            `Captcha verification failed`
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
@@ -324,6 +344,7 @@ paths:
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/CaptchaUnavailable' }
 
   /api/auth/reset:
     post:
@@ -1024,6 +1045,12 @@ components:
             note: Bought in May
 
   schemas:
+    CaptchaToken:
+      type: string
+      minLength: 1
+      description: |
+        Cloudflare Turnstile token from the widget on the page. Valid once and
+        for 300 seconds. Checked with Cloudflare `siteverify`.
     Message:
       type: object
       required: [message]
@@ -1159,6 +1186,14 @@ components:
           schema: { $ref: '#/components/schemas/Message' }
     UnsupportedMediaType:
       description: '`Content-Type must be application/json`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Message' }
+    CaptchaUnavailable:
+      description: |
+        `Captcha verification is unavailable, please try again later`: Cloudflare
+        is unreachable, too slow (5 s), answers badly or `TURNSTILE_SECRET_KEY` is
+        not set. Supabase is not called. Reported to Sentry.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Message' }

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   makeReq,
   makeRes,
+  stubCaptcha,
   stubSupabaseEnv,
   withErrorHandler,
 } from '../../_lib/test-helpers.js';
@@ -20,8 +21,10 @@ const validBody = {
   password: 'Valid123!',
   firstName: 'Test',
   lastName: 'User',
+  captchaToken: 'captcha-token',
 };
 
+let fetchMock: ReturnType<typeof stubCaptcha>;
 const handler = withErrorHandler(route);
 
 async function callHandler(method: string, body: unknown) {
@@ -32,6 +35,7 @@ async function callHandler(method: string, body: unknown) {
 
 beforeEach(() => {
   stubSupabaseEnv();
+  fetchMock = stubCaptcha();
   signUp.mockResolvedValue({
     data: { user: { identities: [{ id: '1' }] } },
     error: null,
@@ -41,6 +45,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.clearAllMocks();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe('POST /api/auth/signup - request shape', () => {
@@ -108,6 +113,62 @@ describe('POST /api/auth/signup - validation', () => {
       expect(signUp).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('POST /api/auth/signup - captcha', () => {
+  it.each([
+    ['missing', undefined],
+    ['not a string', 123],
+    ['empty', ''],
+  ])(
+    'should return a generic 400 and not call Supabase when the token is %s',
+    async (_label, captchaToken) => {
+      const res = await callHandler('POST', { ...validBody, captchaToken });
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        message: 'Captcha verification failed',
+      });
+      expect(signUp).not.toHaveBeenCalled();
+    },
+  );
+
+  it('should return a generic 400 and not call Supabase when Cloudflare rejects the token', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: false }),
+    });
+
+    const res = await callHandler('POST', validBody);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it('should return 503 and not call Supabase when Cloudflare cannot be reached', async () => {
+    fetchMock.mockRejectedValue(new Error('network down'));
+
+    const res = await callHandler('POST', validBody);
+
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it('should check the body before calling Cloudflare', async () => {
+    const res = await callHandler('POST', {
+      ...validBody,
+      email: 'no-at-sign',
+    });
+
+    expect(res.json).toHaveBeenCalledWith({ message: 'Invalid email' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('should not send the token to Supabase', async () => {
+    await callHandler('POST', validBody);
+
+    expect(JSON.stringify(signUp.mock.calls)).not.toContain('captcha-token');
+  });
 });
 
 describe('POST /api/auth/signup - successful signup', () => {

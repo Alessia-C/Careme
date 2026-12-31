@@ -1,4 +1,22 @@
-import type { Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page } from '@playwright/test';
+
+// Automated WCAG 2 A and AA scan (issue #92). Only critical and serious
+// violations fail the test: the manual checks are listed in
+// docs/features/accessibility-audit.md.
+export async function expectNoSeriousViolations(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  const serious = violations
+    .filter(({ impact }) => impact === 'critical' || impact === 'serious')
+    .map(({ id, impact, nodes }) => ({
+      id,
+      impact,
+      targets: nodes.map((node) => node.target.join(' ')),
+    }));
+  expect(serious, 'critical/serious axe violations').toEqual([]);
+}
 
 // The app asks GET /api/auth/me on every page load to restore the session.
 // Without a mock the request would hit the static preview server, not the API.

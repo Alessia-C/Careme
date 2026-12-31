@@ -10,6 +10,10 @@ import {
   signup,
 } from './authApi';
 import {
+  CAPTCHA_FAILED_MESSAGE,
+  CAPTCHA_UNAVAILABLE_MESSAGE,
+} from '@shared/captcha';
+import {
   PASSWORD_POLICY_MESSAGE,
   SAME_PASSWORD_MESSAGE,
 } from '@shared/validation';
@@ -19,6 +23,7 @@ const input = {
   lastName: 'Doe',
   email: 'jane@example.com',
   password: 'Str0ng!pass',
+  captchaToken: 'captcha-token',
 };
 
 const mockFetch = (response: Response | Error) => {
@@ -36,7 +41,7 @@ describe('signup', () => {
     vi.unstubAllGlobals();
   });
 
-  it('posts only the four signup fields as JSON', async () => {
+  it('posts only the five signup fields as JSON', async () => {
     const fetchMock = mockFetch(new Response(null, { status: 201 }));
 
     await signup(input);
@@ -70,7 +75,11 @@ describe('signup', () => {
 });
 
 describe('login', () => {
-  const credentials = { email: 'jane@example.com', password: 'secret' };
+  const credentials = {
+    email: 'jane@example.com',
+    password: 'secret',
+    captchaToken: 'captcha-token',
+  };
   const loginBody = {
     message: 'Login successful',
     user: {
@@ -87,7 +96,7 @@ describe('login', () => {
     vi.unstubAllGlobals();
   });
 
-  it('posts only email and password as JSON', async () => {
+  it('posts only email, password and captcha token as JSON', async () => {
     const fetchMock = mockFetch(Response.json(loginBody));
 
     await login(credentials);
@@ -324,28 +333,44 @@ describe('requestPasswordReset', () => {
     vi.unstubAllGlobals();
   });
 
-  it('posts only the email as JSON', async () => {
+  it('posts only the email and the captcha token as JSON', async () => {
     const fetchMock = mockFetch(new Response(null, { status: 200 }));
 
-    await requestPasswordReset('jane@example.com');
+    await requestPasswordReset({
+      email: 'jane@example.com',
+      captchaToken: 'captcha-token',
+    });
 
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/recover', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'jane@example.com' }),
+      body: JSON.stringify({
+        email: 'jane@example.com',
+        captchaToken: 'captcha-token',
+      }),
     });
   });
 
   it('returns ok on 200, whether or not the email is registered', async () => {
     mockFetch(Response.json({ message: 'If the email is registered' }));
-    expect(await requestPasswordReset('ghost@example.com')).toEqual({
+    expect(
+      await requestPasswordReset({
+        email: 'ghost@example.com',
+        captchaToken: 'captcha-token',
+      }),
+    ).toEqual({
       ok: true,
     });
   });
 
   it('returns rate-limited on 429', async () => {
     mockFetch(new Response(null, { status: 429 }));
-    expect(await requestPasswordReset('jane@example.com')).toEqual({
+    expect(
+      await requestPasswordReset({
+        email: 'jane@example.com',
+        captchaToken: 'captcha-token',
+      }),
+    ).toEqual({
       ok: false,
       reason: 'rate-limited',
     });
@@ -353,7 +378,12 @@ describe('requestPasswordReset', () => {
 
   it.each([400, 500])('returns failed on %i', async (status) => {
     mockFetch(new Response(null, { status }));
-    expect(await requestPasswordReset('jane@example.com')).toEqual({
+    expect(
+      await requestPasswordReset({
+        email: 'jane@example.com',
+        captchaToken: 'captcha-token',
+      }),
+    ).toEqual({
       ok: false,
       reason: 'failed',
     });
@@ -361,7 +391,12 @@ describe('requestPasswordReset', () => {
 
   it('returns failed when the network is down', async () => {
     mockFetch(new TypeError('Failed to fetch'));
-    expect(await requestPasswordReset('jane@example.com')).toEqual({
+    expect(
+      await requestPasswordReset({
+        email: 'jane@example.com',
+        captchaToken: 'captcha-token',
+      }),
+    ).toEqual({
       ok: false,
       reason: 'failed',
     });
@@ -456,11 +491,20 @@ describe('resetPassword', () => {
 describe('service unavailable', () => {
   const calls = {
     signup: () => signup(input),
-    login: () => login({ email: input.email, password: input.password }),
+    login: () =>
+      login({
+        email: input.email,
+        password: input.password,
+        captchaToken: input.captchaToken,
+      }),
     logout: () => logout(),
     fetchSession: () => fetchSession(),
     refreshSession: () => refreshSession(),
-    requestPasswordReset: () => requestPasswordReset(input.email),
+    requestPasswordReset: () =>
+      requestPasswordReset({
+        email: input.email,
+        captchaToken: input.captchaToken,
+      }),
     resetPassword: () =>
       resetPassword({
         accessToken: 'access',
@@ -503,6 +547,79 @@ describe('service unavailable', () => {
       await call();
 
       expect(useServiceStatusStore.getState().isUnavailable).toBe(false);
+    });
+  });
+});
+
+describe('captcha failures', () => {
+  const calls = {
+    signup: () => signup(input),
+    login: () =>
+      login({
+        email: input.email,
+        password: input.password,
+        captchaToken: input.captchaToken,
+      }),
+    requestPasswordReset: () =>
+      requestPasswordReset({
+        email: input.email,
+        captchaToken: input.captchaToken,
+      }),
+  };
+
+  beforeEach(() => useServiceStatusStore.setState({ isUnavailable: false }));
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  describe.each(Object.entries(calls))('%s', (_name, call) => {
+    it('returns captcha-failed on the 400 of the captcha', async () => {
+      mockFetch(
+        Response.json({ message: CAPTCHA_FAILED_MESSAGE }, { status: 400 }),
+      );
+
+      expect(await call()).toEqual({ ok: false, reason: 'captcha-failed' });
+    });
+
+    // The page must not be replaced by the outage page when only the captcha
+    // check is down: the user can try again.
+    it('returns captcha-unavailable on the 503 of the captcha without flagging the service', async () => {
+      mockFetch(
+        Response.json(
+          { message: CAPTCHA_UNAVAILABLE_MESSAGE },
+          { status: 503 },
+        ),
+      );
+
+      expect(await call()).toEqual({
+        ok: false,
+        reason: 'captcha-unavailable',
+      });
+      expect(useServiceStatusStore.getState().isUnavailable).toBe(false);
+    });
+
+    it('still flags the service on any other 503', async () => {
+      mockFetch(
+        Response.json(
+          { message: 'Service under maintenance, please try again later' },
+          { status: 503 },
+        ),
+      );
+
+      expect(await call()).toEqual({ ok: false, reason: 'failed' });
+      expect(useServiceStatusStore.getState().isUnavailable).toBe(true);
+    });
+  });
+
+  it('keeps the invalid-credentials reason for a login 400 with another message', async () => {
+    mockFetch(
+      Response.json({ message: 'Invalid email or password' }, { status: 400 }),
+    );
+
+    expect(await calls.login()).toEqual({
+      ok: false,
+      reason: 'invalid-credentials',
     });
   });
 });

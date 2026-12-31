@@ -1,24 +1,11 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from './test';
-import { mockAdminSession, mockNoSession, mockSession } from './helpers';
-
-// Automated WCAG 2 A and AA scan (issue #92). Only critical and serious
-// violations fail the test: the manual checks are listed in
-// docs/features/accessibility-audit.md.
-async function expectNoSeriousViolations(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const serious = violations
-    .filter(({ impact }) => impact === 'critical' || impact === 'serious')
-    .map(({ id, impact, nodes }) => ({
-      id,
-      impact,
-      targets: nodes.map((node) => node.target.join(' ')),
-    }));
-  expect(serious, 'critical/serious axe violations').toEqual([]);
-}
+import {
+  expectNoSeriousViolations,
+  mockAdminSession,
+  mockNoSession,
+  mockSession,
+} from './helpers';
 
 const product = {
   id: '11111111-1111-4111-8111-111111111111',

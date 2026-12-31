@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   makeReq,
   makeRes,
+  stubCaptcha,
   stubSupabaseEnv,
   withErrorHandler,
 } from '../../_lib/test-helpers.js';
@@ -25,11 +26,16 @@ const { logSecurityEvent } = vi.hoisted(() => ({
 
 vi.mock('../../_lib/security-events.js', () => ({ logSecurityEvent }));
 
-const validBody = { email: 'test@example.com' };
+const validBody = {
+  email: 'test@example.com',
+  captchaToken: 'captcha-token',
+};
 const GENERIC_RESPONSE = {
   message:
     'If the email is registered, you will receive a link to reset your password',
 };
+
+let fetchMock: ReturnType<typeof stubCaptcha>;
 
 const handler = withErrorHandler(route);
 
@@ -41,6 +47,7 @@ async function callHandler(method: string, body: unknown) {
 
 beforeEach(() => {
   stubSupabaseEnv();
+  fetchMock = stubCaptcha();
   vi.stubEnv('APP_URL', 'https://careme.example.com');
   resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
 });
@@ -48,6 +55,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.clearAllMocks();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe('POST /api/auth/recover - request shape', () => {
@@ -88,6 +96,57 @@ describe('POST /api/auth/recover - validation', () => {
   );
 });
 
+describe('POST /api/auth/recover - captcha', () => {
+  it.each([
+    ['missing', undefined],
+    ['not a string', 123],
+    ['empty', ''],
+  ])(
+    'should return a generic 400 and not call Supabase when the token is %s',
+    async (_label, captchaToken) => {
+      const res = await callHandler('POST', { ...validBody, captchaToken });
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        message: 'Captcha verification failed',
+      });
+      expect(resetPasswordForEmail).not.toHaveBeenCalled();
+      expect(logSecurityEvent).not.toHaveBeenCalled();
+    },
+  );
+
+  it('should return a generic 400 and not call Supabase when Cloudflare rejects the token', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: false }),
+    });
+
+    const res = await callHandler('POST', validBody);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+
+  it('should return 503 and not call Supabase when Cloudflare cannot be reached', async () => {
+    fetchMock.mockRejectedValue(new Error('network down'));
+
+    const res = await callHandler('POST', validBody);
+
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+
+  it('should check the email before calling Cloudflare', async () => {
+    const res = await callHandler('POST', {
+      ...validBody,
+      email: 'no-at-sign',
+    });
+
+    expect(res.json).toHaveBeenCalledWith({ message: 'Invalid email' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe('POST /api/auth/recover - successful request', () => {
   it('should return the generic 200 for a valid email', async () => {
     const res = await callHandler('POST', validBody);
@@ -97,7 +156,7 @@ describe('POST /api/auth/recover - successful request', () => {
   });
 
   it('should normalize the email and send the link to the app reset page', async () => {
-    await callHandler('POST', { email: '  Test@Example.COM ' });
+    await callHandler('POST', { ...validBody, email: '  Test@Example.COM ' });
 
     expect(resetPasswordForEmail).toHaveBeenCalledTimes(1);
     expect(resetPasswordForEmail).toHaveBeenCalledWith('test@example.com', {
@@ -123,6 +182,7 @@ describe('POST /api/auth/recover - successful request', () => {
     // not add any difference of its own.
     const registered = await callHandler('POST', validBody);
     const unknown = await callHandler('POST', {
+      ...validBody,
       email: 'nobody@example.com',
     });
 
@@ -195,7 +255,7 @@ describe('POST /api/auth/recover - security log', () => {
   });
 
   it('should log the same for an email that is not registered', async () => {
-    await callHandler('POST', { email: 'nobody@example.com' });
+    await callHandler('POST', { ...validBody, email: 'nobody@example.com' });
 
     expect(logSecurityEvent).toHaveBeenCalledWith(
       expect.anything(),

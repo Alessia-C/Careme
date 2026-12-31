@@ -5,6 +5,7 @@ import {
   revokeSessionBestEffort,
   setSessionCookies,
 } from '../../_lib/auth.js';
+import { requireCaptcha } from '../../_lib/captcha.js';
 import {
   sendTooManyRequests,
   withMethod,
@@ -38,6 +39,9 @@ async function handleLogin(
   }
   if (!validateEmail(email)) {
     return res.status(400).json({ message: 'Invalid email' });
+  }
+  if (!(await requireCaptcha(req, res, body.captchaToken))) {
+    return;
   }
 
   const supabase = createAnonClient();

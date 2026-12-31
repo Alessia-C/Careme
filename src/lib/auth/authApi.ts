@@ -1,4 +1,8 @@
 import {
+  CAPTCHA_FAILED_MESSAGE,
+  CAPTCHA_UNAVAILABLE_MESSAGE,
+} from '@shared/captcha';
+import {
   isRole,
   PASSWORD_POLICY_MESSAGE,
   SAME_PASSWORD_MESSAGE,
@@ -8,14 +12,39 @@ import { isServiceUnavailableStatus } from '@/lib/api/apiFetch';
 import { readMessage } from '@/lib/api/readMessage';
 import useServiceStatusStore from '@/stores/serviceStatusStore';
 
+export type CaptchaReason = 'captcha-failed' | 'captcha-unavailable';
+
+// Login, signup and recover answer a captcha failure with a 400 or a 503 of
+// their own, told apart from the other ones by the message. The body is read
+// from a clone, so the caller can still read it.
+async function readCaptchaReason(
+  response: Response,
+): Promise<CaptchaReason | null> {
+  if (response.status !== 400 && response.status !== 503) {
+    return null;
+  }
+  const message = await readMessage(response.clone());
+  if (response.status === 400 && message === CAPTCHA_FAILED_MESSAGE) {
+    return 'captcha-failed';
+  }
+  if (response.status === 503 && message === CAPTCHA_UNAVAILABLE_MESSAGE) {
+    return 'captcha-unavailable';
+  }
+  return null;
+}
+
 // Plain fetch for every /api/auth/* call (a 401 here is not an expired
 // session, so apiFetch does not fit). A 502, 503 or 504 flags the service as
 // unavailable instead of throwing: the callers (mutateAsync in the session
 // hooks) rely on always getting a result, and the page that replaces the app
-// makes the "failed" message they show invisible.
+// makes the "failed" message they show invisible. The 503 of the captcha is
+// the exception: the form reports it and the user can try again.
 async function fetchAuth(...args: Parameters<typeof fetch>) {
   const response = await fetch(...args);
-  if (isServiceUnavailableStatus(response.status)) {
+  if (
+    isServiceUnavailableStatus(response.status) &&
+    (await readCaptchaReason(response)) !== 'captcha-unavailable'
+  ) {
     useServiceStatusStore.getState().markUnavailable();
   }
   return response;
@@ -50,18 +79,24 @@ export interface SignupInput {
   lastName: string;
   email: string;
   password: string;
+  captchaToken: string;
 }
 
 // The API answers duplicate emails with the same generic 400 as other
 // failures (anti-enumeration), so the UI cannot tell them apart: only the
 // rate limit needs a different message.
 export type SignupResult =
-  { ok: true } | { ok: false; reason: 'rate-limited' | 'failed' };
+  | { ok: true }
+  | { ok: false; reason: 'rate-limited' | 'failed' | CaptchaReason };
 
 export async function signup(input: SignupInput): Promise<SignupResult> {
   const response = await postJson('/api/auth/signup', input);
   if (response?.ok) {
     return { ok: true };
+  }
+  const captchaReason = response && (await readCaptchaReason(response));
+  if (captchaReason) {
+    return { ok: false, reason: captchaReason };
   }
   if (response?.status === 429) {
     return { ok: false, reason: 'rate-limited' };
@@ -108,6 +143,7 @@ function parseSession(body: unknown) {
 export interface LoginInput {
   email: string;
   password: string;
+  captchaToken: string;
 }
 
 // 400 (wrong credentials) and 403 (blocked or unconfirmed account) share one
@@ -119,7 +155,10 @@ export type LoginResult =
       role: Role;
       expiresAt: number;
     }
-  | { ok: false; reason: 'invalid-credentials' | 'rate-limited' | 'failed' };
+  | {
+      ok: false;
+      reason: 'invalid-credentials' | 'rate-limited' | 'failed' | CaptchaReason;
+    };
 
 // The session itself is an HttpOnly cookie set by the API: it never reaches
 // this code. The browser stores it and sends it back on its own.
@@ -131,6 +170,11 @@ export async function login(input: LoginInput): Promise<LoginResult> {
       body: JSON.stringify(input),
     });
 
+    // Before the 400 below: the captcha 400 is not about the credentials.
+    const captchaReason = await readCaptchaReason(response);
+    if (captchaReason) {
+      return { ok: false, reason: captchaReason };
+    }
     if (response.status === 400 || response.status === 403) {
       return { ok: false, reason: 'invalid-credentials' };
     }
@@ -239,17 +283,27 @@ export async function refreshSession(): Promise<RefreshResult> {
   }
 }
 
+export interface PasswordRecoveryInput {
+  email: string;
+  captchaToken: string;
+}
+
 export type PasswordRecoveryResult =
-  { ok: true } | { ok: false; reason: 'rate-limited' | 'failed' };
+  | { ok: true }
+  | { ok: false; reason: 'rate-limited' | 'failed' | CaptchaReason };
 
 // The API answers the same whether or not the email is registered, so the UI
 // has nothing to tell apart except the rate limit and the failures.
 export async function requestPasswordReset(
-  email: string,
+  input: PasswordRecoveryInput,
 ): Promise<PasswordRecoveryResult> {
-  const response = await postJson('/api/auth/recover', { email });
+  const response = await postJson('/api/auth/recover', input);
   if (response?.ok) {
     return { ok: true };
+  }
+  const captchaReason = response && (await readCaptchaReason(response));
+  if (captchaReason) {
+    return { ok: false, reason: captchaReason };
   }
   if (response?.status === 429) {
     return { ok: false, reason: 'rate-limited' };

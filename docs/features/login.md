@@ -14,18 +14,21 @@ Lets an existing user sign in to Careme with email and password. The session is 
 
 1. The user opens `/login`, directly or because [`ProtectedRoute`](../../src/routes/ProtectedRoute/ProtectedRoute.tsx) redirected them there from a protected page (the URL then carries `?next=<original path>`). The page uses the same layout as the signup page. The document title is "Login – Careme" and the heading is "Sign in to your account".
 2. The form has two fields: Email\* and Password\* (with a show/hide toggle). Below them there are:
+   - the Turnstile security check, see [Captcha](captcha.md);
    - a "Forgot password?" link to `/forgot-password` (see [Password recovery](password-recovery.md));
    - the "Sign in" button;
    - the text "You don’t have an account?" with a "Go to the registration" link to `/signup`.
 3. Validation:
    - Email shows "Enter a valid email address" only after the field has been blurred. It uses the same email check as signup.
    - Password only has to be non-empty. The signup password policy is not applied and no requirements checklist is shown; an empty password is marked as invalid after blur.
-4. The "Sign in" button is disabled until the email is valid and the password is not empty.
-5. On submit the page sends `POST /api/auth/login` with `email` and `password`. While the request is in progress the button is disabled and its label is "Signing in…". A second submit is ignored.
+4. The "Sign in" button is disabled until the email is valid, the password is not empty and the security check has given a token.
+5. On submit the page sends `POST /api/auth/login` with `email`, `password` and `captchaToken`. While the request is in progress the button is disabled and its label is "Signing in…". A second submit is ignored.
 6. On success the user (`id`, `email`) and the role from the response are stored in the in-memory auth store, and the app navigates (history entry replaced, so Back does not return to the form) to the `next` path, or to `/` when `next` is missing or not a safe path.
 7. On failure the form stays on screen with the entered values and an error `Feedback` (role alert) titled "Something went wrong" above the fields. The button is enabled again so the user can retry:
    - `400` or `403`: "Invalid email or password."
    - `429`: "Too many attempts. Please wait a moment and try again."
+   - captcha `400`: "The security check did not pass. Please try again."
+   - captcha `503`: "We couldn’t run the security check. Please try again in a moment." (the outage page is not shown)
    - any other non-2xx status, a network error, or a `200` whose body does not contain a valid user and role: "We couldn’t complete your request. Please try again."
 8. If the auth store already holds a session when `/login` renders, the user is redirected to `/` (history entry replaced) without seeing the form.
 9. After a [logout](logout.md) (also one done in another tab) the user arrives with a navigation state `{ signedOut: true, confirmed: boolean }`. The page moves the keyboard focus to the `h1` and shows a `Feedback` above the form, read together with the title through `aria-describedby` on the `h1`:
@@ -40,14 +43,14 @@ Lets an existing user sign in to Careme with email and password. The session is 
 ## Business rules
 
 - Wrong credentials (`400`) and blocked or unconfirmed accounts (`403`) show the same generic message, so the UI never reveals whether an email is registered or what state the account is in.
-- The only errors with their own message are the rate limit (`429`) and the generic "try again" message for network or server failures.
+- The only errors with their own message are the rate limit (`429`), the two captcha failures and the generic "try again" message for network or server failures.
 - After login the user is sent to `next` only if it is an internal path: it must start with `/` and must not start with `//` or `/\`. Anything else (another origin, protocol-relative URL) is ignored and the user goes to `/`. This avoids an open redirect. The rule lives in [`src/lib/auth/redirect.ts`](../../src/lib/auth/redirect.ts) (`getSafeNextPath`).
 - The role returned by the API is only a hint for the UI. Authorization is always enforced by the API and RLS.
 - After a page reload the session is restored from the cookie before the page renders: see [Session restore](session-restore.md). If that check fails, `/login` shows an error message.
 
 ## Data
 
-The page reads and writes no table directly. The API authenticates through Supabase Auth, checks the profile status with `is_active()` and reads `profiles.role` (see [`docs/api/auth-login.md`](../api/auth-login.md)). The frontend never talks to Supabase directly: the request goes through [`src/lib/auth/authApi.ts`](../../src/lib/auth/authApi.ts), whose `login()` returns `{ ok: true, user: { id, email }, role }` or `{ ok: false, reason: 'invalid-credentials' | 'rate-limited' | 'failed' }`.
+The page reads and writes no table directly. The API authenticates through Supabase Auth, checks the profile status with `is_active()` and reads `profiles.role` (see [`docs/api/auth-login.md`](../api/auth-login.md)). The frontend never talks to Supabase directly: the request goes through [`src/lib/auth/authApi.ts`](../../src/lib/auth/authApi.ts), whose `login()` returns `{ ok: true, user: { id, email }, role }` or `{ ok: false, reason: 'invalid-credentials' | 'rate-limited' | 'failed' | 'captcha-failed' | 'captcha-unavailable' }`. The captcha `400` is checked before the generic `400`, so it is not shown as "Invalid email or password".
 
 The access token is stored by the browser in the `__Host-sb-access-token` cookie (`HttpOnly`, `Secure` except under `vercel dev`, `SameSite=Strict`, `Path=/`, `Max-Age` equal to the token's `expires_in`). The refresh token is stored in the `__Secure-sb-refresh-token` cookie (`HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, no `Max-Age`: a session cookie) and never exposed to scripts; see [Session renewal](session-renewal.md). The login response also returns `expires_at`, kept in the store. The in-memory auth store ([`src/stores/authStore.ts`](../../src/stores/authStore.ts)) keeps only the user and the role.
 
@@ -57,17 +60,19 @@ The access token is stored by the browser in the `__Host-sb-access-token` cookie
 - The token is in an HttpOnly cookie, so scripts (and any XSS) cannot read it. `SameSite=Strict` is the CSRF protection: the browser does not send the cookie on cross-site requests.
 - The password is held only in component state and sent only in the request body.
 - A `blocked` user cannot log in: the API answers `403` and sets no cookie. The UI shows the same generic message as for wrong credentials.
-- Nothing privileged is writable from this feature: the form sends only `email` and `password`.
+- The captcha slows down automated guessing of passwords; it does not replace Supabase's rate limit.
+- Nothing privileged is writable from this feature: the form sends only `email`, `password` and `captchaToken`.
 
 ## Tests
 
 - Unit tests:
   - [`src/pages/LoginPage/LoginPage.test.tsx`](../../src/pages/LoginPage/LoginPage.test.tsx): form and signup link, "Forgot password?" link, button disabled/enabled, no signup password policy, inline errors after blur, request and session stored, `next` honored, external `next` ignored, redirect when already authenticated, signed-out message and focus after a logout (and none on a normal visit), close button, `aria-describedby`, unconfirmed alert without timer, password reset notice, progress state, rate-limit message, network failure and retry.
+  - [`src/components/Turnstile/Turnstile.test.tsx`](../../src/components/Turnstile/Turnstile.test.tsx), [`src/hooks/useCaptcha/useCaptcha.test.tsx`](../../src/hooks/useCaptcha/useCaptcha.test.tsx): the widget and the token state; the login tests cover the disabled button without a token, the token in the request and the two captcha errors.
   - [`src/lib/auth/redirect.test.ts`](../../src/lib/auth/redirect.test.ts): `getSafeNextPath` with internal and unsafe paths.
   - [`src/lib/auth/authApi.test.ts`](../../src/lib/auth/authApi.test.ts): `login()` status mapping and response validation.
   - [`src/router.test.tsx`](../../src/router.test.tsx): unauthenticated access to a protected page redirects to `/login?next=...`.
   - [`api/auth/login.test.ts`](../../api/auth/login.test.ts) and [`api/_lib/auth.test.ts`](../../api/_lib/auth.test.ts): the cookie, the body without tokens, and `withAuth` accepting the cookie.
-- E2E tests: None.
+- E2E tests: [`e2e/captcha.spec.ts`](../../e2e/captcha.spec.ts) (shared with signup and recovery, see [Captcha](captcha.md#tests)): real widget with the Cloudflare test key and the API mocked; button enabled by the token, token sent, new submit after a failure, captcha `503` keeps the form (no outage page), axe check. [`e2e/security-review.spec.ts`](../../e2e/security-review.spec.ts): `POST /api/auth/login` without a token is a generic `400`.
 
 ## Open decisions
 
@@ -81,3 +86,4 @@ The access token is stored by the browser in the `__Host-sb-access-token` cookie
 | 2026-10-25 | Initial implementation                                                       | TBD     |
 | 2026-11-30 | "Forgot password?" links to the recovery page; notice after a password reset | Pending |
 | 2026-12-29 | Desktop: the photo no longer makes the page scroll (shared `AuthLayout`)     | Pending |
+| 2026-12-31 | Cloudflare Turnstile security check on the form (#303)                       | Pending |

@@ -1,9 +1,14 @@
 import { Link } from 'react-router';
 import SubmitButton from '@/components/SubmitButton/SubmitButton';
-import { INVALID_FORM_FEEDBACK } from '@/lib/feedbackMessages';
+import {
+  CAPTCHA_PENDING_HINT,
+  INVALID_FORM_FEEDBACK,
+} from '@/lib/feedbackMessages';
 import Feedback from '@/components/Feedback/Feedback';
+import Turnstile from '@/components/Turnstile/Turnstile';
 import ValidatedInput from '@/components/ValidatedInput/ValidatedInput';
 import authFormStyles from '@/components/AuthLayout/AuthForm.module.css';
+import { useCaptcha } from '@/hooks/useCaptcha/useCaptcha';
 import { useForm } from '@/hooks/useForm/useForm';
 import { useSubmit } from '@/hooks/useSubmit/useSubmit';
 import { requestPasswordReset } from '@/lib/auth/authApi';
@@ -18,16 +23,26 @@ const ForgotPasswordForm = ({ onSuccess }: ForgotPasswordFormProps) => {
   const { values, isValid, field } = useForm({
     email: { validate: validateEmail, error: 'Enter a valid email address' },
   });
+  const captcha = useCaptcha();
+  // Only the token is missing: the form itself has nothing to fix.
+  const isWaitingForCaptcha = isValid && !captcha.hasToken;
   const { isSubmitting, errorReason, isInvalidAttempt, handleSubmit } =
     useSubmit({
-      isValid,
-      action: () => requestPasswordReset(values.email),
+      isValid: isValid && captcha.hasToken,
+      action: async () => {
+        const result = await requestPasswordReset({
+          email: values.email,
+          captchaToken: captcha.token,
+        });
+        captcha.reset();
+        return result;
+      },
       onSuccess,
     });
 
   return (
     <>
-      {isInvalidAttempt && (
+      {isInvalidAttempt && !isWaitingForCaptcha && (
         <Feedback status="error" {...INVALID_FORM_FEEDBACK} />
       )}
       {errorReason && (
@@ -51,11 +66,13 @@ const ForgotPasswordForm = ({ onSuccess }: ForgotPasswordFormProps) => {
           required
           field={field('email')}
         />
+        <Turnstile onToken={captcha.onToken} resetCount={captcha.resetCount} />
         <div className={authFormStyles.actions}>
           <SubmitButton
             label={isSubmitting ? 'Sending…' : 'Send reset link'}
-            isDisabled={!isValid}
+            isDisabled={!isValid || !captcha.hasToken}
             isSubmitting={isSubmitting}
+            hint={isWaitingForCaptcha ? CAPTCHA_PENDING_HINT : undefined}
           />
           <p className={authFormStyles.footerRow}>
             Remembered your password?{' '}

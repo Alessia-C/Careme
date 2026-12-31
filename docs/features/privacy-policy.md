@@ -29,6 +29,8 @@ The user can read the privacy policy from the signup form, the footers and the p
 - There is one modal, mounted in `RootLayout`, and one store (`stores/privacyStore.ts`) that says whether it is open. It is not inside the profile drawer because a dialog inside another dialog lets its events reach the outer one.
 - Opening the policy never submits or resets a form.
 
+- Third party: Cloudflare Turnstile is the only third-party service of the app. Its script and iframe load from `https://challenges.cloudflare.com` only on `/login`, `/signup` and `/forgot-password`, as a security check of the forms (see [Login](captcha.md)), and the visitor's browser talks to Cloudflare there. The modal text and the [personal data inventory](../legal/data-inventory.md) do not mention it yet (see Open decisions). Careme sends Cloudflare the captcha token and the visitor's IP from the server (`siteverify`).
+
 ## Data
 
 None.
@@ -46,12 +48,14 @@ None.
 ## Open decisions
 
 - A legal review is not planned: the policy is enough for a study project, not for a public service. Before a real release it needs a controller, a contact, a minimum age and the regions of the providers.
+- Cloudflare Turnstile (#303): the policy text and the data inventory do not name Cloudflare yet, nor say what it receives from the visitor. What Cloudflare collects and what it stores in the browser with the production key is not verified: to check with the production key and Cloudflare's own notice before release.
 - The auth pages' visual baselines include the new footer: the screenshots must be updated (`@visual` tests) where they are generated.
 
 ## Changelog
 
-| Date       | Change                                    | PR   |
-| ---------- | ----------------------------------------- | ---- |
-| 2026-12-30 | Modal with a placeholder text, 4 entries  | #342 |
-| 2026-12-30 | Policy text, data inventory, note warning | #342 |
-| 2026-12-30 | Required checkbox on signup               | #342 |
+| Date       | Change                                    | PR      |
+| ---------- | ----------------------------------------- | ------- |
+| 2026-12-30 | Modal with a placeholder text, 4 entries  | #342    |
+| 2026-12-30 | Policy text, data inventory, note warning | #342    |
+| 2026-12-30 | Required checkbox on signup               | #342    |
+| 2026-12-31 | Third party: Cloudflare Turnstile (#303)  | Pending |

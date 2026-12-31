@@ -12,7 +12,7 @@ Checks, with direct requests to the API, that one user cannot read or change the
 
 ## Behavior
 
-`e2e/security-review.spec.ts` logs in with two test accounts (the user A and the user B, both with role `user`) through `POST /api/auth/login`, each in its own request context so their cookies never mix, and then sends the requests that the app itself would never send. Every scenario states the answer it expects and fails if the API answers anything else.
+`e2e/security-review.spec.ts` logs in with two test accounts (the user A and the user B, both with role `user`) through `POST /api/auth/login` (the request carries a `captchaToken`, see below), each in its own request context so their cookies never mix, and then sends the requests that the app itself would never send. Every scenario states the answer it expects and fails if the API answers anything else.
 
 Run it against `vercel dev` on your machine, never in CI:
 
@@ -25,6 +25,7 @@ The credentials of the two accounts are read from `SECURITY_USER_A_EMAIL`, `SECU
 
 ## Business rules
 
+- Since issue [#303](https://github.com/Alessia-C/Careme/issues/303) `POST /api/auth/login` needs a `captchaToken`. The spec sends a fixed dummy token, which only works if the server runs with the public Turnstile test secret (`1x0000000000000000000000000000000AA`, the value in `.env.example`). With a real secret the login of the review would answer `400` `Captcha verification failed`.
 - A scenario that is not refused as expected is a security gap: it blocks the release and gets its own issue. It is never recorded as an accepted limit.
 - The review never uses the service role: it acts with the JWT of real users, like a client of the API.
 - A scenario that could do damage when its check is missing is built so that the failure is visible and harmless: empty body, id of a user that does not exist, never the id of a real account.
@@ -43,27 +44,28 @@ The only write is one product, named `security-review-issue-95`, created by the 
 
 Run of 2026-12-20 against `vercel dev` (`http://localhost:3000`) on a development laptop, Chromium, `--workers=1`. The shared Supabase project was used, so the result is valid for the code of the branch and for the current database rules, not for a deployed preview or production.
 
-| Scenario                                                               | Expected answer                                              | Result        |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------ | ------------- |
-| `GET /api/products/:id` of a product of another user                   | `404` `Product not found`                                    | Pass          |
-| `PUT /api/products/:id` of a product of another user                   | `404`; the owner still sees the old values                   | Pass          |
-| `DELETE /api/products/:id` of a product of another user                | `404`; the product is still there for the owner              | Pass          |
-| `GET /api/users/:id` of another user, as a `user`                      | `403` `Admin access required`                                | Pass          |
-| `PUT /api/users/:id` of another user, as a `user`, without `status`    | `403` (not `400`); the profile of the other user is the same | Pass          |
-| `GET /api/users`, as a `user`                                          | `403` `Admin access required`                                | Pass          |
-| `POST /api/users` with an empty body, as a `user`                      | `403` (not `400`: nothing is read or created)                | Pass          |
-| `PUT /api/users/:id` of a missing user, as a `user`                    | `403` (not `404`)                                            | Pass          |
-| `DELETE /api/users/:id` of a missing user, as a `user`                 | `403` (not `404`)                                            | Pass          |
-| `POST /api/auth/reset` with a token that is not a JWT                  | `400` `Invalid or expired link`                              | Pass          |
-| `POST /api/auth/reset` with an expired recovery token                  | `400` `Invalid or expired link`                              | Pass          |
-| `POST /api/auth/reset` with a recovery token with a forged signature   | `400` `Invalid or expired link`                              | Pass          |
-| `POST /api/auth/reset` with a token of a normal login (`amr` password) | `400` `Invalid or expired link`                              | Pass          |
-| An admin deletes another admin, `DELETE /api/users/:id`                | `403` `Admin accounts cannot be deleted`                     | Pass (manual) |
-| An admin deletes their own account, `DELETE /api/users/:id`            | `403` `You cannot delete your own account`                   | Pass (manual) |
-| An admin deletes their own account, `DELETE /api/account`              | `403` `Admins cannot delete their own account`               | Pass (manual) |
-| A user blocked by an admin uses a session opened before the block      | `403` on every protected call                                | Pass (manual) |
-| A user banned on Supabase logs out                                     | `401`, cookies cleared (it was `500`, fixed in #291)         | Pass (manual) |
-| A blocked user starts a new login                                      | `403`, no cookie                                             | Not run       |
+| Scenario                                                                               | Expected answer                                                                 | Result        |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------- |
+| `GET /api/products/:id` of a product of another user                                   | `404` `Product not found`                                                       | Pass          |
+| `PUT /api/products/:id` of a product of another user                                   | `404`; the owner still sees the old values                                      | Pass          |
+| `DELETE /api/products/:id` of a product of another user                                | `404`; the product is still there for the owner                                 | Pass          |
+| `GET /api/users/:id` of another user, as a `user`                                      | `403` `Admin access required`                                                   | Pass          |
+| `PUT /api/users/:id` of another user, as a `user`, without `status`                    | `403` (not `400`); the profile of the other user is the same                    | Pass          |
+| `GET /api/users`, as a `user`                                                          | `403` `Admin access required`                                                   | Pass          |
+| `POST /api/users` with an empty body, as a `user`                                      | `403` (not `400`: nothing is read or created)                                   | Pass          |
+| `PUT /api/users/:id` of a missing user, as a `user`                                    | `403` (not `404`)                                                               | Pass          |
+| `DELETE /api/users/:id` of a missing user, as a `user`                                 | `403` (not `404`)                                                               | Pass          |
+| `POST /api/auth/reset` with a token that is not a JWT                                  | `400` `Invalid or expired link`                                                 | Pass          |
+| `POST /api/auth/reset` with an expired recovery token                                  | `400` `Invalid or expired link`                                                 | Pass          |
+| `POST /api/auth/reset` with a recovery token with a forged signature                   | `400` `Invalid or expired link`                                                 | Pass          |
+| `POST /api/auth/reset` with a token of a normal login (`amr` password)                 | `400` `Invalid or expired link`                                                 | Pass          |
+| An admin deletes another admin, `DELETE /api/users/:id`                                | `403` `Admin accounts cannot be deleted`                                        | Pass (manual) |
+| An admin deletes their own account, `DELETE /api/users/:id`                            | `403` `You cannot delete your own account`                                      | Pass (manual) |
+| An admin deletes their own account, `DELETE /api/account`                              | `403` `Admins cannot delete their own account`                                  | Pass (manual) |
+| A user blocked by an admin uses a session opened before the block                      | `403` on every protected call                                                   | Pass (manual) |
+| A user banned on Supabase logs out                                                     | `401`, cookies cleared (it was `500`, fixed in #291)                            | Pass (manual) |
+| A blocked user starts a new login                                                      | `403`, no cookie                                                                | Not run       |
+| `POST /api/auth/login`, `/signup` and `/recover` without `captchaToken` (valid bodies) | `400` `Captcha verification failed`, the same for the three; nothing is written | Not run       |
 
 The rows marked "manual" were run by hand on 2026-12-29 (see "Manual run of 2026-12-29" below), not by the Playwright spec, so they are not repeatable yet.
 
@@ -98,7 +100,8 @@ What the results do not cover:
 
 ## Changelog
 
-| Date       | Change                                                                             | PR   |
-| ---------- | ---------------------------------------------------------------------------------- | ---- |
-| 2026-12-20 | Scenarios on products, users and reset token; first results                        | #282 |
-| 2026-12-29 | Manual results for admin deletion and blocked users; logout of a banned user fixed | #291 |
+| Date       | Change                                                                                            | PR      |
+| ---------- | ------------------------------------------------------------------------------------------------- | ------- |
+| 2026-12-20 | Scenarios on products, users and reset token; first results                                       | #282    |
+| 2026-12-29 | Manual results for admin deletion and blocked users; logout of a banned user fixed                | #291    |
+| 2026-12-31 | Login with a `captchaToken`; scenario "no token = 400" on login, signup and recover (not run yet) | Pending |

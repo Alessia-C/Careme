@@ -21,6 +21,9 @@ const CSP_HEADER = 'Content-Security-Policy-Report-Only';
 // The Sentry ingest host of the project (the DSN host, not a secret). vercel.json
 // cannot read env vars, so the host is written there: change both together.
 const SENTRY_INGEST = 'https://o4512216560107520.ingest.de.sentry.io';
+// Cloudflare Turnstile (the captcha of login, signup and recover): its script
+// and the iframe of the widget.
+const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
 function headersOf(source: string): Record<string, string> {
   const rule = config.headers.find((item) => item.source === source);
@@ -63,7 +66,7 @@ describe('security headers in vercel.json', () => {
     expect(csp).toBeDefined();
     expect(directive(csp, 'default-src')).toEqual(["'self'"]);
     expect(directive(csp, 'frame-ancestors')).toEqual(["'none'"]);
-    expect(directive(csp, 'script-src')).toEqual(["'self'"]);
+    expect(directive(csp, 'script-src')).toEqual(["'self'", TURNSTILE_ORIGIN]);
     expect(directive(csp, 'base-uri')).toEqual(["'self'"]);
     expect(directive(csp, 'form-action')).toEqual(["'self'"]);
     expect(csp).not.toContain("'unsafe-inline'");
@@ -77,6 +80,16 @@ describe('security headers in vercel.json', () => {
     expect(directive(csp, 'style-src')).toEqual(["'self'"]);
     expect(directive(csp, 'font-src')).toEqual(["'self'"]);
     expect(csp).not.toMatch(/googleapis|gstatic/);
+  });
+
+  it('allows Turnstile to load its script and its iframe, and nothing else', () => {
+    const csp = all()[CSP_HEADER];
+
+    expect(directive(csp, 'script-src')).toContain(TURNSTILE_ORIGIN);
+    expect(directive(csp, 'frame-src')).toEqual([TURNSTILE_ORIGIN]);
+    for (const name of ['default-src', 'connect-src', 'img-src', 'style-src']) {
+      expect(directive(csp, name)).not.toContain(TURNSTILE_ORIGIN);
+    }
   });
 
   it('caches the fingerprinted files in /assets for a year', () => {
