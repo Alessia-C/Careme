@@ -1,9 +1,11 @@
-/* Mobile card height. flex: none stops the card from growing to fill the page
-   (the page is at least 100dvh tall). */
+/* Mobile card height: it grows with its content between 80vh and 85vh.
+   flex: none stops the card from growing to fill the page (the page is at
+   least 100dvh tall). */
 @media (max-width: 900px) {
   .signupPanel {
     flex: none;
-    height: 80vh;
+    min-height: 80vh;
+    max-height: 85vh;
   }
 }
 
