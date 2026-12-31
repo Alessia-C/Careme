@@ -16,13 +16,14 @@ Automated WCAG 2 A and AA scans and keyboard-only tests of the key screens, plus
 
 [`e2e/a11y.spec.ts`](../../e2e/a11y.spec.ts) opens each screen with mocked API responses and runs axe (`@axe-core/playwright`) with the tags `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa`. The test fails on any `critical` or `serious` violation and prints the rule and the selectors.
 
-| Screen or state                                | Session |
-| ---------------------------------------------- | ------- |
-| Login, signup, forgot password, reset password | none    |
-| Product list                                   | user    |
-| Product detail drawer, product update drawer   | user    |
-| Profile drawer                                 | user    |
-| User list, user detail drawer                  | admin   |
+| Screen or state                                                                                                         | Session |
+| ----------------------------------------------------------------------------------------------------------------------- | ------- |
+| Login, signup, forgot password, reset password                                                                          | none    |
+| Login, signup and forgot password with the Turnstile widget loaded ([`e2e/captcha.spec.ts`](../../e2e/captcha.spec.ts)) | none    |
+| Product list                                                                                                            | user    |
+| Product detail drawer, product update drawer                                                                            | user    |
+| Profile drawer                                                                                                          | user    |
+| User list, user detail drawer                                                                                           | admin   |
 
 ### Keyboard
 
@@ -40,6 +41,11 @@ Found in the audit of the profile drawer (#77) and listed in the issue, but alre
 - "Save Changes" is `aria-disabled` and not `disabled` while the form is invalid (`SubmitButton`), so it can be reached with Tab and its description says why.
 - The password form shows the "Validation Error" summary, like the profile form.
 - "Saving…" is announced by a live region in `FormActions`.
+
+### Captcha widget (issue [#303](https://github.com/Alessia-C/Careme/issues/303))
+
+- The errors of the security check (`The security check did not pass…`, `We couldn’t run the security check…`, `Security check not available`) are shown with the `Feedback` component, which announces them with `role="alert"`.
+- [`e2e/captcha.spec.ts`](../../e2e/captcha.spec.ts) runs the axe scan on the three pages with the real widget loaded (Cloudflare test key, token already given) and fails on any `critical` or `serious` violation. The widget is invisible in `interaction-only` mode, so a visible challenge is not scanned.
 
 ### Fixed in this audit
 
@@ -67,7 +73,7 @@ None.
 
 ## Tests
 
-- E2E tests: [`e2e/a11y.spec.ts`](../../e2e/a11y.spec.ts), [`e2e/keyboard.spec.ts`](../../e2e/keyboard.spec.ts)
+- E2E tests: [`e2e/a11y.spec.ts`](../../e2e/a11y.spec.ts), [`e2e/keyboard.spec.ts`](../../e2e/keyboard.spec.ts), [`e2e/captcha.spec.ts`](../../e2e/captcha.spec.ts) (axe with the widget)
 - Unit tests of the fixes: [`UserBadge.test.tsx`](../../src/routes/AppLayout/components/UserBadge/UserBadge.test.tsx), [`DangerZoneSection.test.tsx`](../../src/routes/AppLayout/components/ProfileDrawer/components/DangerZoneSection/DangerZoneSection.test.tsx), [`AppHeader.test.tsx`](../../src/routes/AppLayout/components/AppHeader/AppHeader.test.tsx), [`ProfileDrawer.test.tsx`](../../src/routes/AppLayout/components/ProfileDrawer/ProfileDrawer.test.tsx)
 
 ## Manual checks still to do
@@ -80,6 +86,7 @@ None of these can be automated with the current tools. They are for a person.
 - [ ] Focus after closing the profile drawer in Firefox and Safari (the keyboard test covers it in the three engines, but not with a screen reader).
 - [ ] `ProductDetailDrawer`: focus after closing with "Discard" (covered by the keyboard test in the update flow).
 - [ ] Zoom at 200% and 400% on the drawers and the auth pages.
+- [ ] The Turnstile widget on login, signup and forgot password, by keyboard and with a screen reader, including a visible challenge (it can be forced with the Cloudflare test keys that ask for an interaction). Not done yet.
 - [ ] The `moderate` and `minor` axe findings, if wanted.
 
 ## Open decisions
@@ -92,6 +99,7 @@ None of these can be automated with the current tools. They are for a person.
 
 ## Changelog
 
-| Date       | Change                                                    | PR  |
-| ---------- | --------------------------------------------------------- | --- |
-| 2026-12-19 | Axe scan and keyboard tests, fixes for the first findings | —   |
+| Date       | Change                                                            | PR      |
+| ---------- | ----------------------------------------------------------------- | ------- |
+| 2026-12-19 | Axe scan and keyboard tests, fixes for the first findings         | —       |
+| 2026-12-31 | Axe scan with the Turnstile widget on the three auth forms (#303) | Pending |

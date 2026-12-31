@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, request } from '@playwright/test';
 import type { APIRequestContext } from '@playwright/test';
+import { CAPTCHA_FAILED_MESSAGE } from '../shared/captcha';
 import { BYPASS_STATE_PATH } from './global-setup';
 
 // Security review of a deployment (issue #95). `test` comes from
@@ -80,8 +81,10 @@ async function loginAs(
     baseURL,
     storageState: BYPASS_STATE_PATH,
   });
+  // The server of the review uses the Turnstile test secret, which accepts any
+  // token that is not empty.
   const response = await context.post('/api/auth/login', {
-    data: { email, password },
+    data: { email, password, captchaToken: 'security-review-token' },
   });
   if (!response.ok()) {
     await context.dispose();
@@ -387,4 +390,43 @@ test.describe('@security password reset with a bad token', () => {
     expect(response.status()).toBe(400);
     expect(await response.json()).toEqual(INVALID_LINK);
   });
+});
+
+test.describe('@security captcha on the public auth endpoints', () => {
+  // Valid for each endpoint, so that the refusal comes from the token. The
+  // captcha is checked before Supabase is called: nothing is written.
+  const bodies = {
+    '/api/auth/login': { email: 'nobody@example.com', password: 'Valid123!' },
+    '/api/auth/signup': {
+      email: 'nobody@example.com',
+      password: 'Valid123!',
+      firstName: 'No',
+      lastName: 'Body',
+    },
+    '/api/auth/recover': { email: 'nobody@example.com' },
+  };
+
+  let anonymous: APIRequestContext;
+
+  test.beforeAll(async ({ baseURL }) => {
+    anonymous = await request.newContext({
+      baseURL: baseURL ?? '',
+      storageState: BYPASS_STATE_PATH,
+    });
+  });
+
+  test.afterAll(async () => {
+    await anonymous.dispose();
+  });
+
+  for (const [path, data] of Object.entries(bodies)) {
+    test(`${path} without a token is a generic 400`, async () => {
+      const response = await anonymous.post(path, { data });
+
+      expect(response.status()).toBe(400);
+      expect(await response.json()).toEqual({
+        message: CAPTCHA_FAILED_MESSAGE,
+      });
+    });
+  }
 });

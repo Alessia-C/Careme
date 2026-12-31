@@ -1,5 +1,6 @@
 import { test, expect } from './test';
 import { isOwnCspViolation } from './csp-violations';
+import { captchaForms } from './captcha-forms';
 import { mockNoSession } from './helpers';
 
 // What vercel.json adds: the local preview server has neither the rewrites nor
@@ -42,21 +43,27 @@ for (const path of ['/login', '/api/health']) {
   });
 }
 
-test('the login page loads with no CSP violation in the console', async ({
-  page,
-}) => {
-  await mockNoSession(page);
-  const violations: string[] = [];
-  page.on('console', (message) => {
-    const source = message.location().url;
-    if (isOwnCspViolation(message.text(), source)) {
-      // The source tells a message of the app from one of an injected script.
-      violations.push(`${message.text()} [source: ${source}]`);
-    }
+// The three pages with the Turnstile widget: the console is read once the
+// widget has given a token (the button is enabled), so the script-src and
+// frame-src of the CSP have taken part in the check.
+for (const form of captchaForms) {
+  test(`${form.path} loads with no CSP violation in the console`, async ({
+    page,
+  }) => {
+    await mockNoSession(page);
+    const violations: string[] = [];
+    page.on('console', (message) => {
+      const source = message.location().url;
+      if (isOwnCspViolation(message.text(), source)) {
+        // The source tells a message of the app from one of an injected script.
+        violations.push(`${message.text()} [source: ${source}]`);
+      }
+    });
+
+    await page.goto(form.path);
+    await form.fill(page);
+    await expect(page.getByRole('button', { name: form.submit })).toBeEnabled();
+
+    expect(violations).toEqual([]);
   });
-
-  await page.goto('/login');
-  await expect(page.getByRole('heading').first()).toBeVisible();
-
-  expect(violations).toEqual([]);
-});
+}

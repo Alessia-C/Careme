@@ -38,6 +38,9 @@ export default defineConfig({
     ? undefined
     : {
         command: 'npm run build && npm run preview -- --host 127.0.0.1',
+        // The public Turnstile test site key: its widget hands out a token
+        // without a challenge, and the API is mocked in these tests.
+        env: { VITE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA' },
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
