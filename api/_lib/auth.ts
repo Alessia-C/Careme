@@ -14,7 +14,7 @@ import { sendTooManyRequests, withObjectBody, type Handler } from './http.js';
 import { reportError } from './sentry.js';
 import {
   createAnonClient,
-  createAuthClient,
+  type AuthClient,
   createUserClient,
   isRateLimitError,
 } from './supabase.js';
@@ -309,7 +309,7 @@ type RevokeOptions = {
 // Sentry (supabase-js returns errors instead of throwing, nobody would see it
 // otherwise) and not turned into a 500.
 export async function revokeSessionBestEffort(
-  supabase: ReturnType<typeof createAuthClient>,
+  supabase: AuthClient,
   accessToken: string,
   {
     scope = 'local',

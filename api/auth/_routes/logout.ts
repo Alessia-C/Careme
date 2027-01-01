@@ -5,7 +5,11 @@ import {
   withObjectBody,
 } from '../../_lib/http.js';
 import { getForwardedIp } from '../../_lib/security-events.js';
-import { createAuthClient, isRateLimitError } from '../../_lib/supabase.js';
+import {
+  createAuthClient,
+  isRateLimitError,
+  type AuthClient,
+} from '../../_lib/supabase.js';
 import {
   clearSessionCookies,
   getAccessToken,
@@ -13,8 +17,6 @@ import {
   isInvalidSessionError,
   isRefreshTokenInvalid,
 } from '../../_lib/auth.js';
-
-type AuthClient = ReturnType<typeof createAuthClient>;
 
 // The refresh cookie outlives the access token, and Supabase would keep
 // honouring it, so it is swapped for a fresh access token that can be revoked.
@@ -61,8 +63,9 @@ async function handleLogout(req: Request, res: Response) {
   const supabase = createAuthClient(getForwardedIp(req));
 
   // The server keeps no session, so Supabase must be told which token to
-  // revoke. Despite the "admin" namespace this only sends the caller's own JWT:
-  // the anon client is enough and the service role key is not needed.
+  // revoke. Despite the "admin" namespace this only sends the caller's own JWT
+  // and the service role key is not needed. The secret key of this client only
+  // forwards the client IP, and it never acts in place of the caller's token.
   // 'local' revokes only this session, not the user's other devices.
   let error = null;
   if (accessToken) {

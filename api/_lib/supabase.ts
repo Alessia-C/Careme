@@ -96,12 +96,20 @@ export function createAuthClient(ip: string | null) {
       updateUser: (...args: Parameters<typeof auth.updateUser>) =>
         auth.updateUser(...args),
       admin: {
-        signOut: (...args: Parameters<typeof auth.admin.signOut>) =>
-          auth.admin.signOut(...args),
+        // Without a JWT the library would send the secret key as the bearer, so
+        // the guard lives here and not in every caller.
+        signOut: (...args: Parameters<typeof auth.admin.signOut>) => {
+          if (!args[0]) {
+            throw new Error('admin.signOut needs the JWT of the session');
+          }
+          return auth.admin.signOut(...args);
+        },
       },
     },
   };
 }
+
+export type AuthClient = ReturnType<typeof createAuthClient>;
 
 type NewAuthUser = { email: string; firstName: string; lastName: string };
 

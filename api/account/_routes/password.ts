@@ -16,7 +16,11 @@ import {
   getForwardedIp,
   logSecurityEvent,
 } from '../../_lib/security-events.js';
-import { createAuthClient, isRateLimitError } from '../../_lib/supabase.js';
+import {
+  createAuthClient,
+  isRateLimitError,
+  type AuthClient,
+} from '../../_lib/supabase.js';
 import {
   PASSWORD_POLICY_MESSAGE,
   SAME_PASSWORD_MESSAGE,
@@ -27,8 +31,6 @@ const WRONG_PASSWORD_MESSAGE = 'Current password is incorrect';
 
 // Supabase reports these only after the credentials were verified.
 const FORBIDDEN_CODES = ['user_banned', 'email_not_confirmed'];
-
-type AuthClient = ReturnType<typeof createAuthClient>;
 
 // The errors of updateUser that the user can fix. Anything else, a request to
 // reauthenticate or a missing current password included, is a fault of this code

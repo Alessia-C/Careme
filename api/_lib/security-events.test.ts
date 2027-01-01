@@ -76,6 +76,16 @@ describe('getForwardedIp', () => {
     expect(getForwardedIp(req)).toBe('203.0.113.77');
   });
 
+  it('should accept an IPv6 address', () => {
+    const req = makeReq(
+      'POST',
+      {},
+      { 'x-vercel-forwarded-for': '2001:db8::1' },
+    );
+
+    expect(getForwardedIp(req)).toBe('2001:db8::1');
+  });
+
   it('should not read x-forwarded-for or x-real-ip', () => {
     const req = makeReq(
       'POST',

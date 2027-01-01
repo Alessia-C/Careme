@@ -15,6 +15,7 @@ import {
 } from '../../_lib/security-events.js';
 import {
   createAuthClient,
+  type AuthClient,
   createUserClient,
   isRateLimitError,
 } from '../../_lib/supabase.js';
@@ -39,8 +40,6 @@ const RECOVERY_SESSION_MAX_AGE_SECONDS = 15 * 60;
 
 // Tolerance for a clock that is slightly ahead of this server's.
 const CLOCK_SKEW_SECONDS = 60;
-
-type AuthClient = ReturnType<typeof createAuthClient>;
 
 // An unknown, expired or revoked session comes back as a 4xx from Supabase (the
 // exact status and code vary), so any 4xx counts as a bad link. Rate limits are

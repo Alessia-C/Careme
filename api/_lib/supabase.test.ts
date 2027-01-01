@@ -127,6 +127,20 @@ describe('createAuthClient', () => {
     expect(auth.updateUser).toHaveBeenCalledWith({ password: 'Valid123!' });
   });
 
+  // Without a JWT the library would send the secret key as the bearer.
+  it.each(['', undefined])(
+    'should refuse to sign out with the JWT %j',
+    (jwt) => {
+      const client = createAuthClient(null);
+
+      // The cast is the point: a token read from a cookie may be undefined.
+      expect(() => client.auth.admin.signOut(jwt as string)).toThrow(
+        'admin.signOut needs the JWT of the session',
+      );
+      expect(auth.admin.signOut).not.toHaveBeenCalled();
+    },
+  );
+
   it.each(['SUPABASE_URL', 'SUPABASE_SECRET_KEY'])(
     'should throw when %s is missing',
     (name) => {
