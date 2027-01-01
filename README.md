@@ -81,11 +81,12 @@ cp .env.example .env.local
 
 Then fill in `.env.local` with the values from the Supabase dashboard, under **Project Settings → API**:
 
-| Supabase dashboard | Variable(s) in `.env.local` |
-| ------------------ | --------------------------- |
-| Project URL        | `SUPABASE_URL`              |
-| `anon` public key  | `SUPABASE_ANON_KEY`         |
-| `service_role` key | `SUPABASE_SERVICE_ROLE_KEY` |
+| Supabase dashboard                       | Variable(s) in `.env.local` |
+| ---------------------------------------- | --------------------------- |
+| Project URL                              | `SUPABASE_URL`              |
+| `anon` public key                        | `SUPABASE_ANON_KEY`         |
+| `service_role` key                       | `SUPABASE_SERVICE_ROLE_KEY` |
+| Secret key (`sb_secret_…`, **API Keys**) | `SUPABASE_SECRET_KEY`       |
 
 If the project is already linked on Vercel, `vercel env pull .env.local` downloads the same values instead.
 

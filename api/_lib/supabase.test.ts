@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createAdminClient,
   createAnonClient,
+  createAuthClient,
   createUserClient,
   isRateLimitError,
   sendQueryError,
@@ -58,6 +59,114 @@ describe('createAnonClient', () => {
       { auth: { persistSession: false, autoRefreshToken: false } },
     );
   });
+});
+
+describe('createAuthClient', () => {
+  const auth = {
+    signUp: vi.fn(),
+    signInWithPassword: vi.fn(),
+    resetPasswordForEmail: vi.fn(),
+    refreshSession: vi.fn(),
+    setSession: vi.fn(),
+    updateUser: vi.fn(),
+    admin: { signOut: vi.fn(), deleteUser: vi.fn() },
+  };
+
+  beforeEach(() => {
+    createClient.mockReturnValue({ auth, from: vi.fn(), rpc: vi.fn() });
+  });
+
+  it('should build the client with the secret key and the IP of the caller', () => {
+    createAuthClient('203.0.113.7');
+
+    expect(createClient).toHaveBeenCalledWith(
+      'https://example.supabase.co',
+      'secret-key',
+      {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { headers: { 'Sb-Forwarded-For': '203.0.113.7' } },
+      },
+    );
+  });
+
+  // Every request builds its own client: a module-level cache would give a user
+  // the address of the one who came before.
+  it('should send each caller its own IP', () => {
+    createAuthClient('203.0.113.7');
+    createAuthClient('198.51.100.9');
+
+    const headers = createClient.mock.calls.map(
+      ([, , options]) => options.global.headers,
+    );
+    expect(headers).toEqual([
+      { 'Sb-Forwarded-For': '203.0.113.7' },
+      { 'Sb-Forwarded-For': '198.51.100.9' },
+    ]);
+  });
+
+  it('should send no header when the IP is unknown', () => {
+    createAuthClient(null);
+
+    expect(createClient).toHaveBeenCalledWith(
+      'https://example.supabase.co',
+      'secret-key',
+      expect.objectContaining({ global: { headers: {} } }),
+    );
+  });
+
+  // The secret key bypasses RLS: no query and no other admin call may be
+  // reachable from the client.
+  it('should expose only the Auth calls the public endpoints use', () => {
+    const client = createAuthClient('203.0.113.7');
+
+    expect(Object.keys(client)).toEqual(['auth']);
+    expect(Object.keys(client.auth)).toEqual([
+      'signUp',
+      'signInWithPassword',
+      'resetPasswordForEmail',
+      'refreshSession',
+      'setSession',
+      'updateUser',
+      'admin',
+    ]);
+    expect(Object.keys(client.auth.admin)).toEqual(['signOut']);
+  });
+
+  it('should pass the arguments to the Auth client', () => {
+    const client = createAuthClient(null);
+
+    client.auth.admin.signOut('user-jwt', 'local');
+    client.auth.updateUser({ password: 'Valid123!' });
+
+    expect(auth.admin.signOut).toHaveBeenCalledWith('user-jwt', 'local');
+    expect(auth.updateUser).toHaveBeenCalledWith({ password: 'Valid123!' });
+  });
+
+  // Without a JWT the library would send the secret key as the bearer.
+  it.each(['', undefined])(
+    'should refuse to sign out with the JWT %j',
+    (jwt) => {
+      const client = createAuthClient(null);
+
+      // The cast is the point: a token read from a cookie may be undefined.
+      expect(() => client.auth.admin.signOut(jwt as string)).toThrow(
+        'admin.signOut needs the JWT of the session',
+      );
+      expect(auth.admin.signOut).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['SUPABASE_URL', 'SUPABASE_SECRET_KEY'])(
+    'should throw when %s is missing',
+    (name) => {
+      vi.stubEnv(name, '');
+
+      expect(() => createAuthClient(null)).toThrow(
+        'Missing Supabase environment variables',
+      );
+      expect(createClient).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('createUserClient', () => {

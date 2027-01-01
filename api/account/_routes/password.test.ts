@@ -56,7 +56,11 @@ const { logSecurityEvent } = vi.hoisted(() => ({
   logSecurityEvent: vi.fn(),
 }));
 
-vi.mock('../../_lib/security-events.js', () => ({ logSecurityEvent }));
+// getForwardedIp stays real: the tests check the address that reaches Supabase.
+vi.mock('../../_lib/security-events.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../_lib/security-events.js')>()),
+  logSecurityEvent,
+}));
 
 const validHeaders = { authorization: 'Bearer valid-token' };
 const validBody = {
@@ -382,5 +386,28 @@ describe('POST /api/account/password - security log', () => {
     await callHandler();
 
     expect(logSecurityEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/account/password - client IP', () => {
+  // Without it Supabase counts every user under the one IP of the server.
+  it('should forward the client IP to Supabase Auth', async () => {
+    const { asExpress } = makeRes();
+
+    await handler(
+      makeReq('POST', validBody, {
+        ...validHeaders,
+        'x-vercel-forwarded-for': '203.0.113.7',
+      }),
+      asExpress,
+    );
+
+    expect(createClient).toHaveBeenCalledWith(
+      expect.any(String),
+      'secret-key',
+      expect.objectContaining({
+        global: { headers: { 'Sb-Forwarded-For': '203.0.113.7' } },
+      }),
+    );
   });
 });

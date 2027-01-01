@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Careme: a web app for tracking personal skincare/makeup products (name, brand, category, status). Currently at the foundation milestone: tooling, DB schema, CI and tests exist; the UI (`src/App.tsx`) is a placeholder. `api/` serves the `auth`, `account`, `products` and `users` domains plus smoke endpoints; `GET` and `POST /api/users` and `GET`, `PUT` and `DELETE /api/users/:id` are admin-only; admin accounts can be blocked but not deleted, and signed-in users cannot remove the `admin` role; deletions, blocks and unblocks made by signed-in admins are logged in `admin_actions` (not those made with the service role or the SQL editor); failed logins, password resets and changes and own-account deletions are logged in `security_events` (`docs/features/security-events.md`); `POST /api/users` and `PUT /api/users/:id` use the service role to create and delete Auth users and to ban and unban them, and `logSecurityEvent` uses it only to insert into `security_events` (details in `docs/architecture/backend.md`). Code comments and some older docs are in Italian; UI strings are in English.
+Careme: a web app for tracking personal skincare/makeup products (name, brand, category, status). Currently at the foundation milestone: tooling, DB schema, CI and tests exist; the UI (`src/App.tsx`) is a placeholder. `api/` serves the `auth`, `account`, `products` and `users` domains plus smoke endpoints; `GET` and `POST /api/users` and `GET`, `PUT` and `DELETE /api/users/:id` are admin-only; admin accounts can be blocked but not deleted, and signed-in users cannot remove the `admin` role; deletions, blocks and unblocks made by signed-in admins are logged in `admin_actions` (not those made with the service role or the SQL editor); failed logins, password resets and changes and own-account deletions are logged in `security_events` (`docs/features/security-events.md`); the public auth endpoints and the password change use a secret key (`SUPABASE_SECRET_KEY`, `createAuthClient`) only to forward the client IP to Supabase Auth, with no access to tables; `POST /api/users` and `PUT /api/users/:id` use the service role to create and delete Auth users and to ban and unban them, and `logSecurityEvent` uses it only to insert into `security_events` (details in `docs/architecture/backend.md`). Code comments and some older docs are in Italian; UI strings are in English.
 
 Requires Node 22.13+ (`.nvmrc`); ESLint 10 fails on older Node.
 
@@ -29,7 +29,7 @@ Rules that always apply:
 - The frontend never talks to Supabase directly: no Supabase client in `src/`, no `VITE_SUPABASE_*` vars. Everything, auth included, goes through `api/`.
 - Every API call from the frontend goes through React Query.
 - Routes are declared in `router.tsx`. A new page is `pages/XxxPage/XxxPage.tsx` with its test, plus one route entry under the protected route.
-- Only `VITE_*` env vars reach the browser. `SUPABASE_SERVICE_ROLE_KEY` bypasses RLS: use only in `api/`, never with a `VITE_` prefix.
+- Only `VITE_*` env vars reach the browser. `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_SECRET_KEY` bypass RLS: use only in `api/`, never with a `VITE_` prefix.
 - Schema changes always go in a new migration in `supabase/migrations/`.
 - Supabase in the API: create a per-request client with the caller's JWT so RLS applies. RLS is the last line of defense, API checks are the first: never rely on only one.
 

@@ -54,6 +54,20 @@ export function getClientIp(req: Request): string | null {
   return typeof header === 'string' ? truncateIp(header.trim()) : null;
 }
 
+// The address Supabase Auth must see as the caller, for its per-IP rate limits.
+// Not truncated, unlike the one in the log. x-vercel-forwarded-for is set by
+// Vercel from the connection, while x-forwarded-for can carry what the client
+// sent. Anything that is not a single address gives null, so free text from a
+// forged header (vercel dev, tests) is never forwarded.
+export function getForwardedIp(req: Request): string | null {
+  const header = req.headers['x-vercel-forwarded-for'];
+  if (typeof header !== 'string') {
+    return null;
+  }
+  const ip = header.trim();
+  return isIP(ip) === 0 ? null : ip;
+}
+
 // Never throws and never changes what the caller answers: a failure of the log
 // is reported to Sentry and the request goes on. The insert is awaited because
 // a serverless function can be frozen once it has answered.

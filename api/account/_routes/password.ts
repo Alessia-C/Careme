@@ -12,8 +12,15 @@ import {
   withMethod,
   withObjectBody,
 } from '../../_lib/http.js';
-import { logSecurityEvent } from '../../_lib/security-events.js';
-import { createAnonClient, isRateLimitError } from '../../_lib/supabase.js';
+import {
+  getForwardedIp,
+  logSecurityEvent,
+} from '../../_lib/security-events.js';
+import {
+  createAuthClient,
+  isRateLimitError,
+  type AuthClient,
+} from '../../_lib/supabase.js';
 import {
   PASSWORD_POLICY_MESSAGE,
   SAME_PASSWORD_MESSAGE,
@@ -24,8 +31,6 @@ const WRONG_PASSWORD_MESSAGE = 'Current password is incorrect';
 
 // Supabase reports these only after the credentials were verified.
 const FORBIDDEN_CODES = ['user_banned', 'email_not_confirmed'];
-
-type AnonClient = ReturnType<typeof createAnonClient>;
 
 // The errors of updateUser that the user can fix. Anything else, a request to
 // reauthenticate or a missing current password included, is a fault of this code
@@ -43,7 +48,7 @@ const UPDATE_ERROR_MESSAGES = new Map<string, string>([
 async function updatePassword(
   req: Request,
   res: Response,
-  supabase: AnonClient,
+  supabase: AuthClient,
   session: Session,
   userId: string,
   { current_password, new_password }: PasswordInput,
@@ -99,7 +104,7 @@ async function changePassword(
   // Signing in verifies the current password and gives this client the session
   // that updateUser needs: the caller's own refresh cookie is only sent to
   // /api/auth. The email comes from the verified session, never from the body.
-  const supabase = createAnonClient();
+  const supabase = createAuthClient(getForwardedIp(req));
   const { data, error } = await supabase.auth.signInWithPassword({
     email: auth.email,
     password: input.current_password,

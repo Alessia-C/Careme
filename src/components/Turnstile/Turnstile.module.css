@@ -1,0 +1,9 @@
+/*
+ * The widget is invisible (appearance: 'interaction-only') until Cloudflare
+ * asks for a click. Without display: contents the empty wrappers would still
+ * be flex items of the form and each would add one gap.
+ */
+.group,
+.container {
+  display: contents;
+}

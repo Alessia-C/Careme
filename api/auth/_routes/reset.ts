@@ -9,9 +9,13 @@ import {
   withMethod,
   withObjectBody,
 } from '../../_lib/http.js';
-import { logSecurityEvent } from '../../_lib/security-events.js';
 import {
-  createAnonClient,
+  getForwardedIp,
+  logSecurityEvent,
+} from '../../_lib/security-events.js';
+import {
+  createAuthClient,
+  type AuthClient,
   createUserClient,
   isRateLimitError,
 } from '../../_lib/supabase.js';
@@ -36,8 +40,6 @@ const RECOVERY_SESSION_MAX_AGE_SECONDS = 15 * 60;
 
 // Tolerance for a clock that is slightly ahead of this server's.
 const CLOCK_SKEW_SECONDS = 60;
-
-type AnonClient = ReturnType<typeof createAnonClient>;
 
 // An unknown, expired or revoked session comes back as a 4xx from Supabase (the
 // exact status and code vary), so any 4xx counts as a bad link. Rate limits are
@@ -96,7 +98,7 @@ function isNonEmptyString(value: unknown): value is string {
 async function changePassword(
   req: Request,
   res: Response,
-  supabase: AnonClient,
+  supabase: AuthClient,
   sessionToken: string,
   userId: string,
   password: string,
@@ -164,7 +166,7 @@ async function handleReset(
 
   // Supabase verifies the token here. setSession keeps the session in this
   // client only, which updateUser then uses.
-  const supabase = createAnonClient();
+  const supabase = createAuthClient(getForwardedIp(req));
   const { data, error: sessionError } = await supabase.auth.setSession({
     access_token: accessToken,
     refresh_token: refreshToken,
