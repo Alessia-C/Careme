@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Feedback from '@/components/Feedback/Feedback';
+import styles from './Turnstile.module.css';
 import { loadTurnstile } from '@/lib/captcha/turnstile';
 
 interface TurnstileProps {
@@ -74,8 +75,8 @@ const Turnstile = ({ onToken, resetCount }: TurnstileProps) => {
 
   return (
     <>
-      <div role="group" aria-label="Security check">
-        <div ref={containerRef} />
+      <div role="group" aria-label="Security check" className={styles.group}>
+        <div ref={containerRef} className={styles.container} />
       </div>
       {hasFailed && (
         <Feedback

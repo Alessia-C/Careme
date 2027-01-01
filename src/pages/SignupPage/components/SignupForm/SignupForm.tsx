@@ -108,25 +108,25 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
           password={field('password')}
           confirmPassword={field('confirmPassword')}
         />
+        <Checkbox
+          name="privacy"
+          required
+          checked={hasAcceptedPrivacy}
+          onChange={(event) => setHasAcceptedPrivacy(event.target.checked)}
+          onBlur={() => setHasLeftPrivacy(true)}
+          // A refused submit also explains it: the user may never have
+          // reached the checkbox.
+          error={
+            (hasLeftPrivacy || isInvalidAttempt) && !hasAcceptedPrivacy
+              ? PRIVACY_REQUIRED_ERROR
+              : undefined
+          }
+        >
+          I confirm that I have read the <PrivacyPolicyButton />
+          .*
+        </Checkbox>
         <Turnstile onToken={captcha.onToken} resetCount={captcha.resetCount} />
         <div className={authFormStyles.actions}>
-          <Checkbox
-            name="privacy"
-            required
-            checked={hasAcceptedPrivacy}
-            onChange={(event) => setHasAcceptedPrivacy(event.target.checked)}
-            onBlur={() => setHasLeftPrivacy(true)}
-            // A refused submit also explains it: the user may never have
-            // reached the checkbox.
-            error={
-              (hasLeftPrivacy || isInvalidAttempt) && !hasAcceptedPrivacy
-                ? PRIVACY_REQUIRED_ERROR
-                : undefined
-            }
-          >
-            I confirm that I have read the <PrivacyPolicyButton />
-            .*
-          </Checkbox>
           <SubmitButton
             label={isSubmitting ? 'Creating account…' : 'Create account'}
             isDisabled={!isValid || !hasAcceptedPrivacy || !captcha.hasToken}

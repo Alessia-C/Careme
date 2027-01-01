@@ -48,6 +48,10 @@
 
 .helper[data-reserved] {
   min-height: 1lh;
+
+  /* The reserved line is empty most of the time: let it overlap part of the
+     gap to the next element, so the room does not add to the usual spacing. */
+  margin-bottom: calc(-1 * var(--space-8));
 }
 
 /* Shared by Input, PasswordInput, Select, Textarea and SearchInput. */
