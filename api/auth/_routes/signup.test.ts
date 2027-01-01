@@ -10,8 +10,9 @@ import route from './signup.js';
 
 // vi.mock is hoisted above the imports, so the fake must be created with
 // vi.hoisted to already exist when the mock factory runs.
-const { signUp, captureException, flush } = vi.hoisted(() => ({
+const { signUp, createClient, captureException, flush } = vi.hoisted(() => ({
   signUp: vi.fn(),
+  createClient: vi.fn(),
   captureException: vi.fn(),
   flush: vi.fn(),
 }));
@@ -22,9 +23,7 @@ vi.mock('@sentry/node', async (importOriginal) => ({
   flush,
 }));
 
-vi.mock('@supabase/supabase-js', () => ({
-  createClient: () => ({ auth: { signUp } }),
-}));
+vi.mock('@supabase/supabase-js', () => ({ createClient }));
 
 const validBody = {
   email: 'test@example.com',
@@ -46,6 +45,7 @@ async function callHandler(method: string, body: unknown) {
 beforeEach(() => {
   stubSupabaseEnv();
   fetchMock = stubCaptcha();
+  createClient.mockReturnValue({ auth: { signUp } });
   signUp.mockResolvedValue({
     data: { user: { identities: [{ id: '1' }] } },
     error: null,
@@ -357,11 +357,31 @@ describe('POST /api/auth/signup - unexpected failures', () => {
   });
 
   it('should return a generic 500 when the Supabase env vars are missing', async () => {
-    vi.stubEnv('SUPABASE_ANON_KEY', '');
+    vi.stubEnv('SUPABASE_SECRET_KEY', '');
 
     const res = await callHandler('POST', validBody);
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(signUp).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/auth/signup - client IP', () => {
+  // Without it Supabase counts every user under the one IP of the server.
+  it('should forward the client IP to Supabase Auth', async () => {
+    const { asExpress } = makeRes();
+
+    await handler(
+      makeReq('POST', validBody, { 'x-vercel-forwarded-for': '203.0.113.7' }),
+      asExpress,
+    );
+
+    expect(createClient).toHaveBeenCalledWith(
+      expect.any(String),
+      'secret-key',
+      expect.objectContaining({
+        global: { headers: { 'Sb-Forwarded-For': '203.0.113.7' } },
+      }),
+    );
   });
 });

@@ -11,9 +11,12 @@ import {
   withMethod,
   withObjectBody,
 } from '../../_lib/http.js';
-import { logSecurityEvent } from '../../_lib/security-events.js';
 import {
-  createAnonClient,
+  getForwardedIp,
+  logSecurityEvent,
+} from '../../_lib/security-events.js';
+import {
+  createAuthClient,
   createUserClient,
   isRateLimitError,
 } from '../../_lib/supabase.js';
@@ -44,7 +47,7 @@ async function handleLogin(
     return;
   }
 
-  const supabase = createAnonClient();
+  const supabase = createAuthClient(getForwardedIp(req));
   const { data, error } = await supabase.auth.signInWithPassword({
     email: normalizeEmail(email),
     password,

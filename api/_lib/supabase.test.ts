@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createAdminClient,
   createAnonClient,
+  createAuthClient,
   createUserClient,
   isRateLimitError,
   sendQueryError,
@@ -58,6 +59,85 @@ describe('createAnonClient', () => {
       { auth: { persistSession: false, autoRefreshToken: false } },
     );
   });
+});
+
+describe('createAuthClient', () => {
+  const auth = {
+    signUp: vi.fn(),
+    signInWithPassword: vi.fn(),
+    resetPasswordForEmail: vi.fn(),
+    refreshSession: vi.fn(),
+    setSession: vi.fn(),
+    updateUser: vi.fn(),
+    admin: { signOut: vi.fn(), deleteUser: vi.fn() },
+  };
+
+  beforeEach(() => {
+    createClient.mockReturnValue({ auth, from: vi.fn(), rpc: vi.fn() });
+  });
+
+  it('should build the client with the secret key and the IP of the caller', () => {
+    createAuthClient('203.0.113.7');
+
+    expect(createClient).toHaveBeenCalledWith(
+      'https://example.supabase.co',
+      'secret-key',
+      {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { headers: { 'Sb-Forwarded-For': '203.0.113.7' } },
+      },
+    );
+  });
+
+  it('should send no header when the IP is unknown', () => {
+    createAuthClient(null);
+
+    expect(createClient).toHaveBeenCalledWith(
+      'https://example.supabase.co',
+      'secret-key',
+      expect.objectContaining({ global: { headers: {} } }),
+    );
+  });
+
+  // The secret key bypasses RLS: no query and no other admin call may be
+  // reachable from the client.
+  it('should expose only the Auth calls the public endpoints use', () => {
+    const client = createAuthClient('203.0.113.7');
+
+    expect(Object.keys(client)).toEqual(['auth']);
+    expect(Object.keys(client.auth)).toEqual([
+      'signUp',
+      'signInWithPassword',
+      'resetPasswordForEmail',
+      'refreshSession',
+      'setSession',
+      'updateUser',
+      'admin',
+    ]);
+    expect(Object.keys(client.auth.admin)).toEqual(['signOut']);
+  });
+
+  it('should pass the arguments to the Auth client', () => {
+    const client = createAuthClient(null);
+
+    client.auth.admin.signOut('user-jwt', 'local');
+    client.auth.updateUser({ password: 'Valid123!' });
+
+    expect(auth.admin.signOut).toHaveBeenCalledWith('user-jwt', 'local');
+    expect(auth.updateUser).toHaveBeenCalledWith({ password: 'Valid123!' });
+  });
+
+  it.each(['SUPABASE_URL', 'SUPABASE_SECRET_KEY'])(
+    'should throw when %s is missing',
+    (name) => {
+      vi.stubEnv(name, '');
+
+      expect(() => createAuthClient(null)).toThrow(
+        'Missing Supabase environment variables',
+      );
+      expect(createClient).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('createUserClient', () => {

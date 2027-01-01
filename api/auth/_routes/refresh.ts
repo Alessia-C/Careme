@@ -15,8 +15,9 @@ import {
   withMethod,
   withObjectBody,
 } from '../../_lib/http.js';
+import { getForwardedIp } from '../../_lib/security-events.js';
 import {
-  createAnonClient,
+  createAuthClient,
   createUserClient,
   isRateLimitError,
 } from '../../_lib/supabase.js';
@@ -47,7 +48,7 @@ async function handleRefresh(req: Request, res: Response) {
 
   // Supabase rotates the refresh token: the old one stops working as soon as
   // this call succeeds, so the new one must reach the browser.
-  const supabase = createAnonClient();
+  const supabase = createAuthClient(getForwardedIp(req));
   const { data, error } = await supabase.auth.refreshSession({
     refresh_token: refreshToken,
   });

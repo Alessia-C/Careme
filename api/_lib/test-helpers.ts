@@ -31,6 +31,7 @@ export function makeReq(
 export function stubSupabaseEnv() {
   vi.stubEnv('SUPABASE_URL', 'https://example.supabase.co');
   vi.stubEnv('SUPABASE_ANON_KEY', 'anon-key');
+  vi.stubEnv('SUPABASE_SECRET_KEY', 'secret-key');
 }
 
 // Cloudflare accepts every token. Returns the fetch fake, so a test can make

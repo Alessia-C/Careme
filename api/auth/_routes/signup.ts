@@ -9,7 +9,8 @@ import {
   withMethod,
   withObjectBody,
 } from '../../_lib/http.js';
-import { createAnonClient, isRateLimitError } from '../../_lib/supabase.js';
+import { getForwardedIp } from '../../_lib/security-events.js';
+import { createAuthClient, isRateLimitError } from '../../_lib/supabase.js';
 import { parseProfileNames } from '../../_lib/validation.js';
 import {
   PASSWORD_POLICY_MESSAGE,
@@ -44,7 +45,7 @@ async function handleSignup(
     return;
   }
 
-  const supabase = createAnonClient();
+  const supabase = createAuthClient(getForwardedIp(req));
   const { data, error } = await supabase.auth.signUp({
     email: normalizeEmail(email),
     password,

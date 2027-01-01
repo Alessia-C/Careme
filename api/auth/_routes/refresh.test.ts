@@ -324,3 +324,28 @@ describe('POST /api/auth/refresh - transient failures', () => {
     expect(res.status).toHaveBeenCalledWith(500);
   });
 });
+
+describe('POST /api/auth/refresh - client IP', () => {
+  // Without it Supabase counts every user under the one IP of the server.
+  it('should forward the client IP to Supabase Auth', async () => {
+    const { asExpress } = makeRes();
+
+    await handler(
+      makeReq(
+        'POST',
+        {},
+        { 'x-vercel-forwarded-for': '203.0.113.7' },
+        validCookies,
+      ),
+      asExpress,
+    );
+
+    expect(createClient).toHaveBeenCalledWith(
+      expect.any(String),
+      'secret-key',
+      expect.objectContaining({
+        global: { headers: { 'Sb-Forwarded-For': '203.0.113.7' } },
+      }),
+    );
+  });
+});

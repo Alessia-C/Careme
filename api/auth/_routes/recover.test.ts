@@ -10,13 +10,12 @@ import route from './recover.js';
 
 // vi.mock is hoisted above the imports, so the fake must be created with
 // vi.hoisted to already exist when the mock factory runs.
-const { resetPasswordForEmail } = vi.hoisted(() => ({
+const { resetPasswordForEmail, createClient } = vi.hoisted(() => ({
   resetPasswordForEmail: vi.fn(),
+  createClient: vi.fn(),
 }));
 
-vi.mock('@supabase/supabase-js', () => ({
-  createClient: () => ({ auth: { resetPasswordForEmail } }),
-}));
+vi.mock('@supabase/supabase-js', () => ({ createClient }));
 
 // The log has its own tests (security-events.test.ts): here only the calls of
 // the route are checked.
@@ -24,7 +23,11 @@ const { logSecurityEvent } = vi.hoisted(() => ({
   logSecurityEvent: vi.fn(),
 }));
 
-vi.mock('../../_lib/security-events.js', () => ({ logSecurityEvent }));
+// getForwardedIp stays real: the tests check the address that reaches Supabase.
+vi.mock('../../_lib/security-events.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../_lib/security-events.js')>()),
+  logSecurityEvent,
+}));
 
 const validBody = {
   email: 'test@example.com',
@@ -49,6 +52,7 @@ beforeEach(() => {
   stubSupabaseEnv();
   fetchMock = stubCaptcha();
   vi.stubEnv('APP_URL', 'https://careme.example.com');
+  createClient.mockReturnValue({ auth: { resetPasswordForEmail } });
   resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
 });
 
@@ -233,7 +237,7 @@ describe('POST /api/auth/recover - unexpected failures', () => {
   });
 
   it('should return a generic 500 when the Supabase env vars are missing', async () => {
-    vi.stubEnv('SUPABASE_ANON_KEY', '');
+    vi.stubEnv('SUPABASE_SECRET_KEY', '');
 
     const res = await callHandler('POST', validBody);
 
@@ -289,5 +293,25 @@ describe('POST /api/auth/recover - security log', () => {
     await callHandler('POST', validBody);
 
     expect(logSecurityEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/auth/recover - client IP', () => {
+  // Without it Supabase counts every user under the one IP of the server.
+  it('should forward the client IP to Supabase Auth', async () => {
+    const { asExpress } = makeRes();
+
+    await handler(
+      makeReq('POST', validBody, { 'x-vercel-forwarded-for': '203.0.113.7' }),
+      asExpress,
+    );
+
+    expect(createClient).toHaveBeenCalledWith(
+      expect.any(String),
+      'secret-key',
+      expect.objectContaining({
+        global: { headers: { 'Sb-Forwarded-For': '203.0.113.7' } },
+      }),
+    );
   });
 });

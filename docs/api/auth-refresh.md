@@ -90,5 +90,5 @@ curl -X POST http://localhost:3000/api/auth/refresh \
 - **CSRF:** the endpoint is wrapped in `withObjectBody`, which requires a JSON `Content-Type` and an object body (the body is then ignored). A cross-site `<form>` cannot send `application/json` without a CORS preflight. `SameSite=Strict` also keeps the cookie out of cross-site requests.
 - **No `withAuth`:** the access token may already have expired when the page renews late, so the endpoint authenticates with the refresh token only.
 - **Client mapping:** `refreshSession()` in [`src/lib/auth/authApi.ts`](../../src/lib/auth/authApi.ts) treats `401` and `403` as "session gone" and everything else (network error, `429`, `5xx`, malformed body) as a transient failure.
-- **Requires** `SUPABASE_URL` and `SUPABASE_ANON_KEY` (see the [README](../../README.md#environment-variables)). The service role key is not used.
+- **Requires** `SUPABASE_URL` and `SUPABASE_ANON_KEY` (see the [README](../../README.md#environment-variables)). `SUPABASE_SECRET_KEY` is used only to send the client IP to Supabase Auth (`Sb-Forwarded-For`), so its rate limits count each user apart: if it is missing, the endpoint answers `500`. The service role key is not used.
 - Locally, run it with `vercel dev`: `npm run dev` does not serve `/api/*`.

@@ -60,6 +60,49 @@ export function createUserClient(accessToken: string) {
   });
 }
 
+// Secret key (sb_secret_...), the only one Supabase accepts with Sb-Forwarded-For
+// (the legacy service_role key is not supported). It bypasses RLS, so only the
+// Auth calls the public endpoints use are exposed, and the client itself (with
+// .from and .rpc) never leaves this function. Without the header every user
+// reaches Supabase from the same Vercel IP and shares one rate limit bucket.
+// admin.signOut only revokes the session of the JWT it is given.
+// Null ip (no trusted header) sends no header: the request still works.
+export function createAuthClient(ip: string | null) {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
+
+  if (!supabaseUrl || !secretKey) {
+    throw new Error('Missing Supabase environment variables');
+  }
+
+  const { auth } = createClient(supabaseUrl, secretKey, {
+    auth: serverAuthOptions,
+    global: { headers: ip ? { 'Sb-Forwarded-For': ip } : {} },
+  });
+
+  return {
+    auth: {
+      signUp: (...args: Parameters<typeof auth.signUp>) => auth.signUp(...args),
+      signInWithPassword: (
+        ...args: Parameters<typeof auth.signInWithPassword>
+      ) => auth.signInWithPassword(...args),
+      resetPasswordForEmail: (
+        ...args: Parameters<typeof auth.resetPasswordForEmail>
+      ) => auth.resetPasswordForEmail(...args),
+      refreshSession: (...args: Parameters<typeof auth.refreshSession>) =>
+        auth.refreshSession(...args),
+      setSession: (...args: Parameters<typeof auth.setSession>) =>
+        auth.setSession(...args),
+      updateUser: (...args: Parameters<typeof auth.updateUser>) =>
+        auth.updateUser(...args),
+      admin: {
+        signOut: (...args: Parameters<typeof auth.admin.signOut>) =>
+          auth.admin.signOut(...args),
+      },
+    },
+  };
+}
+
 type NewAuthUser = { email: string; firstName: string; lastName: string };
 
 type NewSecurityEvent = {

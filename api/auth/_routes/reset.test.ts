@@ -34,7 +34,11 @@ const { logSecurityEvent } = vi.hoisted(() => ({
   logSecurityEvent: vi.fn(),
 }));
 
-vi.mock('../../_lib/security-events.js', () => ({ logSecurityEvent }));
+// getForwardedIp stays real: the tests check the address that reaches Supabase.
+vi.mock('../../_lib/security-events.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../_lib/security-events.js')>()),
+  logSecurityEvent,
+}));
 
 const NOW_SECONDS = 1790000000;
 
@@ -506,7 +510,7 @@ describe('POST /api/auth/reset - unexpected failures', () => {
   });
 
   it('should return a generic 500 when the Supabase env vars are missing', async () => {
-    vi.stubEnv('SUPABASE_ANON_KEY', '');
+    vi.stubEnv('SUPABASE_SECRET_KEY', '');
 
     const res = await callHandler('POST', validBody);
 
@@ -579,5 +583,27 @@ describe('POST /api/auth/reset - security log', () => {
 
     expect(updateUser).not.toHaveBeenCalled();
     expect(logSecurityEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/auth/reset - client IP', () => {
+  // Without it Supabase counts every user under the one IP of the server.
+  it('should forward the client IP to Supabase Auth', async () => {
+    // An earlier test leaves the log pending, and clearAllMocks keeps it.
+    logSecurityEvent.mockResolvedValue(undefined);
+    const { asExpress } = makeRes();
+
+    await handler(
+      makeReq('POST', validBody, { 'x-vercel-forwarded-for': '203.0.113.7' }),
+      asExpress,
+    );
+
+    expect(createClient).toHaveBeenCalledWith(
+      expect.any(String),
+      'secret-key',
+      expect.objectContaining({
+        global: { headers: { 'Sb-Forwarded-For': '203.0.113.7' } },
+      }),
+    );
   });
 });

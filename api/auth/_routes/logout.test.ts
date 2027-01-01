@@ -338,12 +338,36 @@ describe('POST /api/auth/logout - unexpected failures', () => {
   });
 
   it('should return a generic 500 when the Supabase env vars are missing', async () => {
-    vi.stubEnv('SUPABASE_ANON_KEY', '');
+    vi.stubEnv('SUPABASE_SECRET_KEY', '');
 
     const res = await callHandler('POST', validHeaders);
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(signOut).not.toHaveBeenCalled();
     expect(res.setHeader).toHaveBeenCalledWith('Set-Cookie', clearedCookies);
+  });
+});
+
+describe('POST /api/auth/logout - client IP', () => {
+  // Without it Supabase counts every user under the one IP of the server.
+  it('should forward the client IP to Supabase Auth', async () => {
+    const { asExpress } = makeRes();
+
+    await handler(
+      makeReq(
+        'POST',
+        {},
+        { ...validHeaders, 'x-vercel-forwarded-for': '203.0.113.7' },
+      ),
+      asExpress,
+    );
+
+    expect(createClient).toHaveBeenCalledWith(
+      expect.any(String),
+      'secret-key',
+      expect.objectContaining({
+        global: { headers: { 'Sb-Forwarded-For': '203.0.113.7' } },
+      }),
+    );
   });
 });

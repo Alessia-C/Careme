@@ -6,8 +6,11 @@ import {
   withObjectBody,
 } from '../../_lib/http.js';
 import { getResetPageUrl } from '../../_lib/reset-page.js';
-import { logSecurityEvent } from '../../_lib/security-events.js';
-import { createAnonClient, isRateLimitError } from '../../_lib/supabase.js';
+import {
+  getForwardedIp,
+  logSecurityEvent,
+} from '../../_lib/security-events.js';
+import { createAuthClient, isRateLimitError } from '../../_lib/supabase.js';
 import { normalizeEmail, validateEmail } from '../../../shared/validation.js';
 
 async function handleRecover(
@@ -26,7 +29,7 @@ async function handleRecover(
     return;
   }
 
-  const supabase = createAnonClient();
+  const supabase = createAuthClient(getForwardedIp(req));
   const { error } = await supabase.auth.resetPasswordForEmail(
     normalizeEmail(email),
     { redirectTo: getResetPageUrl() },

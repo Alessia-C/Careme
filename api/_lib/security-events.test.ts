@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getClientIp,
+  getForwardedIp,
   logSecurityEvent,
   truncateIp,
 } from './security-events.js';
@@ -61,6 +62,41 @@ describe('truncateIp', () => {
     ['a script', '<script>alert(1)</script>'],
   ])('should return null for %s', (_reason, ip) => {
     expect(truncateIp(ip)).toBeNull();
+  });
+});
+
+describe('getForwardedIp', () => {
+  it('should read x-vercel-forwarded-for without truncating it', () => {
+    const req = makeReq(
+      'POST',
+      {},
+      { 'x-vercel-forwarded-for': ' 203.0.113.77 ' },
+    );
+
+    expect(getForwardedIp(req)).toBe('203.0.113.77');
+  });
+
+  it('should not read x-forwarded-for or x-real-ip', () => {
+    const req = makeReq(
+      'POST',
+      {},
+      { 'x-forwarded-for': '203.0.113.1', 'x-real-ip': '203.0.113.2' },
+    );
+
+    expect(getForwardedIp(req)).toBeNull();
+  });
+
+  it.each(['abc', '', '203.0.113.1, 203.0.113.2', '1.2.3'])(
+    'should return null for %j, which is not a single address',
+    (value) => {
+      const req = makeReq('POST', {}, { 'x-vercel-forwarded-for': value });
+
+      expect(getForwardedIp(req)).toBeNull();
+    },
+  );
+
+  it('should return null without the header', () => {
+    expect(getForwardedIp(makeReq('POST', {}))).toBeNull();
   });
 });
 

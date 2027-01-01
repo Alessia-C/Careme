@@ -4,7 +4,8 @@ import {
   withMethod,
   withObjectBody,
 } from '../../_lib/http.js';
-import { createAnonClient, isRateLimitError } from '../../_lib/supabase.js';
+import { getForwardedIp } from '../../_lib/security-events.js';
+import { createAuthClient, isRateLimitError } from '../../_lib/supabase.js';
 import {
   clearSessionCookies,
   getAccessToken,
@@ -13,13 +14,13 @@ import {
   isRefreshTokenInvalid,
 } from '../../_lib/auth.js';
 
-type AnonClient = ReturnType<typeof createAnonClient>;
+type AuthClient = ReturnType<typeof createAuthClient>;
 
 // The refresh cookie outlives the access token, and Supabase would keep
 // honouring it, so it is swapped for a fresh access token that can be revoked.
 // Returns the Supabase error (if any) of whichever step failed.
 async function revokeWithRefreshToken(
-  supabase: AnonClient,
+  supabase: AuthClient,
   refreshToken: string,
 ) {
   const { data, error } = await supabase.auth.refreshSession({
@@ -57,7 +58,7 @@ async function handleLogout(req: Request, res: Response) {
       .json({ message: 'Missing or invalid authorization header' });
   }
 
-  const supabase = createAnonClient();
+  const supabase = createAuthClient(getForwardedIp(req));
 
   // The server keeps no session, so Supabase must be told which token to
   // revoke. Despite the "admin" namespace this only sends the caller's own JWT:
