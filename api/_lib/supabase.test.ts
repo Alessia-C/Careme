@@ -89,6 +89,21 @@ describe('createAuthClient', () => {
     );
   });
 
+  // Every request builds its own client: a module-level cache would give a user
+  // the address of the one who came before.
+  it('should send each caller its own IP', () => {
+    createAuthClient('203.0.113.7');
+    createAuthClient('198.51.100.9');
+
+    const headers = createClient.mock.calls.map(
+      ([, , options]) => options.global.headers,
+    );
+    expect(headers).toEqual([
+      { 'Sb-Forwarded-For': '203.0.113.7' },
+      { 'Sb-Forwarded-For': '198.51.100.9' },
+    ]);
+  });
+
   it('should send no header when the IP is unknown', () => {
     createAuthClient(null);
 
